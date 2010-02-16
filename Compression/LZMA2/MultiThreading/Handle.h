@@ -3,8 +3,6 @@
 #ifndef __WINDOWS_HANDLE_H
 #define __WINDOWS_HANDLE_H
 
-namespace NWindows {
-
 class CHandle
 {
 protected:
@@ -13,6 +11,7 @@ public:
   operator HANDLE() { return _handle; }
   CHandle(): _handle(NULL) {}
   ~CHandle() { Close(); }
+  bool IsCreated() const { return (_handle != NULL); }
   bool Close()
   {
     if (_handle == NULL)
@@ -22,8 +21,7 @@ public:
     _handle = NULL;
     return true;
   }
-  void Attach(HANDLE handle)
-    { _handle = handle; }
+  void Attach(HANDLE handle) { _handle = handle; }
   HANDLE Detach()
   {
     HANDLE handle = _handle;
@@ -31,7 +29,5 @@ public:
     return handle;
   }
 };
-
-}
 
 #endif
