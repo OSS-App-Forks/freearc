@@ -14,6 +14,16 @@
 ;   - скрипт тестировался на версиях Inno Setup 5.2.3, 5.2.3.e7 от ResTools, 5.2.4, 5.3.2 beta, 5.3.2-beta-Unicode.
 ; дополнения: оптимизация скрипта, распаковка в разные папки, проверка компонентов/задач, добавление в инсталятор файлов precomp, прозрачные строки статуса, имени файла и многое другое...
 ;
+; Версия 3.5 ext от Victor_Dobrov, 21-12-2009
+;   - поддержка опций -ap/-ld/-cfg в FreeArcExtract()
+;   - ускорена распаковка при большом количестве wav-файлов (метод TTA)
+;   - можно передавать NULL в качестве первого параметра (callback) в FreeArcExtract()
+;   - исправлена ошибка: обрабатывались опции после '--'
+;
+; Версия 3.4 ext от Victor_Dobrov, 18-11-2009
+;   - улучшение в unarc.dll - не создаёт временные файлы при распаковке rep:1gb и фрагментированной памяти
+;   - поддержка метода 4x4
+;
 ; Версия 3.3 ext от Victor_Dobrov, 13-09-2009
 ;   - arc.ini ищется в c:\
 ;   - купирована ошибка индикатора прогресса при использовании внешних распаковщиков
@@ -91,7 +101,7 @@
 
 [Setup]
 AppName=FreeArc Example
-AppVerName=FreeArc Example 3.3 Extreme
+AppVerName=FreeArc Example 3.6 Extreme
 DefaultDirName={pf}\FreeArc Example
 DirExistsWarning=no
 ;DisableReadyPage=true
@@ -110,38 +120,79 @@ Type: filesandordirs; Name: {app}
 [Languages]
 Name: eng; MessagesFile: compiler:Default.isl
 Name: rus; MessagesFile: compiler:Languages\Russian.isl
+Name: pl;  MessagesFile: compiler:Languages\Polish.isl
+Name: ger; MessagesFile: compiler:Languages\German.isl
 
 [CustomMessages]
 eng.ArcBreak=Installation cancelled!
 eng.ArcError=Decompression failed with error code %1
-eng.ArcBroken=Archive <%1> is damaged or not enough free space.
+eng.ArcBroken=Archive %1 is damaged%nor not enough free space.
 eng.ArcFail=Decompression failed!
 eng.ArcTitle=Extracting FreeArc archive...
-eng.StatusInfo=Files: %1%2, progress %3%%, remaining time %4
-eng.ArcInfo=archive: %1 из %2, size %3 of %5, %4%% processed
+eng.ArcInfo=Archive: %1 of %2
+eng.ArcInfoExt=Archive: %1 из %2, size %3 of %5, %4%% processed
 eng.ArcFinish=Unpacked archives: %1, received files: %2 [%3]
+eng.StatusInfo=Files: %1%2, progress %3%%, remaining time %4
+eng.AllProgress=Overall extraction progress: %1%%
+eng.Extracting=Extracting: %1
+eng.ExtractedInfo=Extracted %1 Mb of %2 Mb
 eng.taskbar=%1%%, %2 remains
+eng.remains=Remaining time: %1
+eng.LongTime=at no time
 eng.ending=ending
-eng.hour=hours
-eng.min=mins
-eng.sec=secs
-;
+eng.hour= hours
+eng.min= mins
+eng.sec= secs
+
 rus.ArcBreak=Установка прервана!
 rus.ArcError=Распаковщик FreeArc вернул код ошибки: %1
 rus.ArcBroken=Возможно, архив <%1> повреждён или недостаточно места на диске назначения.
-;rus.PassFail=Неверный пароль!
 rus.ArcFail=Распаковка не завершена!
-rus.ArcTitle=Распаковка FreeArc-архивов...
-;rus.Szip=Распаковка 7zip-архивов...
-rus.StatusInfo=файлов: %1%2, %3%% выполнено, осталось ждать %4
-rus.ArcInfo=Архив %1 из %2, объём %3 из %5, %4%% обработано
+rus.ArcTitle=Распаковка архивов FreeArc...
+rus.ArcInfo=Архив: %1 из %2
+rus.ArcInfoExt=Архив %1 из %2, объём %3 из %5, %4%% обработано
 rus.ArcFinish=Распаковано архивов: %1, получено файлов: %2 [%3]
-eng.taskbar=%1%%, %2 remains
+rus.StatusInfo=файлов: %1%2, %3%% выполнено, осталось ждать %4
+rus.AllProgress=Общий прогресс распаковки: %1%%
+rus.Extracting=Распаковывается: %1
+rus.ExtractedInfo=Распаковано %1 Мб из %2 Мб
 rus.taskbar=%1%%, жди %2
+rus.remains=Осталось ждать %1
+rus.LongTime=вечно
 rus.ending=завершение
-rus.hour=часов
-rus.min=мин
-rus.sec=сек
+rus.hour= часов
+rus.min= мин
+rus.sec= сек
+
+pl.ArcBreak=Instalacja anulowana!
+pl.ArcError=Wypakowywanie zakończone błędem %1
+pl.ArcBroken=Archiwum <%1> jest uszkodzone lub za mało wolnego miejsca.
+pl.ArcFail=Wypakowywanie przerwane!
+pl.ArcTitle=Wypakowywanie archiwów FreeArc...
+pl.ArcInfo=Archiwum: %1 z %2
+pl.ArcInfoExt=Archiwum: %1 z %2, rozmair %3 z %5, %4%% zakończone
+pl.ArcFinish=Wypakowane archiwa: %1, uzyskane pliki: %2 [%3]
+pl.StatusInfo=Pliki: %1%2, postęp %3%%, pozostały czas %4
+pl.taskbar=%1%%, %2 pozostało
+pl.ending=kończenie
+pl.hour= godziny
+pl.min= minuty
+pl.sec= sekundy
+
+ger.ArcBreak=Installation abgebrochen!
+ger.ArcError=Dekompression fehlgeschlagen mit Fehlercode %1
+ger.ArcBroken=Archiv <%1> ist beschädigt oder es steht nicht genügend Speicherplatz zur Verfügung.
+ger.ArcFail=Dekompression fehlgeschlagen!
+ger.ArcTitle=Entpacke FreeArc-Archiv...
+ger.ArcInfo=Archiv: %1 èç %2
+ger.ArcInfoExt=Archiv: %1 èç %2, Größe %3 of %5, %4%% entpackt
+ger.ArcFinish=Entpackte Archive: %1, Entpackte Dateien: %2 [%3]
+ger.StatusInfo=Dateien: %1%2, Fortschritt %3%%, Verbleibende Zeit %4
+ger.taskbar=%1%%, %2 verbleibend
+ger.ending=fertigstellen
+ger.hour= Stunden
+ger.min= Minuten
+ger.sec= Sekunden
 
 [_ISToolPreCompile]
 #sub ShowErr
@@ -431,7 +482,7 @@ Begin
   StatusInfo.Caption:= FmtMessage(cm('StatusInfo'), [IntToStr(Status.count +ord(Status.count < 0)), s, Format('%.1n', [Abs(Status.perc/10)]), i]);
   // второй прогрессбар движется по мере считывания текущего архива
   if (Status.stage = cm('ArcTitle')) and (GetArrayLength(Arcs) > 0) then begin
-    ExtractFile.Caption:= FmtMessage(cm('ArcInfo'), [IntToStr(ArcInd+1), IntToStr(GetArrayLength(Arcs)), ByteOrTB(Arcs[ArcInd].Size, true), Format('%.0n', [Status.mb/(Arcs[ArcInd].Size/oneMB)*100]), ByteOrTB(Status.allsize, true)])
+    ExtractFile.Caption:= FmtMessage(cm('ArcInfoExt'), [IntToStr(ArcInd+1), IntToStr(GetArrayLength(Arcs)), ByteOrTB(Arcs[ArcInd].Size, true), Format('%.0n', [Status.mb/(Arcs[ArcInd].Size/oneMB)*100]), ByteOrTB(Status.allsize, true)])
     ProgressBar.Position:= round(ProgressBar.Max * Status.mb/trunc(Arcs[ArcInd].Size/oneMB))
   end;
 End;
@@ -676,3 +727,4 @@ Begin
     KillTimer(0, TimerID)        {удаление таймера}
     UnhookWindowsHookEx(WndHookID)    {удаление SendMessage хука}
 End;
+
