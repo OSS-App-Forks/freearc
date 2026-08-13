@@ -67,7 +67,7 @@
 #include "myWindows/wine_date_and_time.cpp"
 #endif
 #ifndef FREEARC_WIN
-#include "../C/Threads.c"
+#include "../C/Threads.h"
 #endif
 #include "7zip/Common/FileStreams.cpp"
 #include "7zip/Common/StreamUtils.cpp"

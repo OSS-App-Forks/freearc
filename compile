@@ -1,3 +1,4 @@
+#!/bin/bash
 exe=Tests/arc
 for option; do if [[ $option == -DFREEARC_GUI ]]; then exe=Tests/freearc; fi; done
 ctempdir=/tmp/out/FreeArc

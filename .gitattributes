@@ -1,0 +1,17 @@
+# Core C++ files
+*.cpp text working-tree-encoding=cp1251 git-encoding=utf-8
+*.h   text working-tree-encoding=cp1251 git-encoding=utf-8
+
+# Haskell source files
+*.hs  text working-tree-encoding=cp1251 git-encoding=utf-8
+
+# Documentation and text files
+*.txt text working-tree-encoding=cp1251 git-encoding=utf-8
+tests text working-tree-encoding=cp1251 git-encoding=utf-8
+compress_all_at_once text working-tree-encoding=cp1251 git-encoding=utf-8
+DeCompressMem text working-tree-encoding=cp1251 git-encoding=utf-8
+
+# Explicitly ignore binary directories so git-attributes don't touch them
+hslua-1.0.1/dist/** -text
+Unarc/gui/** -text
+
