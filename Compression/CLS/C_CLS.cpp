@@ -81,6 +81,7 @@ COMPRESSION_METHOD* parse_CLS (char** parameters, void *method_template)
 }
 
 
+#ifdef FREEARC_WIN
 static int registered_methods = 0;
 static HMODULE CLS_Handles[1000];
 static void (*Saved_BeforeUnloadDLL)();
@@ -96,14 +97,14 @@ static void CLS_BeforeUnloadDLL()
   }
   (*Saved_BeforeUnloadDLL)();
 }
+#endif
 
 // Add CLS-enabled compressors from cls-*.dll
 int AddClsCompressors()
 {
+#ifdef FREEARC_WIN  // Non-Windows platforms aren't yet supported
     Saved_BeforeUnloadDLL = BeforeUnloadDLL;
     BeforeUnloadDLL = &CLS_BeforeUnloadDLL;
-
-#ifdef FREEARC_WIN  // Non-Windows platforms aren't yet supported
 
     // Get program's executable/unarc.dll filename
     _MEMORY_BASIC_INFORMATION mbi;
@@ -145,8 +146,10 @@ int AddClsCompressors()
         }
     }
     delete[] path;  delete[] method_name;
-#endif
     return registered_methods;
+#else
+    return 0;
+#endif
 }
 
 

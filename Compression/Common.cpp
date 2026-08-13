@@ -1112,6 +1112,7 @@ HWND FindWindowHandleByTitle(char *title)                             {return Fi
 
 #else // !FREEARC_WIN
 
+void Taskbar_SetWindowProgressValue (void *hwnd, uint64 ullCompleted, uint64 ullTotal) {}
 void Taskbar_SetProgressValue (uint64, uint64) {}
 void Taskbar_Normal() {}
 void Taskbar_Error () {}

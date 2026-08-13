@@ -28,7 +28,7 @@ import Data.List
 import Foreign
 import Foreign.C
 import Foreign.Marshal.Alloc
-import System.Posix.Internals (o_BINARY, o_TRUNC)
+import System.Posix.Internals
 import System.Posix.Types
 import System.IO
 import System.IO.Error hiding (try, catch)
@@ -334,7 +334,7 @@ foreign import ccall unsafe "putenv"
 foreign import stdcall unsafe "windows.h GetCurrentThreadId"
   getOsThreadId :: IO DWORD
 #else
-foreign import stdcall unsafe "pthread.h pthread_self"
+foreign import ccall unsafe "pthread.h pthread_self"
   getOsThreadId :: IO Int
 #endif
 

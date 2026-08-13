@@ -1034,6 +1034,8 @@ struct Array
 #ifdef FREEARC_WIN
 HWND FindWindowHandleByTitle (char *title);
 void Taskbar_SetWindowProgressValue (HWND hwnd, uint64 ullCompleted, uint64 ullTotal);
+#else
+void Taskbar_SetWindowProgressValue (void *hwnd, uint64 ullCompleted, uint64 ullTotal);
 #endif
 void Taskbar_SetProgressValue (uint64 ullCompleted, uint64 ullTotal);
 void Taskbar_Normal();

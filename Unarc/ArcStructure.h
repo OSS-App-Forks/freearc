@@ -6,6 +6,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <string.h>
+#include <new>
 
 #include "../Environment.h"
 #include "../Compression/Compression.h"
@@ -81,6 +82,9 @@ public:
     MEMORY_BUFFER& open (MYFILE &file, FILESIZE pos, FILESIZE size)
     {
       free (buf);                      // Освободим предыдущий использованный буфер
+      if (size > (FILESIZE)((size_t)-9) || size > 512 * 1024 * 1024) {
+          throw std::bad_alloc();
+      }
       buf = (char*) malloc (size+8);   // Мы выделяем 8 лишних байт, чтобы можно было быстро декодировать целые числа, не опасаясь выйти за границу буфера
       CHECK (FREEARC_ERRCODE_NOT_ENOUGH_MEMORY,  buf,  (s,"ERROR: can't alloc %lu memory bytes", (unsigned long)(size+8)));
       file.seek (pos);
@@ -93,6 +97,9 @@ public:
     MEMORY_BUFFER& openCompressedCheckCRC (COMPRESSOR compressor, FILESIZE origsize, MYFILE &file, FILESIZE pos, FILESIZE compsize, CRC right_crc)
     {
       open (file, pos, compsize);
+      if (origsize > (FILESIZE)((size_t)-9) || origsize > 512 * 1024 * 1024) {
+          throw std::bad_alloc();
+      }
       char *origbuf = (char*) malloc (origsize+8);  // Лишние 8 байт для запаса при выполнении readInteger
       int result = DecompressMem (compressor, buf, compsize, origbuf, origsize);
       CHECK (result,  result!=FREEARC_ERRCODE_INVALID_COMPRESSOR,  (s,"ERROR: unsupported compression method \"%s\"", compressor));
@@ -144,6 +151,9 @@ public:
     // Прочитать `n` значений и создать из них структурированный массив
     template <typename T> MEMORY_BUFFER &read (int n, ARRAY<T> *array)
     {
+      if (n < 0 || (size_t)n > (size_t)(bufend - p)) {
+          throw std::bad_alloc();
+      }
       array->resize(n);
       iterate (n, read( &((*array)[i]) ));
       return *this;
@@ -151,6 +161,9 @@ public:
     // Аналогично предыдущему, но читаются однобайтовые значения
     template <typename T> MEMORY_BUFFER &read1 (int n, ARRAY<T> *array)
     {
+      if (n < 0 || (size_t)n > (size_t)(bufend - p)) {
+          throw std::bad_alloc();
+      }
       array->resize(n);
       iterate (n, read1( &((*array)[i]) ));
       return *this;
@@ -158,6 +171,9 @@ public:
     // Аналогично предыдущему, но читаются четырёхбайтовые значения
     template <typename T> MEMORY_BUFFER &read4 (int n, ARRAY<T> *array)
     {
+      if (n < 0 || (size_t)n > (size_t)(bufend - p) / 4) {
+          throw std::bad_alloc();
+      }
       array->resize(n);
       iterate (n, read4( &((*array)[i]) ));
       return *this;
@@ -179,6 +195,9 @@ public:
 
     MEMORY_BUFFER &read (char* *x)    // Прочитать строку
     {
+      if (p >= bufend) {
+          CHECK(FREEARC_ERRCODE_BAD_HEADERS,  FALSE,  (s,"ERROR: archive structure corrupted (bad string)"));
+      }
       char *end = (char*) memchr( p, '\0', (uint8*)bufend - (uint8*)p);
       CHECK(FREEARC_ERRCODE_BAD_HEADERS,  end,  (s,"ERROR: archive structure corrupted (bad string)"));
       *x = (char*)p;         // Прочитанная строка будет указывать непосредственно в буфер
