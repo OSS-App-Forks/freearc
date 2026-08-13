@@ -65,7 +65,14 @@ bool CUI::AllowProcessing (char cmd, int silent, FILENAME arcname, char* comment
   {
     char answer[256];
     printf ("Continue extraction (y/n)? ");
-    gets (answer);
+    if (fgets(answer, sizeof(answer), stdin) != NULL) {
+        size_t len = strlen(answer);
+        if (len > 0 && answer[len - 1] == '\n') {
+            answer[len - 1] = '\0';
+        }
+    } else {
+        answer[0] = '\0';
+    }
     if (! (strequ(answer,"y") || strequ(answer,"Y")))
     {
       printf ("Extraction aborted!\n");
@@ -81,7 +88,16 @@ char CUI::AskOverwrite (FILENAME filename, uint64 size, time_t modified)
 {
   char help[] = "Valid answers: Y - yes, N - no, A - overwrite all, S - skip all, Q - quit\n";
   again: printf ("Overwrite %s ?\n(Y)es / (N)o / (A)lways / (S)kip all / (Q)uit? ", filename);
-  char answer[256];  gets (answer);  *answer = tolower(*answer);
+  char answer[256];
+  if (fgets(answer, sizeof(answer), stdin) != NULL) {
+      size_t len = strlen(answer);
+      if (len > 0 && answer[len - 1] == '\n') {
+          answer[len - 1] = '\0';
+      }
+  } else {
+      answer[0] = '\0';
+  }
+  *answer = tolower(*answer);
   if (strlen(answer)!=1 || !strchr("ynasq", *answer))  {printf (help);  goto again;}
   if (*answer=='q') {printf ("Extraction aborted\n");  exit(1);}
   return *answer;
@@ -90,7 +106,14 @@ char CUI::AskOverwrite (FILENAME filename, uint64 size, time_t modified)
 char CUI::AskPassword  (char *pwd, int pwdbuf_size)
 {
   printf("Enter password: ");
-  gets (pwd);
+  if (fgets(pwd, pwdbuf_size, stdin) != NULL) {
+      size_t len = strlen(pwd);
+      if (len > 0 && pwd[len - 1] == '\n') {
+          pwd[len - 1] = '\0';
+      }
+  } else {
+      pwd[0] = '\0';
+  }
   return 'y';
 }
 

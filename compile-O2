@@ -1,1 +1,1 @@
-./compile -O2 $1 $2 $3
+bash ./compile -O2 $1 $2 $3

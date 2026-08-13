@@ -6,7 +6,7 @@ extern "C" {
 
 
 /*-------------------------------------------------*/
-/* –Â‡ÎËÁ‡ˆËˇ ÍÎ‡ÒÒ‡ CLS_METHOD                    */
+/* –†–µ–∞–ª–∏–∑–∞—Ü–∏—è –∫–ª–∞—Å—Å–∞ CLS_METHOD                    */
 /*-------------------------------------------------*/
 
 int cb(void* _instance, int op, void *ptr, int n)
@@ -34,7 +34,7 @@ int cb(void* _instance, int op, void *ptr, int n)
     }
 }
 
-// ‘ÛÌÍˆËˇ ‡ÒÔ‡ÍÓ‚ÍË
+// –§—É–Ω–∫—Ü–∏—è —Ä–∞—Å–ø–∞–∫–æ–≤–∫–∏
 int CLS_METHOD::decompress (CALLBACK_FUNC *_callback, void *_auxdata)
 {
     callback = _callback;
@@ -44,7 +44,7 @@ int CLS_METHOD::decompress (CALLBACK_FUNC *_callback, void *_auxdata)
 
 #ifndef FREEARC_DECOMPRESS_ONLY
 
-// ‘ÛÌÍˆËˇ ÛÔ‡ÍÓ‚ÍË
+// –§—É–Ω–∫—Ü–∏—è —É–ø–∞–∫–æ–≤–∫–∏
 int CLS_METHOD::compress (CALLBACK_FUNC *_callback, void *_auxdata)
 {
     callback = _callback;
@@ -54,7 +54,7 @@ int CLS_METHOD::compress (CALLBACK_FUNC *_callback, void *_auxdata)
 
 #endif  // !defined (FREEARC_DECOMPRESS_ONLY)
 
-// «‡ÔËÒ‡Ú¸ ‚ buf[MAX_METHOD_STRLEN] ÒÚÓÍÛ, ÓÔËÒ˚‚‡˛˘Û˛ ÏÂÚÓ‰ ÒÊ‡ÚËˇ Ë Â„Ó Ô‡‡ÏÂÚ˚ (ÙÛÌÍˆËˇ, Ó·‡ÚÌ‡ˇ Í parse_CLS)
+// –ó–∞–ø–∏—Å–∞—Ç—å –≤ buf[MAX_METHOD_STRLEN] —Å—Ç—Ä–æ–∫—É, –æ–ø–∏—Å—ã–≤–∞—é—â—É—é –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –∏ –µ–≥–æ –ø–∞—Ä–∞–º–µ—Ç—Ä—ã (—Ñ—É–Ω–∫—Ü–∏—è, –æ–±—Ä–∞—Ç–Ω–∞—è –∫ parse_CLS)
 void CLS_METHOD::ShowCompressionMethod (char *buf, bool purify)
 {
     if (strequ(params,""))
@@ -63,24 +63,25 @@ void CLS_METHOD::ShowCompressionMethod (char *buf, bool purify)
 }
 
 
-// œŒƒƒ≈–∆ ¿ œ–Œ»«¬ŒÀ‹Õ€’ ¬Õ≈ÿÕ»’ ”œ¿ Œ¬Ÿ» Œ¬ **********************************************************************
+// –ü–û–î–î–ï–†–ñ–ö–ê –ü–†–û–ò–ó–í–û–õ–¨–ù–´–• –í–ù–ï–®–ù–ò–• –£–ü–ê–ö–û–í–©–ò–ö–û–í **********************************************************************
 
-//  ÓÌÒÚÛËÛÂÚ Ó·˙ÂÍÚ ÚËÔ‡ CLS_METHOD Ò Á‡‰‡ÌÌ˚ÏË Ô‡‡ÏÂÚ‡ÏË ÛÔ‡ÍÓ‚ÍË
-// ËÎË ‚ÓÁ‚‡˘‡ÂÚ NULL, ÂÒÎË ˝ÚÓ ‰Û„ÓÈ ÏÂÚÓ‰ ÒÊ‡ÚËˇ ËÎË ‰ÓÔÛ˘ÂÌ‡ Ó¯Ë·Í‡ ‚ Ô‡‡ÏÂÚ‡ı
+// –ö–æ–Ω—Å—Ç—Ä—É–∏—Ä—É–µ—Ç –æ–±—ä–µ–∫—Ç —Ç–∏–ø–∞ CLS_METHOD —Å –∑–∞–¥–∞–Ω–Ω—ã–º–∏ –ø–∞—Ä–∞–º–µ—Ç—Ä–∞–º–∏ —É–ø–∞–∫–æ–≤–∫–∏
+// –∏–ª–∏ –≤–æ–∑–≤—Ä–∞—â–∞–µ—Ç NULL, –µ—Å–ª–∏ —ç—Ç–æ –¥—Ä—É–≥–æ–π –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –∏–ª–∏ –¥–æ–ø—É—â–µ–Ω–∞ –æ—à–∏–±–∫–∞ –≤ –ø–∞—Ä–∞–º–µ—Ç—Ä–∞—Ö
 COMPRESSION_METHOD* parse_CLS (char** parameters, void *method_template)
 {
   if (strequ (parameters[0], ((CLS_METHOD*)method_template)->name)) {
-    // ≈ÒÎË Ì‡Á‚‡ÌËÂ ÏÂÚÓ‰‡ (ÌÛÎÂ‚ÓÈ Ô‡‡ÏÂÚ) ÒÓÓÚ‚ÂÚÒÚ‚ÛÂÚ Ì‡Á‚‡ÌË˛ ÔÓ‚ÂˇÂÏÓ„Ó CLS ÏÂÚÓ‰‡, ÚÓ Á‡ÔÓÏÌËÏ ÓÒÚ‡Î¸Ì˚Â Ô‡‡ÏÂÚ˚ Ë ‚ÓÁ‚‡ÚËÏ Â„Ó
+    // –ï—Å–ª–∏ –Ω–∞–∑–≤–∞–Ω–∏–µ –º–µ—Ç–æ–¥–∞ (–Ω—É–ª–µ–≤–æ–π –ø–∞—Ä–∞–º–µ—Ç—Ä) —Å–æ–æ—Ç–≤–µ—Ç—Å—Ç–≤—É–µ—Ç –Ω–∞–∑–≤–∞–Ω–∏—é –ø—Ä–æ–≤–µ—Ä—è–µ–º–æ–≥–æ CLS –º–µ—Ç–æ–¥–∞, —Ç–æ –∑–∞–ø–æ–º–Ω–∏–º –æ—Å—Ç–∞–ª—å–Ω—ã–µ –ø–∞—Ä–∞–º–µ—Ç—Ä—ã –∏ –≤–æ–∑–≤—Ä–∞—Ç–∏–º –µ–≥–æ
     CLS_METHOD *p = new CLS_METHOD (*(CLS_METHOD*)method_template);
     // Save method parameters
     join (parameters+1, COMPRESSION_METHOD_PARAMETERS_DELIMITER, p->params, sizeof(p->params));
     return p;
   } else {
-    return NULL;   // ›ÚÓ ÌÂ ÏÂÚÓ‰ CLS
+    return NULL;   // –≠—Ç–æ –Ω–µ –º–µ—Ç–æ–¥ CLS
   }
 }
 
 
+#ifdef FREEARC_WIN
 static int registered_methods = 0;
 static HMODULE CLS_Handles[1000];
 static void (*Saved_BeforeUnloadDLL)();
@@ -96,14 +97,14 @@ static void CLS_BeforeUnloadDLL()
   }
   (*Saved_BeforeUnloadDLL)();
 }
+#endif
 
 // Add CLS-enabled compressors from cls-*.dll
 int AddClsCompressors()
 {
+#ifdef FREEARC_WIN  // Non-Windows platforms aren't yet supported
     Saved_BeforeUnloadDLL = BeforeUnloadDLL;
     BeforeUnloadDLL = &CLS_BeforeUnloadDLL;
-
-#ifdef FREEARC_WIN  // Non-Windows platforms aren't yet supported
 
     // Get program's executable/unarc.dll filename
     _MEMORY_BASIC_INFORMATION mbi;
@@ -145,8 +146,10 @@ int AddClsCompressors()
         }
     }
     delete[] path;  delete[] method_name;
-#endif
     return registered_methods;
+#else
+    return 0;
+#endif
 }
 
 
