@@ -29,7 +29,7 @@ LZMA2/C_LZMA.cpp:  if (compress_all_at_once && matchFinder==kHT4) {
 LZMA2/C_LZMA.cpp:  return compress_all_at_once? 1*mb : dictionarySize+RANGE_DECODER_BUFFER_SIZE;
 
 PPMD/C_PPMD.cpp:  FARPROC f = compress_all_at_once? (de_compress? de_compress : (FARPROC) PPMD_de_compression::ppmd_de_compress) : (FARPROC) NULL;
-PPMD/C_PPMD.h:  MemSize chunk;     // Ðàçìåð ñæèìàåìîãî êóñêà ïðè compress_all_at_once
+PPMD/C_PPMD.h:  MemSize chunk;     // Ð Ð°Ð·Ð¼ÐµÑ€ ÑÐ¶Ð¸Ð¼Ð°ÐµÐ¼Ð¾Ð³Ð¾ ÐºÑƒÑÐºÐ° Ð¿Ñ€Ð¸ compress_all_at_once
 
 Tornado/C_Tornado.cpp:  return m.hashsize + m.buffer + tornado_compressor_outbuf_size(m.buffer) + (compress_all_at_once? 0:LARGE_BUFFER_SIZE*2) + (m.caching_finder>=5?2*mb:0) + m.auxhash_size;
 Tornado/C_Tornado.cpp:    int koeff = compress_all_at_once? 5:3;

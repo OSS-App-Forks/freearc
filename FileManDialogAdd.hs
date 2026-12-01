@@ -40,7 +40,7 @@ import FileManUtils
 import FileManDialogs
 
 ----------------------------------------------------------------------------------------------------
----- Диалог упаковки файлов и модификации/слияния архивов ------------------------------------------
+---- Р”РёР°Р»РѕРі СѓРїР°РєРѕРІРєРё С„Р°Р№Р»РѕРІ Рё РјРѕРґРёС„РёРєР°С†РёРё/СЃР»РёСЏРЅРёСЏ Р°СЂС…РёРІРѕРІ ------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 addDialog fm' exec winoptions cmd files mode = do
@@ -61,14 +61,14 @@ addDialog fm' exec winoptions cmd files mode = do
                    ("cvt",[file]) -> "0428 Convert %1 to "++aFreeArc++" format"
                    ("cvt",_     ) -> "0429 Convert %2 archives to "++aFreeArc++" format"
   let wintitle  =  formatn title [head files, show3$ length files]
-  -- Создадим диалог со стандартными кнопками OK/Cancel
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
   fmDialog fm' wintitle winoptions $ \(dialog,okButton) -> do
     fmCacheConfigFile fm' $ do
     (nb,newPage) <- startNotebook dialog
 
------- Главная закладка ----------------------------------------------------------------------
+------ Р“Р»Р°РІРЅР°СЏ Р·Р°РєР»Р°РґРєР° ----------------------------------------------------------------------
     vbox <- newPage "0182 Main";  let pack x = boxPackStart vbox x PackNatural 1
-    ------ Архив и каталог в нём ----------------------------------------------------------------------
+    ------ РђСЂС…РёРІ Рё РєР°С‚Р°Р»РѕРі РІ РЅС‘Рј ----------------------------------------------------------------------
     arctype                  <- fmArchiveType fm';                  pack (widget arctype)     `on_`  (cmd `notElem` words "ch cvt")
     (arcnameBox, _, arcname) <- fmOutputArchiveFileBox fm' dialog;  pack arcnameBox           `on_`  (cmd `notElem` words "ch cvt")
     (outdirBox,  _, outdir)  <- fmOutputArchiveDirBox  fm' dialog;  pack outdirBox            `on_`  (cmd `notElem` words "ch cvt")
@@ -89,7 +89,7 @@ addDialog fm' exec winoptions cmd files mode = do
     (hbox, options, optionsStr) <- fmCheckedEntryWithHistory fm' "options" "0072 Additional options:";  pack hbox
 
 
------- Закладка архивных опций ----------------------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° Р°СЂС…РёРІРЅС‹С… РѕРїС†РёР№ ----------------------------------------------------------------------
     vbox <- newPage "0200 Archive";  let pack x = boxPackStart vbox x PackNatural 1
     separate <- checkBox "0201 Compress each marked file/directory into separate archive";  pack (widget separate)  `on_`  cmd=="a"
     (hbox, ag, agTemplate) <- fmCheckedEntryWithHistory fm' "ag"  "0202 Add to archive name:";  pack hbox  `on_`  cmd/="ch"
@@ -116,7 +116,7 @@ addDialog fm' exec winoptions cmd files mode = do
     shutdown <- checkBox shutdown_msg;  pack (widget shutdown)
 
 
------- Закладка отбора файлов ----------------------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° РѕС‚Р±РѕСЂР° С„Р°Р№Р»РѕРІ ----------------------------------------------------------------------
     vbox <- newPage "0221 Files";  let pack x = boxPackStart vbox x PackNatural 1
     (hbox, include, includeMasks) <- fmCheckedEntryWithHistory fm' "include" "0222 Include only files:";  pack hbox
     (hbox, exclude, excludeMasks) <- fmCheckedEntryWithHistory fm' "exclude" "0223 Exclude files:";  pack hbox
@@ -124,12 +124,12 @@ addDialog fm' exec winoptions cmd files mode = do
     (hbox, smaller, smallerSize)  <- fmCheckedEntryWithHistory fm' "smaller" "0225 Include only files smaller than:";  pack hbox
     --times: -tn/to/ta/tb
 
------- Закладка архивного комментария --------------------------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° Р°СЂС…РёРІРЅРѕРіРѕ РєРѕРјРјРµРЅС‚Р°СЂРёСЏ --------------------------------------------------------------------------
     vbox <- newPage "0199 Comment";  let pack x = boxPackStart vbox x PackGrow 1
     commentText <- scrollableTextView "" [];  pack (widget commentText)
 
 
------- Инициализация полей --------------------------------------------------------------------------
+------ РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ РїРѕР»РµР№ --------------------------------------------------------------------------
     compression     =: mode==RecompressMode || (cmd `elem` words "a cvt")
     encryption      =: mode==EncryptionMode
     protection      =: mode==ProtectionMode
@@ -142,17 +142,17 @@ addDialog fm' exec winoptions cmd files mode = do
     recompressMode  =: 1
     backupMode      =: 0
 
-    -- Имя по умолчанию создаваемого архива (выходного каталога) зависит от имён архивируемых файлов/сливаемых архивов
+    -- РРјСЏ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ СЃРѕР·РґР°РІР°РµРјРѕРіРѕ Р°СЂС…РёРІР° (РІС‹С…РѕРґРЅРѕРіРѕ РєР°С‚Р°Р»РѕРіР°) Р·Р°РІРёСЃРёС‚ РѕС‚ РёРјС‘РЅ Р°СЂС…РёРІРёСЂСѓРµРјС‹С… С„Р°Р№Р»РѕРІ/СЃР»РёРІР°РµРјС‹С… Р°СЂС…РёРІРѕРІ
     arcnameBase <- case files of
       [file] -> do let realname = dropTrailingPathSeparator file
                    isFile <- fileExist realname
-                   return$ if isFile then dropExtension realname  -- один файл    - избавимся от расширения
-                                     else realname                -- один каталог - избавимся от слеша в конце
-      _      -> return$ takeFileName (fm_curdir fm)               -- много файлов - используем имя текущего каталога
+                   return$ if isFile then dropExtension realname  -- РѕРґРёРЅ С„Р°Р№Р»    - РёР·Р±Р°РІРёРјСЃСЏ РѕС‚ СЂР°СЃС€РёСЂРµРЅРёСЏ
+                                     else realname                -- РѕРґРёРЅ РєР°С‚Р°Р»РѕРі - РёР·Р±Р°РІРёРјСЃСЏ РѕС‚ СЃР»РµС€Р° РІ РєРѕРЅС†Рµ
+      _      -> return$ takeFileName (fm_curdir fm)               -- РјРЅРѕРіРѕ С„Р°Р№Р»РѕРІ - РёСЃРїРѕР»СЊР·СѓРµРј РёРјСЏ С‚РµРєСѓС‰РµРіРѕ РєР°С‚Р°Р»РѕРіР°
     outdir  =: fm_curdir fm
     arcpath =: ""
 
-    -- Показать те или иные контролы в зависимости от опции separate и типа создаваемого архива
+    -- РџРѕРєР°Р·Р°С‚СЊ С‚Рµ РёР»Рё РёРЅС‹Рµ РєРѕРЅС‚СЂРѕР»С‹ РІ Р·Р°РІРёСЃРёРјРѕСЃС‚Рё РѕС‚ РѕРїС†РёРё separate Рё С‚РёРїР° СЃРѕР·РґР°РІР°РµРјРѕРіРѕ Р°СЂС…РёРІР°
     let showHideOptions = do
           let showOn flag  =  (if flag then widgetShow else widgetHide)
           separate' <- val separate
@@ -173,12 +173,12 @@ addDialog fm' exec winoptions cmd files mode = do
     setOnUpdate arctype  showHideOptions
     setOnUpdate separate showHideOptions
 
------- Чтение значений полей и сохранение их для истории ------------------------------------------
+------ Р§С‚РµРЅРёРµ Р·РЅР°С‡РµРЅРёР№ РїРѕР»РµР№ Рё СЃРѕС…СЂР°РЅРµРЅРёРµ РёС… РґР»СЏ РёСЃС‚РѕСЂРёРё ------------------------------------------
     widgetShowAll dialog; showHideOptions
     --current_time  <- getClockTime;  debugMsg (show (1000*(diffTimes current_time start_time))++" ms")
     choice <- fmDialogRun fm' dialog "AddDialog"
     when (choice `elem` [ResponseOk, aResponseDetach]) $ do
-      -- Запустить команду в отдельной копии FreeArc?
+      -- Р—Р°РїСѓСЃС‚РёС‚СЊ РєРѕРјР°РЅРґСѓ РІ РѕС‚РґРµР»СЊРЅРѕР№ РєРѕРїРёРё FreeArc?
       let detach = (choice == aResponseDetach)
       -- Main settings
       saveHistory arctype
@@ -187,7 +187,7 @@ addDialog fm' exec winoptions cmd files mode = do
       arcname' <- val arcname;  saveHistory arcname   `on_`  (not separate' && (cmd `notElem` words "ch cvt"))
       outdir'  <- val outdir;   saveHistory outdir    `on_`  (    separate' && (cmd `notElem` words "ch cvt"))
       arcpath' <- val arcpath;  saveHistory arcpath   `on_`  cmd=="a"
-      -- Если "имя архива" на самом деле указывает каталог внутри архива, то не ударим в грязь лицом :)
+      -- Р•СЃР»Рё "РёРјСЏ Р°СЂС…РёРІР°" РЅР° СЃР°РјРѕРј РґРµР»Рµ СѓРєР°Р·С‹РІР°РµС‚ РєР°С‚Р°Р»РѕРі РІРЅСѓС‚СЂРё Р°СЂС…РёРІР°, С‚Рѕ РЅРµ СѓРґР°СЂРёРј РІ РіСЂСЏР·СЊ Р»РёС†РѕРј :)
       x <- splitArcPath fm' arcname'
       (arcname', arcpath') <- return$ case x of
           ArcPath arc path -> (arc, path </> arcpath')
@@ -237,21 +237,21 @@ addDialog fm' exec winoptions cmd files mode = do
       encryptionOptions <- return$ (words encryptionMethod' `contains` "-p?") &&& pwd' &&& ["-p"++pwd']
       decryptionOptions <- fmGetDecryptionOptions fm'
 {-
-      -- Запомним настройки в истории
+      -- Р—Р°РїРѕРјРЅРёРј РЅР°СЃС‚СЂРѕР№РєРё РІ РёСЃС‚РѕСЂРёРё
       fmAddHistory fm' "acmd"$ joinWith "," [ "simpleMethod="  ++simpleMethod'
                                             , "akeyfile="      ++keyfile'
                                             , "xkeyfile="      ++xkeyfile'
                                             , "encryptHeaders="++show encryptHeaders'
                                             , "testAfter="     ++show testAfter']
 -}
-      -- Отобразим изменение имени архива
+      -- РћС‚РѕР±СЂР°Р·РёРј РёР·РјРµРЅРµРЅРёРµ РёРјРµРЅРё Р°СЂС…РёРІР°
       when sfxEnabled $ do
         when (isFM_Archive fm) $ do
         let newname' = changeSfxExt True (clear sfxFile') arcext arcname'
         when (newname'/=arcname') $ do
           fmChangeArcname fm' newname'
 
------- Формирование выполняемой команды/команд ----------------------------------------------------
+------ Р¤РѕСЂРјРёСЂРѕРІР°РЅРёРµ РІС‹РїРѕР»РЅСЏРµРјРѕР№ РєРѕРјР°РЅРґС‹/РєРѕРјР°РЅРґ ----------------------------------------------------
       let msgs = case cmd of
                   "ch"-> ["0237 Modifying %1",
                           "0238 SUCCESFULLY MODIFIED %1",
@@ -312,10 +312,10 @@ addDialog fm' exec winoptions cmd files mode = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Вспомогательные определения -------------------------------------------------------------------
+---- Р’СЃРїРѕРјРѕРіР°С‚РµР»СЊРЅС‹Рµ РѕРїСЂРµРґРµР»РµРЅРёСЏ -------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Поле выбора имени выходного архива
+-- |РџРѕР»Рµ РІС‹Р±РѕСЂР° РёРјРµРЅРё РІС‹С…РѕРґРЅРѕРіРѕ Р°СЂС…РёРІР°
 fmOutputArchiveFileBox fm' dialog =
   fmFileBox fm' dialog
             "arcname" FileChooserActionSave
@@ -325,7 +325,7 @@ fmOutputArchiveFileBox fm' dialog =
             (const$ return True)
             (fmCanonicalizeDiskPath fm')
 
--- |Поле выбора выходного каталога при создании нескольких архивов
+-- |РџРѕР»Рµ РІС‹Р±РѕСЂР° РІС‹С…РѕРґРЅРѕРіРѕ РєР°С‚Р°Р»РѕРіР° РїСЂРё СЃРѕР·РґР°РЅРёРё РЅРµСЃРєРѕР»СЊРєРёС… Р°СЂС…РёРІРѕРІ
 fmOutputArchiveDirBox fm' dialog =
   fmFileBox fm' dialog
             "dir" FileChooserActionSelectFolder
@@ -335,7 +335,7 @@ fmOutputArchiveDirBox fm' dialog =
             (const$ return True)
             (fmCanonicalizeDiskPath fm')
 
--- |Поле выбора опции -ep
+-- |РџРѕР»Рµ РІС‹Р±РѕСЂР° РѕРїС†РёРё -ep
 fmExcludePaths =
   comboBox "0188 Store file paths:"
            [ "0189 No"
@@ -344,7 +344,7 @@ fmExcludePaths =
            , "0192 Absolute (relative to root dir)"
            , "0193 Full (including drive letter)" ]
 
--- |Поле выбора режима обновления.
+-- |РџРѕР»Рµ РІС‹Р±РѕСЂР° СЂРµР¶РёРјР° РѕР±РЅРѕРІР»РµРЅРёСЏ.
 fmUpdateMode =
   comboBox "0194 Update mode:"
            [ "0195 Add and replace files (default)"
@@ -352,7 +352,7 @@ fmUpdateMode =
            , "0197 Fresh existing files"
            , "0198 Synchronize archive with disk contents" ]
 
--- |Поле выбора типа архива.
+-- |РџРѕР»Рµ РІС‹Р±РѕСЂР° С‚РёРїР° Р°СЂС…РёРІР°.
 fmArchiveType fm' =
   fmComboBoxWithHistory fm' "arctype" 0 "0495 Archive type:"
 #ifndef HAMSTER
@@ -364,7 +364,7 @@ fmArchiveType fm' =
 #endif
            , "0999 7z"]
 
--- Тип архива (-t) и одновременно расширение по умолчанию архивных файлов. В том же порядке, что в комбобоксе выше.
+-- РўРёРї Р°СЂС…РёРІР° (-t) Рё РѕРґРЅРѕРІСЂРµРјРµРЅРЅРѕ СЂР°СЃС€РёСЂРµРЅРёРµ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ Р°СЂС…РёРІРЅС‹С… С„Р°Р№Р»РѕРІ. Р’ С‚РѕРј Р¶Рµ РїРѕСЂСЏРґРєРµ, С‡С‚Рѕ РІ РєРѕРјР±РѕР±РѕРєСЃРµ РІС‹С€Рµ.
 #ifndef HAMSTER
 archiveTypes  =  words "arc zip 7z"  -- add rar before 7z
 #else

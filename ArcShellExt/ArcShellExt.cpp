@@ -834,15 +834,15 @@ STDMETHODIMP CShellExt::RunProgram (HWND hParent, LPCSTR pszWorkingDir, LPCSTR c
   TCHAR *CurrentDirW = (TCHAR*) malloc (sizeof(TCHAR) * MY_FILENAME_MAX);
   MultiByteToWideChar (CP_UTF8, 0, SelectedFilename, -1, CurrentDirW, MY_FILENAME_MAX);
 
-  // Данные, которые нужно записать во временный файл
+  // ╨Ф╨░╨╜╨╜╤Л╨╡, ╨║╨╛╤В╨╛╤А╤Л╨╡ ╨╜╤Г╨╢╨╜╨╛ ╨╖╨░╨┐╨╕╤Б╨░╤В╤М ╨▓╨╛ ╨▓╤А╨╡╨╝╨╡╨╜╨╜╤Л╨╣ ╤Д╨░╨╣╨╗
   char *data_to_write = NULL;
   if (strlen(cmd0) > MY_CMDLINE_MAX)
   {
     char *p = cmd0[0]=='"'? strchr((char*)cmd0+1, '"')+1 : strchr((char*)cmd0, ' ');
-    // Превратить команду в "freearc @cmd"
+    // ╨Я╤А╨╡╨▓╤А╨░╤В╨╕╤В╤М ╨║╨╛╨╝╨░╨╜╨┤╤Г ╨▓ "freearc @cmd"
     sprintf (cmdBuf, "%.*s @{listfile}", p-cmd0, cmd0);
     cmd0 = cmdBuf;
-    // Записать остаток команды во временный файл
+    // ╨Ч╨░╨┐╨╕╤Б╨░╤В╤М ╨╛╤Б╤В╨░╤В╨╛╨║ ╨║╨╛╨╝╨░╨╜╨┤╤Л ╨▓╨╛ ╨▓╤А╨╡╨╝╨╡╨╜╨╜╤Л╨╣ ╤Д╨░╨╣╨╗
     while (*p==' ')  p++;
     data_to_write = p;
   }
@@ -886,7 +886,7 @@ STDMETHODIMP CShellExt::RunProgram (HWND hParent, LPCSTR pszWorkingDir, LPCSTR c
   if (CreateProcessW (NULL, cmdW, NULL, NULL, FALSE, 0, NULL, CurrentDirW, &si, &pi)) {
     CloseHandle (pi.hThread);
 
-    // Если есть файл, который нужно стереть после выполнения команды
+    // ╨Х╤Б╨╗╨╕ ╨╡╤Б╤В╤М ╤Д╨░╨╣╨╗, ╨║╨╛╤В╨╛╤А╤Л╨╣ ╨╜╤Г╨╢╨╜╨╛ ╤Б╤В╨╡╤А╨╡╤В╤М ╨┐╨╛╤Б╨╗╨╡ ╨▓╤Л╨┐╨╛╨╗╨╜╨╡╨╜╨╕╤П ╨║╨╛╨╝╨░╨╜╨┤╤Л
     if (listfile)
     {
       Param *param = (Param*) malloc(sizeof(Param));
