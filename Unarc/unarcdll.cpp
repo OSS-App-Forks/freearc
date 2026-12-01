@@ -1,25 +1,25 @@
-// Обработка сбоев при распаковке архива
+// РћР±СЂР°Р±РѕС‚РєР° СЃР±РѕРµРІ РїСЂРё СЂР°СЃРїР°РєРѕРІРєРµ Р°СЂС…РёРІР°
 #undef  CHECK
 #define CHECK(e,a,b)   {if (!(a))  {char *s=(char*)malloc(MY_FILENAME_MAX*4);  if (s)  sprintf b;  UnarcQuit(e,s);}}
 void UnarcQuit (int errcode, char* errmsg);
 
-// Доступ к структуре архива
+// Р”РѕСЃС‚СѓРї Рє СЃС‚СЂСѓРєС‚СѓСЂРµ Р°СЂС…РёРІР°
 #include "ArcStructure.h"
 
 #include "../Compression/MultiThreading.h"
 #include "unarcdll.h"
 
-// Доступ к парсингу командной строки и выполнению операций над архивом
+// Р”РѕСЃС‚СѓРї Рє РїР°СЂСЃРёРЅРіСѓ РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРё Рё РІС‹РїРѕР»РЅРµРЅРёСЋ РѕРїРµСЂР°С†РёР№ РЅР°Рґ Р°СЂС…РёРІРѕРј
 #include "ArcCommand.h"
 #include "ArcProcess.h"
 
-// Экстренный выход из программы в случае ошибки
+// Р­РєСЃС‚СЂРµРЅРЅС‹Р№ РІС‹С…РѕРґ РёР· РїСЂРѕРіСЂР°РјРјС‹ РІ СЃР»СѓС‡Р°Рµ РѕС€РёР±РєРё
 void UnarcQuit (int errcode, char* errmsg)
 {
   CurrentProcess->quit (errcode, errmsg);
 }
 
-// Запомним хендл unarc.dll, необходимый нам для правильной загрузки других dll
+// Р—Р°РїРѕРјРЅРёРј С…РµРЅРґР» unarc.dll, РЅРµРѕР±С…РѕРґРёРјС‹Р№ РЅР°Рј РґР»СЏ РїСЂР°РІРёР»СЊРЅРѕР№ Р·Р°РіСЂСѓР·РєРё РґСЂСѓРіРёС… dll
 extern "C" BOOL WINAPI DllMain (HINSTANCE hinstDll, DWORD fdwReason, LPVOID lpvReserved)
 {
   if (fdwReason == DLL_PROCESS_ATTACH)
@@ -29,7 +29,7 @@ extern "C" BOOL WINAPI DllMain (HINSTANCE hinstDll, DWORD fdwReason, LPVOID lpvR
 
 
 /******************************************************************************
-** Описание интерфейса с программой, использующей DLL *************************
+** РћРїРёСЃР°РЅРёРµ РёРЅС‚РµСЂС„РµР№СЃР° СЃ РїСЂРѕРіСЂР°РјРјРѕР№, РёСЃРїРѕР»СЊР·СѓСЋС‰РµР№ DLL *************************
 ******************************************************************************/
 class DLLUI : public BASEUI
 {
@@ -58,7 +58,7 @@ public:
 
 
 /******************************************************************************
-** Реализация интерфейса с программой, использующей DLL ***********************
+** Р РµР°Р»РёР·Р°С†РёСЏ РёРЅС‚РµСЂС„РµР№СЃР° СЃ РїСЂРѕРіСЂР°РјРјРѕР№, РёСЃРїРѕР»СЊР·СѓСЋС‰РµР№ DLL ***********************
 ******************************************************************************/
 int DLLUI::event (char *_what, Number _n1, Number _n2, char *_str)
 {
@@ -127,13 +127,13 @@ void DLLUI::Abort (COMMAND *cmd, int errcode, char* errmsg)
 
 
 /******************************************************************************
-** Реализация функционала DLL *************************************************
+** Р РµР°Р»РёР·Р°С†РёСЏ С„СѓРЅРєС†РёРѕРЅР°Р»Р° DLL *************************************************
 ******************************************************************************/
 static THREAD_FUNC_RET_TYPE THREAD_FUNC_CALL_TYPE decompress_thread (void *paramPtr)
 {
   uint64 total_files, origsize, compsize;
   DLLUI *ui = (DLLUI*) paramPtr;
-  // Выполнить разобранную команду
+  // Р’С‹РїРѕР»РЅРёС‚СЊ СЂР°Р·РѕР±СЂР°РЅРЅСѓСЋ РєРѕРјР°РЅРґСѓ
   if (ui->command->cmd=='l')
   {
     PROCESS (ui->command, ui, total_files, origsize, compsize);
@@ -156,7 +156,7 @@ int __cdecl FreeArcExtract (cbtype *callback, ...)
   va_start(argptr, callback);
 
   int argc=0;
-  char *argv[1000] = {"c:\\unarc.dll"};  //// Здесь будет искаться arc.ini!
+  char *argv[1000] = {"c:\\unarc.dll"};  //// Р—РґРµСЃСЊ Р±СѓРґРµС‚ РёСЃРєР°С‚СЊСЃСЏ arc.ini!
 
   for (int i=1; i<1000; i++)
   {
@@ -168,12 +168,12 @@ int __cdecl FreeArcExtract (cbtype *callback, ...)
   va_end(argptr);
 
   int errcode = FREEARC_OK;
-  COMMAND command (argc, argv);    // Распарсить команду
-  if (command.ok) {                // Если парсинг был удачен и можно выполнить команду
+  COMMAND command (argc, argv);    // Р Р°СЃРїР°СЂСЃРёС‚СЊ РєРѕРјР°РЅРґСѓ
+  if (command.ok) {                // Р•СЃР»Рё РїР°СЂСЃРёРЅРі Р±С‹Р» СѓРґР°С‡РµРЅ Рё РјРѕР¶РЅРѕ РІС‹РїРѕР»РЅРёС‚СЊ РєРѕРјР°РЅРґСѓ
     command.Prepare();
     Thread thread;
     DLLUI *ui  =  new DLLUI (&command, callback!=NULL);
-    thread.Create (decompress_thread, ui);   //   Выполнить разобранную команду
+    thread.Create (decompress_thread, ui);   //   Р’С‹РїРѕР»РЅРёС‚СЊ СЂР°Р·РѕР±СЂР°РЅРЅСѓСЋ РєРѕРјР°РЅРґСѓ
 
     for(;;)
     {

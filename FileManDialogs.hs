@@ -39,7 +39,7 @@ import FileManPanel
 import FileManUtils
 
 ----------------------------------------------------------------------------------------------------
----- Диалог распаковки файлов ----------------------------------------------------------------------
+---- Р”РёР°Р»РѕРі СЂР°СЃРїР°РєРѕРІРєРё С„Р°Р№Р»РѕРІ ----------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 extractDialog fm' exec winoptions cmd arcnames arcdir files = do
@@ -56,7 +56,7 @@ extractDialog fm' exec winoptions cmd arcnames arcdir files = do
                    (_,   files,  [arcname]) -> "0026 Extract %2 files from %3"
                    (_,   files,  arcnames)  -> "0027 Extract files from %4 archives"
   let wintitle  =  formatn title [head files, show3$ length files, takeFileName$ head arcnames, show3$ length arcnames]
-  -- Создадим диалог со стандартными кнопками OK/Cancel
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
   fmDialog fm' wintitle winoptions $ \(dialog,okButton) -> do
     upbox <- dialogGetUpper dialog
 
@@ -84,7 +84,7 @@ extractDialog fm' exec winoptions cmd arcnames arcdir files = do
                               "0051 Skip existing files" ]
     ; boxPackStart upbox (widget overwrite) PackNatural 5         `on_` cmd/="t"
 
-    (decryption, decryptionOnOK) <- decryptionBox fm' dialog   -- Настройки расшифровки
+    (decryption, decryptionOnOK) <- decryptionBox fm' dialog   -- РќР°СЃС‚СЂРѕР№РєРё СЂР°СЃС€РёС„СЂРѕРІРєРё
     ; boxPackStart upbox decryption           PackNatural 5
 
     keepBrokenButton <- fmCheckButtonWithHistory fm' "KeepBroken" False "0425 Keep broken extracted files"
@@ -100,7 +100,7 @@ extractDialog fm' exec winoptions cmd arcnames arcdir files = do
     ; boxPackStart upbox hbox                 PackNatural 0
 
 
-    -- Установим выходной каталог в значение по умолчанию
+    -- РЈСЃС‚Р°РЅРѕРІРёРј РІС‹С…РѕРґРЅРѕР№ РєР°С‚Р°Р»РѕРі РІ Р·РЅР°С‡РµРЅРёРµ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
     case arcnames of
       [arcname] -> do dir =:: fmCanonicalizeDiskPath fm' (takeBaseName arcname)
       _         -> do dir =:: fmCanonicalizeDiskPath fm' "."; addDirButton=:True
@@ -124,7 +124,7 @@ extractDialog fm' exec winoptions cmd arcnames arcdir files = do
       ; optionsStr'        <- val optionsStr;       saveHistory optionsStr  `on_`  optionsEnabled
       let outdir = dir' .$ (isAddDir &&& length(arcnames)==1 &&& (</> takeBaseName(head arcnames)))
           use_winrar = False
-      exec (choice == aResponseDetach)                                               -- Запустить команду в отдельной копии FreeArc?
+      exec (choice == aResponseDetach)                                               -- Р—Р°РїСѓСЃС‚РёС‚СЊ РєРѕРјР°РЅРґСѓ РІ РѕС‚РґРµР»СЊРЅРѕР№ РєРѕРїРёРё FreeArc?
            use_winrar
            (\ok -> when isOpenOutDir (runFile (outdir++[pathSeparator]) "" False))   -- post-operation action: open outdir in Explorer
            ((arcnames ||| ["*"]) .$map (\arcname ->
@@ -145,7 +145,7 @@ extractDialog fm' exec winoptions cmd arcnames arcdir files = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Диалог информации об архиве -------------------------------------------------------------------
+---- Р”РёР°Р»РѕРі РёРЅС„РѕСЂРјР°С†РёРё РѕР± Р°СЂС…РёРІРµ -------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 arcinfoDialog fm' exec mode arcnames arcdir files = do
@@ -156,16 +156,16 @@ arcinfoDialog fm' exec mode arcnames arcdir files = do
                          | otherwise       -> with' (newFMArc fm' arcname "") (return) (\_ -> closeFMArc fm')
   let archive    = subfm_archive fm_arc
       footer     = arcFooter archive
-      dataBlocks = arcDataBlocks archive   -- список солид-блоков
+      dataBlocks = arcDataBlocks archive   -- СЃРїРёСЃРѕРє СЃРѕР»РёРґ-Р±Р»РѕРєРѕРІ
       dirs_and_files = [("0173 Directories:", show3$ ftDirs$  subfm_filetree fm_arc)
                        ,("0088 Files:",       show3$ ftFiles$ subfm_filetree fm_arc)]
 
   title <- i18n"0085 All about %1"
   let wintitle  =  format title (takeFileName arcname)
-  -- Создадим диалог со стандартными кнопками OK/Cancel
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
   fmDialog fm' wintitle [] $ \(dialog,okButton) -> do
     (nb,newPage) <- startNotebook dialog
------- Главная закладка ----------------------------------------------------------------------------
+------ Р“Р»Р°РІРЅР°СЏ Р·Р°РєР»Р°РґРєР° ----------------------------------------------------------------------------
     vbox <- newPage "0174 Main";  let pack n makeControl = do control <- makeControl
                                                               boxPackStart vbox control PackNatural n
     tables <- arcGetTechinfo archive dirs_and_files
@@ -173,7 +173,7 @@ arcinfoDialog fm' exec mode arcnames arcdir files = do
       pack n (twoColumnTable table)
 
 
------- Закладка с описаниями солид-блоков ----------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° СЃ РѕРїРёСЃР°РЅРёСЏРјРё СЃРѕР»РёРґ-Р±Р»РѕРєРѕРІ ----------------------------------------------------------
 #ifndef HAMSTER
     vBox <- newPage "0449 Solid blocks"
     let columnTitles = ["0450 Position", "0451 Size", "0452 Compressed", "0453 Files", "0454 Method"]
@@ -188,12 +188,12 @@ arcinfoDialog fm' exec mode arcnames arcdir files = do
                                    (n!!4, s!!4, (compressor),       [New.cellTextEditable := True])]
     boxPackStart vBox listUI PackGrow 0
     changeList listModel listSelection dataBlocks
-    -- При закрытии диалога сохраним порядок и ширину колонок, при открытии восстановим их
+    -- РџСЂРё Р·Р°РєСЂС‹С‚РёРё РґРёР°Р»РѕРіР° СЃРѕС…СЂР°РЅРёРј РїРѕСЂСЏРґРѕРє Рё С€РёСЂРёРЅСѓ РєРѕР»РѕРЅРѕРє, РїСЂРё РѕС‚РєСЂС‹С‚РёРё РІРѕСЃСЃС‚Р°РЅРѕРІРёРј РёС…
     restoreColumnsOrderAndWidths fm' "SolidBlocks" listView columns
 #endif
 
 
------- Закладка комментария архива -----------------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° РєРѕРјРјРµРЅС‚Р°СЂРёСЏ Р°СЂС…РёРІР° -----------------------------------------------------------------
     vbox <- newPage "0199 Comment"
 
     comment <- scrollableTextView (ftComment footer) []
@@ -218,21 +218,21 @@ arcinfoDialog fm' exec mode arcnames arcdir files = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Диалог настроек программы ---------------------------------------------------------------------
+---- Р”РёР°Р»РѕРі РЅР°СЃС‚СЂРѕРµРє РїСЂРѕРіСЂР°РјРјС‹ ---------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 settingsDialog fm' = do
   fm <- val fm'
   fmDialog fm' "0067 Settings" [] $ \(dialog,okButton) -> do
     (nb,newPage) <- startNotebook dialog
------- Главная закладка ----------------------------------------------------------------------
+------ Р“Р»Р°РІРЅР°СЏ Р·Р°РєР»Р°РґРєР° ----------------------------------------------------------------------
     vbox <- newPage "0174 Main";  let pack x = boxPackStart vbox x PackNatural 1
     aboutLabel         <- labelNewWithMnemonic aARC_HEADER_WITH_DATE
     langLabel          <- label "0068 Language:"
     langComboBox       <- New.comboBoxNewText
     editLangButton     <- button "0069 Edit"
     convertLangButton  <- button "0070 Import"
-    -- Логфайл
+    -- Р›РѕРіС„Р°Р№Р»
     (logfileBox, _, logfile) <- fmFileBox fm' dialog
                                           "logfile" FileChooserActionSave
                                    (label "0166 Logfile:")
@@ -241,7 +241,7 @@ settingsDialog fm' = do
                                           (const$ return True)
                                           (fmCanonicalizeDiskPath fm')
     ; viewLogfileButton <- button "0292 View"
-    -- Каталог для временных файлов
+    -- РљР°С‚Р°Р»РѕРі РґР»СЏ РІСЂРµРјРµРЅРЅС‹С… С„Р°Р№Р»РѕРІ
     (tempdirBox, _, tempdir) <- fmFileBox fm' dialog
                                           "tempdir" FileChooserActionSelectFolder
                                    (label "0447 Temporary directory:")
@@ -249,22 +249,22 @@ settingsDialog fm' = do
                                           aANYFILE_FILTER
                                           (const$ return True)
                                           (fmCanonicalizeDiskPath fm')
-    -- Прочее
+    -- РџСЂРѕС‡РµРµ
     checkNewsButton <- fmCheckButtonWithHistory fm' "CheckNews"       True "0370 Watch for new versions via Internet"
     notes           <- label . joinWith "\n" =<<
       i18ns["0168 You should restart "++aFreeArc++" in order for a language settings to take effect.",
             "0169 Passwords need to be entered again after restart."]
 
 -----------------------------------------------------------------------------------------------
-    -- Информация о текущем языке локализации
+    -- РРЅС„РѕСЂРјР°С†РёСЏ Рѕ С‚РµРєСѓС‰РµРј СЏР·С‹РєРµ Р»РѕРєР°Р»РёР·Р°С†РёРё
     langTable <- tableNew 2 2 False
     let dataset = [("0170 Full name:", "0000 English"), ("0171 Copyright:", "0159 ")]
     labels <- foreach [0..1] $ \y -> do
-      -- Первая колонка
+      -- РџРµСЂРІР°СЏ РєРѕР»РѕРЅРєР°
       label1 <- labelNew Nothing;  let x=0
       tableAttach langTable label1 (x+0) (x+1) y (y+1) [Fill] [Fill] 5 5
       miscSetAlignment label1 0 0
-      -- Вторая колонка
+      -- Р’С‚РѕСЂР°СЏ РєРѕР»РѕРЅРєР°
       label2 <- labelNew Nothing
       tableAttach langTable label2 (x+1) (x+2) y (y+1) [Expand, Fill] [Expand, Fill] 5 5
       set label2 [labelSelectable := True]
@@ -278,16 +278,16 @@ settingsDialog fm' = do
     --
     showLang i18n
 
-    -- Файл языковой локализации
+    -- Р¤Р°Р№Р» СЏР·С‹РєРѕРІРѕР№ Р»РѕРєР°Р»РёР·Р°С†РёРё
     langFile <- fmGetHistory1 fm' aINITAG_LANGUAGE ""
 
-    -- Заполнить список языков именами файлов в каталоге arc.languages и выбрать активный язык
+    -- Р—Р°РїРѕР»РЅРёС‚СЊ СЃРїРёСЃРѕРє СЏР·С‹РєРѕРІ РёРјРµРЅР°РјРё С„Р°Р№Р»РѕРІ РІ РєР°С‚Р°Р»РѕРіРµ arc.languages Рё РІС‹Р±СЂР°С‚СЊ Р°РєС‚РёРІРЅС‹Р№ СЏР·С‹Рє
     langDir   <- findDir libraryFilePlaces aLANG_DIR
     langFiles <- langDir &&& (dir_list langDir >>== map baseName >>== sort >>== filter (match "arc.*.txt"))
-    -- Отобразим языки в 5 столбцов, с сортировкой по столбцам
+    -- РћС‚РѕР±СЂР°Р·РёРј СЏР·С‹РєРё РІ 5 СЃС‚РѕР»Р±С†РѕРІ, СЃ СЃРѕСЂС‚РёСЂРѕРІРєРѕР№ РїРѕ СЃС‚РѕР»Р±С†Р°Рј
     let cols = 5
         rows = (length langFiles) `divRoundUp` cols;  add = rows*cols - length langFiles
-        sortOnColumn x  =  r*cols+c  where (c,r) = x `divMod` rows  -- пересчитать из поколоночных позиций в построчные
+        sortOnColumn x  =  r*cols+c  where (c,r) = x `divMod` rows  -- РїРµСЂРµСЃС‡РёС‚Р°С‚СЊ РёР· РїРѕРєРѕР»РѕРЅРѕС‡РЅС‹С… РїРѕР·РёС†РёР№ РІ РїРѕСЃС‚СЂРѕС‡РЅС‹Рµ
     ;   langFiles <- return$ map snd $ sort $ zip (map sortOnColumn [0..]) (langFiles ++ replicate add "")
     --
     for langFiles (New.comboBoxAppendText langComboBox . mapHead toUpper . replace '_' ' ' . dropEnd 4 . drop 4)
@@ -295,14 +295,14 @@ settingsDialog fm' = do
     whenJust_ (elemIndex (takeFileName langFile) langFiles)
               (New.comboBoxSetActive langComboBox)
 
-    -- Определить файл локализации, соответствующий выбранному в комбобоксе языку
+    -- РћРїСЂРµРґРµР»РёС‚СЊ С„Р°Р№Р» Р»РѕРєР°Р»РёР·Р°С†РёРё, СЃРѕРѕС‚РІРµС‚СЃС‚РІСѓСЋС‰РёР№ РІС‹Р±СЂР°РЅРЅРѕРјСѓ РІ РєРѕРјР±РѕР±РѕРєСЃРµ СЏР·С‹РєСѓ
     let getCurrentLangFile = do
           lang <- New.comboBoxGetActive langComboBox
           case lang of
             -1   -> return ""
             lang -> myCanonicalizePath (langDir </> (langFiles !! lang))
 
-    -- При выборе другого языка локализации вывести информацию о нём
+    -- РџСЂРё РІС‹Р±РѕСЂРµ РґСЂСѓРіРѕРіРѕ СЏР·С‹РєР° Р»РѕРєР°Р»РёР·Р°С†РёРё РІС‹РІРµСЃС‚Рё РёРЅС„РѕСЂРјР°С†РёСЋ Рѕ РЅС‘Рј
     on langComboBox changed $ do
       choice <- New.comboBoxGetActive langComboBox
       when (choice /= -1) $ do
@@ -310,7 +310,7 @@ settingsDialog fm' = do
         localeInfo <- parseLocaleFiles [langFile]
         showLang (i18n_general (return localeInfo) .>>== fst)
 
-    -- Редактирование текущего файла локализации/логфайла
+    -- Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ С‚РµРєСѓС‰РµРіРѕ С„Р°Р№Р»Р° Р»РѕРєР°Р»РёР·Р°С†РёРё/Р»РѕРіС„Р°Р№Р»Р°
     editLangButton    `onClick` (runEditCommand =<< getCurrentLangFile)
     viewLogfileButton `onClick` (runViewCommand =<< val logfile)
 
@@ -332,7 +332,7 @@ settingsDialog fm' = do
     boxPackStart vbox       (widget  checkNewsButton)    PackNatural 5
     boxPackStart vbox       (widget  notes)              PackNatural 5
 
------- Закладка настроек интерфейса -----------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° РЅР°СЃС‚СЂРѕРµРє РёРЅС‚РµСЂС„РµР№СЃР° -----------------------------------------------------------
     vbox <- newPage "0466 Interface";  let pack x = boxPackStart vbox x PackNatural 1
 
     toolbarTextButton          <- fmCheckButtonWithHistory  fm' "ToolbarCaptions"       True  "0361 Add captions to toolbar buttons";            pack (widget toolbarTextButton)
@@ -344,7 +344,7 @@ settingsDialog fm' = do
     (hbox, run_for)            <- fmLabeledEntryWithHistory fm' "RunFor"                      "0500 Run instead of open as archive:";            pack hbox
     globalQueueingButton       <- fmCheckButtonWithHistory  fm' "GlobalQueueing"        False global_queueing_msg;                               pack (widget globalQueueingButton)
 
------- Закладка интеграции с Explorer ---------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° РёРЅС‚РµРіСЂР°С†РёРё СЃ Explorer ---------------------------------------------------------
 #if defined(FREEARC_WIN)
     vbox <- newPage "0421 Explorer integration";  let pack x = boxPackStart vbox x PackNatural 1
 
@@ -391,13 +391,13 @@ settingsDialog fm' = do
     commands <- getExplorerCommands >>= concatMapM makeButton
 #endif
 
------- Закладка сжатия ------------------------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° СЃР¶Р°С‚РёСЏ ------------------------------------------------------------------------
     (_, saveCompressionHistories) <- compressionPage fm' =<< newPage "0106 Compression"
 
------- Закладка шифрования --------------------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° С€РёС„СЂРѕРІР°РЅРёСЏ --------------------------------------------------------------------
     (_, saveEncryptionHistories)  <-  encryptionPage fm' dialog okButton =<< newPage "0119 Encryption"
 
------- Закладка информации о системе ----------------------------------------------------------
+------ Р—Р°РєР»Р°РґРєР° РёРЅС„РѕСЂРјР°С†РёРё Рѕ СЃРёСЃС‚РµРјРµ ----------------------------------------------------------
     vbox <- newPage "0388 Info";  let pack n makeControl = do control <- makeControl
                                                               boxPackStart vbox control PackNatural n
 
@@ -409,7 +409,7 @@ settingsDialog fm' = do
     widgetShowAll dialog
     choice <- fmDialogRun fm' dialog "SettingsDialog"
     when (choice==ResponseOk) $ do
-      -- Сохраняем настройки и keyfile в INI-файл, пароли - в глоб. переменных
+      -- РЎРѕС…СЂР°РЅСЏРµРј РЅР°СЃС‚СЂРѕР№РєРё Рё keyfile РІ INI-С„Р°Р№Р», РїР°СЂРѕР»Рё - РІ РіР»РѕР±. РїРµСЂРµРјРµРЅРЅС‹С…
       langFile <- getCurrentLangFile
       fmReplaceHistory fm' aINITAG_LANGUAGE (takeFileName langFile)
       loadTranslation
@@ -426,11 +426,11 @@ settingsDialog fm' = do
 
 
 ----------------------------------------------------------------------------------------------------
----- (Де)регистрация shell extension и ассоциации FreeArc с архивными файлами ----------------------
+---- (Р”Рµ)СЂРµРіРёСЃС‚СЂР°С†РёСЏ shell extension Рё Р°СЃСЃРѕС†РёР°С†РёРё FreeArc СЃ Р°СЂС…РёРІРЅС‹РјРё С„Р°Р№Р»Р°РјРё ----------------------
 ----------------------------------------------------------------------------------------------------
 
 #if defined(FREEARC_WIN)
--- |Регистрация/Удаление регистрации через командную строку
+-- |Р РµРіРёСЃС‚СЂР°С†РёСЏ/РЈРґР°Р»РµРЅРёРµ СЂРµРіРёСЃС‚СЂР°С†РёРё С‡РµСЂРµР· РєРѕРјР°РЅРґРЅСѓСЋ СЃС‚СЂРѕРєСѓ
 changeRegisterShellExtensions action = do
   hf' <- openHistoryFile
   when (action==["--unregister"]) $ do
@@ -442,7 +442,7 @@ changeRegisterShellExtensions action = do
   --
   registerShellExtensions' hf' Nothing
 
--- |Изменение настроек интеграции с Explorer
+-- |РР·РјРµРЅРµРЅРёРµ РЅР°СЃС‚СЂРѕРµРє РёРЅС‚РµРіСЂР°С†РёРё СЃ Explorer
 registerShellExtensions' hf' oldContextMenu = do
   hfCacheConfigFile hf' $ do
   associateArc <- hfGetHistoryBool hf' "Settings.Associate.FreeArc.Enabled"   False
@@ -562,12 +562,12 @@ methodDialog fm' title dialogName methodPage getMethod setMethod = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Закладка сжатия -------------------------------------------------------------------------------
+---- Р—Р°РєР»Р°РґРєР° СЃР¶Р°С‚РёСЏ -------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 compressionPage fm' vbox = do
   let pack x = boxPackStart vbox x PackNatural 1
-  -- Алгоритм сжатия.
+  -- РђР»РіРѕСЂРёС‚Рј СЃР¶Р°С‚РёСЏ.
   (hbox, cmethod) <- fmLabeledEntryWithHistory fm' "compression" "0175 Compression profile:";  pack hbox
   ; save <- button "0178 Save";  boxPackStart hbox (widget save) PackNatural 5
 
@@ -575,7 +575,7 @@ compressionPage fm' vbox = do
   vbox <- createScroller vbox
   let pack x = boxPackStart vbox x PackNatural 1
 
-  -- Настройки алгоритма сжатия.
+  -- РќР°СЃС‚СЂРѕР№РєРё Р°Р»РіРѕСЂРёС‚РјР° СЃР¶Р°С‚РёСЏ.
   hbox <- hBoxNew False 0;  pack hbox
   ; method     <- radioFrame "0107 Compression level" levels;    boxPackStart hbox (widget method)  PackNatural 0
   ; methodText <- labelNew Nothing;                              boxPackStart hbox methodText       PackGrow 0
@@ -587,13 +587,13 @@ compressionPage fm' vbox = do
   ; autodetect <- checkBox "0176 Filetype auto-detection"                                         ;  packTable table (widget autodetect) 1 1
   ; (hbox, numThreadsOn, numThreads) <- fmCheckedEntryWithHistory fm' "numthreads" "0531 Threads:";  packTable table hbox 0 2;  widgetSetSizeRequest (widget numThreads) 50 (-1)
 
-  -- Настройки размера солид-блока
+  -- РќР°СЃС‚СЂРѕР№РєРё СЂР°Р·РјРµСЂР° СЃРѕР»РёРґ-Р±Р»РѕРєР°
   table <- createFrame "0177 Limit solid blocks" pack (tableNew 1 3 False);  tableSetColSpacings table 20
   ; (hbox, solidBytesOn, solidBytes) <- fmCheckedEntryWithHistory fm' "bytes" "0528 Bytes:"       ;  packTable table hbox 0 0;  widgetSetSizeRequest (widget solidBytes) 70 (-1)
   ; (hbox, solidFilesOn, solidFiles) <- fmCheckedEntryWithHistory fm' "files" "0529 Files:"       ;  packTable table hbox 1 0;  widgetSetSizeRequest (widget solidFiles) 70 (-1)
   ; solidByExtension                 <- checkBox                              "0530 Extension"    ;  packTable table (widget solidByExtension) 2 0
 
-  -- Ограничение используемой памяти
+  -- РћРіСЂР°РЅРёС‡РµРЅРёРµ РёСЃРїРѕР»СЊР·СѓРµРјРѕР№ РїР°РјСЏС‚Рё
   table <- createFrame "0513 Limit memory usage, mb" pack (tableNew 1 2 False);  tableSetColSpacings table 30
   ; (hbox, limitCMemOn, limitCMem) <- fmCheckedEntryWithHistory fm' "cmem" "0514 Compression:"    ;  packTable table hbox 0 0;  widgetSetSizeRequest (widget limitCMem) 60 (-1)
   ; (hbox, limitDMemOn, limitDMem) <- fmCheckedEntryWithHistory fm' "dmem" "0515 Decompression:"  ;  packTable table hbox 1 0;  widgetSetSizeRequest (widget limitDMem) 60 (-1)
@@ -601,10 +601,10 @@ compressionPage fm' vbox = do
   ; l <- labelNew Nothing; labelSetMarkup l (s++" "++bold(showMem (maxBlock `roundDown` mb)))
   ; tableAttachDefaults table l 0 2 1 2
 
-  -- Следующие две таблицы надо разместить бок-о-бок
+  -- РЎР»РµРґСѓСЋС‰РёРµ РґРІРµ С‚Р°Р±Р»РёС†С‹ РЅР°РґРѕ СЂР°Р·РјРµСЃС‚РёС‚СЊ Р±РѕРє-Рѕ-Р±РѕРє
   hbox <- hBoxNew False 0;  pack hbox;  let pack_horizontally x = boxPackStart hbox x PackGrow 1
 
-  -- Отключение отдельных фильтров/групп файлов
+  -- РћС‚РєР»СЋС‡РµРЅРёРµ РѕС‚РґРµР»СЊРЅС‹С… С„РёР»СЊС‚СЂРѕРІ/РіСЂСѓРїРї С„Р°Р№Р»РѕРІ
   table <- createFrame "0516 Disable filter/group" pack_horizontally (tableNew 3 3 False)
   let algos  =  words "rep exe delta dict lzp $text $wav $bmp $compressed"
   disabledAlgos <- foreach (zip [0..] algos) $ \(i,algo) -> do
@@ -612,7 +612,7 @@ compressionPage fm' vbox = do
     packTable table (widget disabledAlgo) (i `div` 3) (i `mod` 3)          -- position it inside 3x3 table
     return disabledAlgo
 
-  -- Продвинутые/экспериментальные методы
+  -- РџСЂРѕРґРІРёРЅСѓС‚С‹Рµ/СЌРєСЃРїРµСЂРёРјРµРЅС‚Р°Р»СЊРЅС‹Рµ РјРµС‚РѕРґС‹
   table <- createFrame "0534 Experimental algorithms" pack_horizontally (tableNew 3 2 False)
   ; lzma1g  <- checkBox "0535 lzma:1gb";  packTable table (widget lzma1g ) 0 0
   ; exe2    <- checkBox "0536 exe2"    ;  packTable table (widget exe2   ) 0 1
@@ -624,15 +624,15 @@ compressionPage fm' vbox = do
   ; set frame [containerChild := precomp_table, frameLabelWidget := widget precomp, containerBorderWidth := 5]
 
 
-  -- Инициализация полей: -m4 -ma+
+  -- РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ РїРѕР»РµР№: -m4 -ma+
   let m=4
   method     =: (6-m) .$ clipTo 0 5
   autodetect =: True
 
-  -- Опубликовать описание первоначально выбранного метода сжатия и обновлять его при изменениях настроек
+  -- РћРїСѓР±Р»РёРєРѕРІР°С‚СЊ РѕРїРёСЃР°РЅРёРµ РїРµСЂРІРѕРЅР°С‡Р°Р»СЊРЅРѕ РІС‹Р±СЂР°РЅРЅРѕРіРѕ РјРµС‚РѕРґР° СЃР¶Р°С‚РёСЏ Рё РѕР±РЅРѕРІР»СЏС‚СЊ РµРіРѕ РїСЂРё РёР·РјРµРЅРµРЅРёСЏС… РЅР°СЃС‚СЂРѕРµРє
   let parsePhysMem = parseMemWithPercents (toInteger getPhysicalMemory `roundTo` (4*mb))
   let describeMethod = do
-        -- Сначала поменяем видимость контролов
+        -- РЎРЅР°С‡Р°Р»Р° РїРѕРјРµРЅСЏРµРј РІРёРґРёРјРѕСЃС‚СЊ РєРѕРЅС‚СЂРѕР»РѕРІ
         widgetSetSensitivity precomp_table =<< val precomp
         m <- val method
         d <- val dMethod
@@ -713,7 +713,7 @@ compressionPage fm' vbox = do
   setOnUpdate dMethod $ do unlessM (val dMethod) (xMethod =: False);  describeMethod   -- disable 'x' if 'd' was disabled
   setOnUpdate xMethod $ do whenM   (val xMethod) (dMethod =: True);   describeMethod   -- enable  'd' if 'x' was enabled
 
-  -- Сохранение истории строковых полей и обработка нажатия на Save
+  -- РЎРѕС…СЂР°РЅРµРЅРёРµ РёСЃС‚РѕСЂРёРё СЃС‚СЂРѕРєРѕРІС‹С… РїРѕР»РµР№ Рё РѕР±СЂР°Р±РѕС‚РєР° РЅР°Р¶Р°С‚РёСЏ РЅР° Save
   let saveHistories = do
         whenM (val numThreadsOn) $ do saveHistory numThreads
         whenM (val limitCMemOn)  $ do saveHistory limitCMem
@@ -722,7 +722,7 @@ compressionPage fm' vbox = do
         whenM (val solidFilesOn) $ do saveHistory solidFiles
   save `onClick` (saveHistories >> saveHistory cmethod)
 
-  -- Возвратим виджет строки ввода метода сжатия и процедуру, которую нужно выполнить при нажатии на OK в диалоге
+  -- Р’РѕР·РІСЂР°С‚РёРј РІРёРґР¶РµС‚ СЃС‚СЂРѕРєРё РІРІРѕРґР° РјРµС‚РѕРґР° СЃР¶Р°С‚РёСЏ Рё РїСЂРѕС†РµРґСѓСЂСѓ, РєРѕС‚РѕСЂСѓСЋ РЅСѓР¶РЅРѕ РІС‹РїРѕР»РЅРёС‚СЊ РїСЂРё РЅР°Р¶Р°С‚РёРё РЅР° OK РІ РґРёР°Р»РѕРіРµ
   return (cmethod, saveHistories)
 
 
@@ -746,25 +746,25 @@ levels = [ "0108 Maximum",
 
 
 ----------------------------------------------------------------------------------------------------
----- Закладка шифрования -------------------------------------------------------------------------------
+---- Р—Р°РєР»Р°РґРєР° С€РёС„СЂРѕРІР°РЅРёСЏ -------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 encryptionPage fm' dialog okButton vbox = do
   let pack x = boxPackStart vbox x PackNatural 1
-  (hbox, pwds)  <-  pwdBox 2;  pack hbox   -- Создаёт таблицу с полями для ввода двух паролей
+  (hbox, pwds)  <-  pwdBox 2;  pack hbox   -- РЎРѕР·РґР°С‘С‚ С‚Р°Р±Р»РёС†Сѓ СЃ РїРѕР»СЏРјРё РґР»СЏ РІРІРѕРґР° РґРІСѓС… РїР°СЂРѕР»РµР№
 
-  -- Фрейм шифрования.
+  -- Р¤СЂРµР№Рј С€РёС„СЂРѕРІР°РЅРёСЏ.
   vbox1 <- vBoxNew False 0
   frame <- frameNew;  s <- i18n"0119 Encryption"
   set frame [containerChild := vbox1, frameLabel := s, containerBorderWidth := 5]
   let pack1 x = boxPackStart vbox1 x PackNatural 1
   boxPackStart vbox frame PackNatural 10
 
-  -- Алгоритм шифрования.
+  -- РђР»РіРѕСЂРёС‚Рј С€РёС„СЂРѕРІР°РЅРёСЏ.
   (hbox, method) <- fmLabeledEntryWithHistory fm' "encryption" "0179 Encryption profile:";  pack1 hbox
   ; save <- button "0180 Save";  boxPackStart hbox (widget save) PackNatural 0
 
-  -- Настройки шифрования.
+  -- РќР°СЃС‚СЂРѕР№РєРё С€РёС„СЂРѕРІР°РЅРёСЏ.
   encryptHeaders <- checkBox "0120 Encrypt archive directory";  pack1 (widget encryptHeaders)
   usePwd <- checkBox "0181 Use password";  pack1 (widget usePwd)
   (hbox, keyfileOn, keyfile) <- fmFileBox fm' dialog
@@ -778,18 +778,18 @@ encryptionPage fm' dialog okButton vbox = do
   ; boxPackStart hbox (widget createKeyfile) PackNatural 0;  pack1 hbox
   (hbox, encAlg) <- fmLabeledEntryWithHistory fm' "encryptor" "0121 Encryption algorithm:";  pack1 hbox
 
-  -- Настройки расшифровки
+  -- РќР°СЃС‚СЂРѕР№РєРё СЂР°СЃС€РёС„СЂРѕРІРєРё
   (decryption, decryptionOnOK) <- decryptionBox fm' dialog
   ; boxPackStart vbox decryption PackNatural 10
 
-  -- Разрешаем нажать OK только если оба введённых пароля одинаковы
+  -- Р Р°Р·СЂРµС€Р°РµРј РЅР°Р¶Р°С‚СЊ OK С‚РѕР»СЊРєРѕ РµСЃР»Рё РѕР±Р° РІРІРµРґС‘РЅРЅС‹С… РїР°СЂРѕР»СЏ РѕРґРёРЅР°РєРѕРІС‹
   let [pwd1,pwd2] = pwds
   for pwds $ flip afterKeyRelease $ \e -> do
     [pwd1', pwd2'] <- mapM val pwds
     okButton `widgetSetSensitivity` (pwd1'==pwd2')
     return False
 
-  -- Создать новый файл-ключ, записав криптографически случайные данные в указанный пользователем файл
+  -- РЎРѕР·РґР°С‚СЊ РЅРѕРІС‹Р№ С„Р°Р№Р»-РєР»СЋС‡, Р·Р°РїРёСЃР°РІ РєСЂРёРїС‚РѕРіСЂР°С„РёС‡РµСЃРєРё СЃР»СѓС‡Р°Р№РЅС‹Рµ РґР°РЅРЅС‹Рµ РІ СѓРєР°Р·Р°РЅРЅС‹Р№ РїРѕР»СЊР·РѕРІР°С‚РµР»РµРј С„Р°Р№Р»
   createKeyfile `onClick` do
     let default_keyfile = do fm <- val fm'; return$ fm_curdir fm </> "new.key"
     chooseFile dialog FileChooserActionSave "0126 Create new keyfile" aANYFILE_FILTER default_keyfile $ \filename -> do
@@ -798,24 +798,24 @@ encryptionPage fm' dialog okButton vbox = do
       keyfile   =: filename
       keyfileOn =: True
 
-  -- Инициализация: прочитаем пароли из глобальных переменных
+  -- РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ: РїСЂРѕС‡РёС‚Р°РµРј РїР°СЂРѕР»Рё РёР· РіР»РѕР±Р°Р»СЊРЅС‹С… РїРµСЂРµРјРµРЅРЅС‹С…
   pwd1 =:: val encryptionPassword
   pwd2 =:: val encryptionPassword
 
-  -- Сохранение истории строковых полей и обработка нажатия на Save
+  -- РЎРѕС…СЂР°РЅРµРЅРёРµ РёСЃС‚РѕСЂРёРё СЃС‚СЂРѕРєРѕРІС‹С… РїРѕР»РµР№ Рё РѕР±СЂР°Р±РѕС‚РєР° РЅР°Р¶Р°С‚РёСЏ РЅР° Save
   let saveHistories = do
         whenM (val keyfileOn) $ do saveHistory keyfile
         saveHistory encAlg
   --
   save `onClick` (saveHistories >> saveHistory method)
 
-  -- Действия, выполняемые при нажатии кнопки OK
+  -- Р”РµР№СЃС‚РІРёСЏ, РІС‹РїРѕР»РЅСЏРµРјС‹Рµ РїСЂРё РЅР°Р¶Р°С‚РёРё РєРЅРѕРїРєРё OK
   let onOK = do
         saveHistories
         encryptionPassword =:: val pwd1
         decryptionOnOK
 
-  -- Формирует профиль шифрования и вызывается при изменении любых опций в этом фрейме
+  -- Р¤РѕСЂРјРёСЂСѓРµС‚ РїСЂРѕС„РёР»СЊ С€РёС„СЂРѕРІР°РЅРёСЏ Рё РІС‹Р·С‹РІР°РµС‚СЃСЏ РїСЂРё РёР·РјРµРЅРµРЅРёРё Р»СЋР±С‹С… РѕРїС†РёР№ РІ СЌС‚РѕРј С„СЂРµР№РјРµ
   let makeProfile = do
         usePwd'         <- val usePwd
         keyfileOn'      <- val keyfileOn
@@ -834,12 +834,12 @@ encryptionPage fm' dialog okButton vbox = do
   makeProfile .$ setOnUpdate encAlg
   makeProfile .$ setOnUpdate encryptHeaders
 
-  -- Возвратим метод назначения реакции на изменение настроек шифрования и процедуру, выполняемую при нажатии на OK
+  -- Р’РѕР·РІСЂР°С‚РёРј РјРµС‚РѕРґ РЅР°Р·РЅР°С‡РµРЅРёСЏ СЂРµР°РєС†РёРё РЅР° РёР·РјРµРЅРµРЅРёРµ РЅР°СЃС‚СЂРѕРµРє С€РёС„СЂРѕРІР°РЅРёСЏ Рё РїСЂРѕС†РµРґСѓСЂСѓ, РІС‹РїРѕР»РЅСЏРµРјСѓСЋ РїСЂРё РЅР°Р¶Р°С‚РёРё РЅР° OK
   return (method, onOK)
 
 
 ----------------------------------------------------------------------------------------------------
----- Фрейм расшифровки -----------------------------------------------------------------------------
+---- Р¤СЂРµР№Рј СЂР°СЃС€РёС„СЂРѕРІРєРё -----------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 decryptionBox fm' dialog = do
@@ -862,9 +862,9 @@ decryptionBox fm' dialog = do
   ; boxPackStart hbox pwd          PackGrow    5
   boxPackStart vbox hbox       PackNatural 0
   boxPackStart vbox keyfileBox PackNatural 5
-  -- Прочитаем пароли из глобальных переменных
+  -- РџСЂРѕС‡РёС‚Р°РµРј РїР°СЂРѕР»Рё РёР· РіР»РѕР±Р°Р»СЊРЅС‹С… РїРµСЂРµРјРµРЅРЅС‹С…
   pwd =:: val decryptionPassword
-  -- Действие, выполняемое при нажатии на OK. Возвращает опции, которые нужно добавить к командной строке
+  -- Р”РµР№СЃС‚РІРёРµ, РІС‹РїРѕР»РЅСЏРµРјРѕРµ РїСЂРё РЅР°Р¶Р°С‚РёРё РЅР° OK. Р’РѕР·РІСЂР°С‰Р°РµС‚ РѕРїС†РёРё, РєРѕС‚РѕСЂС‹Рµ РЅСѓР¶РЅРѕ РґРѕР±Р°РІРёС‚СЊ Рє РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРµ
   let onOK = do decryptionPassword =:: val pwd
                 saveHistory keyfile
                 fmGetDecryptionOptions fm'
@@ -873,25 +873,25 @@ decryptionBox fm' dialog = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Вспомогательные определения -------------------------------------------------------------------
+---- Р’СЃРїРѕРјРѕРіР°С‚РµР»СЊРЅС‹Рµ РѕРїСЂРµРґРµР»РµРЅРёСЏ -------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Режимы диалогов
+-- |Р РµР¶РёРјС‹ РґРёР°Р»РѕРіРѕРІ
 data DialogMode = EncryptionMode | ProtectionMode | RecompressMode | CommentMode | MakeSFXMode | NoMode  deriving Eq
 
--- |Определяет то, как имена каталогов подставляются в команды
+-- |РћРїСЂРµРґРµР»СЏРµС‚ С‚Рѕ, РєР°Рє РёРјРµРЅР° РєР°С‚Р°Р»РѕРіРѕРІ РїРѕРґСЃС‚Р°РІР»СЏСЋС‚СЃСЏ РІ РєРѕРјР°РЅРґС‹
 addCmdFiles dirname =  [dirname++[pathSeparator]]
 xCmdFiles   dirname =  [dirname++[pathSeparator]++"*"]
 dCmdFiles   dirname =  [dirname, dirname++[pathSeparator]++"*"]
 
--- |Выполнить операцию над текущим архивом/всеми отмеченными файлами на диске
+-- |Р’С‹РїРѕР»РЅРёС‚СЊ РѕРїРµСЂР°С†РёСЋ РЅР°Рґ С‚РµРєСѓС‰РёРј Р°СЂС…РёРІРѕРј/РІСЃРµРјРё РѕС‚РјРµС‡РµРЅРЅС‹РјРё С„Р°Р№Р»Р°РјРё РЅР° РґРёСЃРєРµ
 compressionOperation fm' action exec winoptions cmd mode = do
   fm <- val fm'
   files <- if isFM_Archive fm then return [fm_arcname fm]
-                              else getSelection fm' addCmdFiles  -- todo: j/ch когда Selection включает каталоги
+                              else getSelection fm' addCmdFiles  -- todo: j/ch РєРѕРіРґР° Selection РІРєР»СЋС‡Р°РµС‚ РєР°С‚Р°Р»РѕРіРё
   action fm' exec winoptions cmd files mode
 
--- |Выполнить операцию над выбранными файлами в архиве/всеми файлами в выбранных архивах
+-- |Р’С‹РїРѕР»РЅРёС‚СЊ РѕРїРµСЂР°С†РёСЋ РЅР°Рґ РІС‹Р±СЂР°РЅРЅС‹РјРё С„Р°Р№Р»Р°РјРё РІ Р°СЂС…РёРІРµ/РІСЃРµРјРё С„Р°Р№Р»Р°РјРё РІ РІС‹Р±СЂР°РЅРЅС‹С… Р°СЂС…РёРІР°С…
 archiveOperation fm' action = do
   fm <- val fm'
   files <- getSelection fm' (if isFM_Archive fm  then xCmdFiles  else const [])
@@ -900,7 +900,7 @@ archiveOperation fm' action = do
     else do fullnames <- mapM (fmCanonicalizePath fm') files
             action fullnames "" []
 
--- |Выполняет операцию, которой нужно передать только имена архивов
+-- |Р’С‹РїРѕР»РЅСЏРµС‚ РѕРїРµСЂР°С†РёСЋ, РєРѕС‚РѕСЂРѕР№ РЅСѓР¶РЅРѕ РїРµСЂРµРґР°С‚СЊ С‚РѕР»СЊРєРѕ РёРјРµРЅР° Р°СЂС…РёРІРѕРІ
 multiArchiveOperation fm' action = do
   fm <- val fm'
   if isFM_Archive fm
@@ -909,12 +909,12 @@ multiArchiveOperation fm' action = do
             fullnames <- mapM (fmCanonicalizePath fm') files
             action fullnames
 
--- |Обновить содержимое панели файл-менеджера актуальными данными
+-- |РћР±РЅРѕРІРёС‚СЊ СЃРѕРґРµСЂР¶РёРјРѕРµ РїР°РЅРµР»Рё С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР° Р°РєС‚СѓР°Р»СЊРЅС‹РјРё РґР°РЅРЅС‹РјРё
 refreshCommand fm' = do
   fm <- val fm'
   curfile <- fmGetCursor fm'
   selected <- getSelection fm' (:[])
-  -- Обновим содержимое каталога/архива и восстановим текущий файл и список отмеченных
+  -- РћР±РЅРѕРІРёРј СЃРѕРґРµСЂР¶РёРјРѕРµ РєР°С‚Р°Р»РѕРіР°/Р°СЂС…РёРІР° Рё РІРѕСЃСЃС‚Р°РЅРѕРІРёРј С‚РµРєСѓС‰РёР№ С„Р°Р№Р» Рё СЃРїРёСЃРѕРє РѕС‚РјРµС‡РµРЅРЅС‹С…
   closeFMArc fm'
   fmChdir fm' (fm_current fm)
   when (selected>[]) $ do
@@ -922,15 +922,15 @@ refreshCommand fm' = do
   fmUnselectAll fm'
   fmSelectFilenames fm' ((`elem` selected).fmname)
 
--- |Просмотреть файл
+-- |РџСЂРѕСЃРјРѕС‚СЂРµС‚СЊ С„Р°Р№Р»
 runViewCommand = runEditCommand
 
--- |Редактировать файл
+-- |Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ С„Р°Р№Р»
 runEditCommand filename = run (iif isWindows "notepad" "gedit") [filename]
   where run cmd params = forkIO (rawSystem cmd params >> return ()) >> return ()
   -- edit filename | isWindows && takeExtension filename == "txt"  =  todo: direct shell open command
 
--- |Поместим все контролы в симпатичный notebook и возвратим процедуру создания новых страниц в нём
+-- |РџРѕРјРµСЃС‚РёРј РІСЃРµ РєРѕРЅС‚СЂРѕР»С‹ РІ СЃРёРјРїР°С‚РёС‡РЅС‹Р№ notebook Рё РІРѕР·РІСЂР°С‚РёРј РїСЂРѕС†РµРґСѓСЂСѓ СЃРѕР·РґР°РЅРёСЏ РЅРѕРІС‹С… СЃС‚СЂР°РЅРёС† РІ РЅС‘Рј
 startNotebook dialog = do
   upbox <- dialogGetUpper dialog
   nb <- notebookNew;  boxPackStart upbox nb PackGrow 0
@@ -939,7 +939,7 @@ startNotebook dialog = do
                         return vbox
   return (nb,newPage)
 
--- |Берёт обычный vbox и возвращает vbox внутри скроллера
+-- |Р‘РµСЂС‘С‚ РѕР±С‹С‡РЅС‹Р№ vbox Рё РІРѕР·РІСЂР°С‰Р°РµС‚ vbox РІРЅСѓС‚СЂРё СЃРєСЂРѕР»Р»РµСЂР°
 createScroller vbox = do
   scrolledWindow <- scrolledWindowNew Nothing Nothing
   boxPackStart vbox scrolledWindow PackGrow 1
@@ -950,23 +950,23 @@ createScroller vbox = do
   viewportSetShadowType (castToViewport viewport) ShadowNone
   return vbox
 
--- |Создаёт рамку с заданным контролом внутри
+-- |РЎРѕР·РґР°С‘С‚ СЂР°РјРєСѓ СЃ Р·Р°РґР°РЅРЅС‹Рј РєРѕРЅС‚СЂРѕР»РѕРј РІРЅСѓС‚СЂРё
 createFrame label pack makeControl = do
   frame <- frameNew;  pack frame;  s <- i18n label;  control <- makeControl
   set frame [containerChild := control, frameLabel := s, containerBorderWidth := 5]
   return control
 
--- |Помещает контрол w в таблицу t на клетку x,y
+-- |РџРѕРјРµС‰Р°РµС‚ РєРѕРЅС‚СЂРѕР» w РІ С‚Р°Р±Р»РёС†Сѓ t РЅР° РєР»РµС‚РєСѓ x,y
 packTable t w x y  =  tableAttachDefaults t w x (x+1) y (y+1)
 
 
--- |Выполнить операцию с использованием временного файла, куда записываются данные contents
+-- |Р’С‹РїРѕР»РЅРёС‚СЊ РѕРїРµСЂР°С†РёСЋ СЃ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµРј РІСЂРµРјРµРЅРЅРѕРіРѕ С„Р°Р№Р»Р°, РєСѓРґР° Р·Р°РїРёСЃС‹РІР°СЋС‚СЃСЏ РґР°РЅРЅС‹Рµ contents
 withTempFile contents = withTemporary (`filePutBinary` contents) fileRemove
 
--- |Выполнить операцию с использованием временного каталога
+-- |Р’С‹РїРѕР»РЅРёС‚СЊ РѕРїРµСЂР°С†РёСЋ СЃ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµРј РІСЂРµРјРµРЅРЅРѕРіРѕ РєР°С‚Р°Р»РѕРіР°
 withTempDir = withTemporary createDirectoryHierarchy (dirRemoveRecursive forcedFileRemove)
 
--- |Выполнить операцию с использованием временного файла/каталога
+-- |Р’С‹РїРѕР»РЅРёС‚СЊ РѕРїРµСЂР°С†РёСЋ СЃ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµРј РІСЂРµРјРµРЅРЅРѕРіРѕ С„Р°Р№Р»Р°/РєР°С‚Р°Р»РѕРіР°
 withTemporary preAction postAction action = do
   tempDir <- getTempDir
   createDirectoryHierarchy tempDir
@@ -978,7 +978,7 @@ withTemporary preAction postAction action = do
                                     ensureCtrlBreak "remove temporary files" (ignoreErrors$ postAction tempname) $ do
                                       action tempname
 
--- |Найти все временные файлы, созданные FreeArc
+-- |РќР°Р№С‚Рё РІСЃРµ РІСЂРµРјРµРЅРЅС‹Рµ С„Р°Р№Р»С‹, СЃРѕР·РґР°РЅРЅС‹Рµ FreeArc
 findTempFiles = do
   tempDir <- getTempDir
   files <- dir_list tempDir
@@ -999,5 +999,5 @@ isTempFile filename = do
 file `isInsideDir` dir =
   splitDirectories dir  `isPrefixOf`  splitDirectories file
 
--- |Шаблон имени всех временных файлов, создаваемых FreeArc
+-- |РЁР°Р±Р»РѕРЅ РёРјРµРЅРё РІСЃРµС… РІСЂРµРјРµРЅРЅС‹С… С„Р°Р№Р»РѕРІ, СЃРѕР·РґР°РІР°РµРјС‹С… FreeArc
 isFreeArcTemporary  =  (~= "freearc*.tmp")

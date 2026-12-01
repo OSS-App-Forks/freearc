@@ -48,7 +48,7 @@ import FileManDialogAdd
 aMAX_CMDLINE_LENGTH = 32000 `div` 4
 
 ----------------------------------------------------------------------------------------------------
----- Обработка GUI-специфичных вариаций командной строки -------------------------------------------
+---- РћР±СЂР°Р±РѕС‚РєР° GUI-СЃРїРµС†РёС„РёС‡РЅС‹С… РІР°СЂРёР°С†РёР№ РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРё -------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 parseGUIcommands run args exec = do
@@ -56,16 +56,16 @@ parseGUIcommands run args exec = do
       add     fm' exec cmd files    = addDialog     fm' exec [] cmd files NoMode
   loadTranslation
   case args of
-    ["--settings-dialog"] -> openSettingsDialog                   -- Диалог настроек
-    "--add-dialog":xs     -> openDialog xs exec add               -- Диалог упаковки
-    "--extract-dialog":xs -> openDialog xs exec extract           -- Диалог распаковки
-    ["--register"]        -> changeRegisterShellExtensions args   -- Регистрация в Explorer
-    ["--unregister"]      -> changeRegisterShellExtensions args   -- Удаление регистрации в Explorer
-    []                    -> myGUI run args                       -- При вызове программы без аргументов или с одним аргументом (именем каталога/архива)
-    [_]                   -> myGUI run args                       --   запускаем полноценный Archive Manager
-    _                     -> startGUI >> exec args                --   а иначе - просто отрабатываем команды (де)архивации
+    ["--settings-dialog"] -> openSettingsDialog                   -- Р”РёР°Р»РѕРі РЅР°СЃС‚СЂРѕРµРє
+    "--add-dialog":xs     -> openDialog xs exec add               -- Р”РёР°Р»РѕРі СѓРїР°РєРѕРІРєРё
+    "--extract-dialog":xs -> openDialog xs exec extract           -- Р”РёР°Р»РѕРі СЂР°СЃРїР°РєРѕРІРєРё
+    ["--register"]        -> changeRegisterShellExtensions args   -- Р РµРіРёСЃС‚СЂР°С†РёСЏ РІ Explorer
+    ["--unregister"]      -> changeRegisterShellExtensions args   -- РЈРґР°Р»РµРЅРёРµ СЂРµРіРёСЃС‚СЂР°С†РёРё РІ Explorer
+    []                    -> myGUI run args                       -- РџСЂРё РІС‹Р·РѕРІРµ РїСЂРѕРіСЂР°РјРјС‹ Р±РµР· Р°СЂРіСѓРјРµРЅС‚РѕРІ РёР»Рё СЃ РѕРґРЅРёРј Р°СЂРіСѓРјРµРЅС‚РѕРј (РёРјРµРЅРµРј РєР°С‚Р°Р»РѕРіР°/Р°СЂС…РёРІР°)
+    [_]                   -> myGUI run args                       --   Р·Р°РїСѓСЃРєР°РµРј РїРѕР»РЅРѕС†РµРЅРЅС‹Р№ Archive Manager
+    _                     -> startGUI >> exec args                --   Р° РёРЅР°С‡Рµ - РїСЂРѕСЃС‚Рѕ РѕС‚СЂР°Р±Р°С‚С‹РІР°РµРј РєРѕРјР°РЅРґС‹ (РґРµ)Р°СЂС…РёРІР°С†РёРё
 
--- Диалог настроек
+-- Р”РёР°Р»РѕРі РЅР°СЃС‚СЂРѕРµРє
 openSettingsDialog = do
   startGUI
   gui $ do
@@ -73,7 +73,7 @@ openSettingsDialog = do
     settingsDialog fm'
     mainQuit
 
--- Открыть диалог (рас)паковки и затем выполнить запрошенную команду
+-- РћС‚РєСЂС‹С‚СЊ РґРёР°Р»РѕРі (СЂР°СЃ)РїР°РєРѕРІРєРё Рё Р·Р°С‚РµРј РІС‹РїРѕР»РЅРёС‚СЊ Р·Р°РїСЂРѕС€РµРЅРЅСѓСЋ РєРѕРјР°РЅРґСѓ
 openDialog (cmd:"--":params) exec dialog = do
   startGUI
   cmdChan <- newChan
@@ -81,7 +81,7 @@ openDialog (cmd:"--":params) exec dialog = do
     let exec _bgmode _use_winrar postAction cmds  =  writeChan cmdChan (cmds,postAction)
     fm' <- newEmptyFM
     dialog fm' exec cmd params
-    writeChan cmdChan ([],doNothing)  -- пустая команда на случай если пользователь нажал Cancel
+    writeChan cmdChan ([],doNothing)  -- РїСѓСЃС‚Р°СЏ РєРѕРјР°РЅРґР° РЅР° СЃР»СѓС‡Р°Р№ РµСЃР»Рё РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ РЅР°Р¶Р°Р» Cancel
   --
   (cmds,postAction) <- readChan cmdChan
   cmds &&& do
@@ -94,13 +94,13 @@ openDialog params exec dialog = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Главное меню программы и тулбар под ним -------------------------------------------------------
+---- Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ РїСЂРѕРіСЂР°РјРјС‹ Рё С‚СѓР»Р±Р°СЂ РїРѕРґ РЅРёРј -------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 --      File: New Archive, Open Archive, New SFX, Change Drive, Select All, Select Group, Deselect Group, Invert Selection
---      Commands (или Actions): Add, Extract, Test, ArcInfo, View, Delete, Rename
---      Tools: Wizard (если таковой будет), Protect, Comment, Convert to EXE, Encrypt, Add Recovery record, Repair
+--      Commands (РёР»Рё Actions): Add, Extract, Test, ArcInfo, View, Delete, Rename
+--      Tools: Wizard (РµСЃР»Рё С‚Р°РєРѕРІРѕР№ Р±СѓРґРµС‚), Protect, Comment, Convert to EXE, Encrypt, Add Recovery record, Repair
 --      Options: Configuration, Save settings, Load settings, View log, Clear log
---      Help: собственно сам Help, Goto Homepage (и/или Check for update), About
+--      Help: СЃРѕР±СЃС‚РІРµРЅРЅРѕ СЃР°Рј Help, Goto Homepage (Рё/РёР»Рё Check for update), About
 
 uiDef =
   "<ui>"++
@@ -186,18 +186,18 @@ uiDef =
 
 
 ----------------------------------------------------------------------------------------------------
----- Визуальная часть файл-менеджера ---------------------------------------------------------------
+---- Р’РёР·СѓР°Р»СЊРЅР°СЏ С‡Р°СЃС‚СЊ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР° ---------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 myGUI run args = do
   fileManagerMode =: True
   runGUI $ do
-  cmds <- parseCmdline ["l", "a"]   -- инициализация: display, логфайл...
+  cmds <- parseCmdline ["l", "a"]   -- РёРЅРёС†РёР°Р»РёР·Р°С†РёСЏ: display, Р»РѕРіС„Р°Р№Р»...
   for cmds cmd_setup_command        --   ... tempdir
-  -- Список ассоциаций клавиша->действие
+  -- РЎРїРёСЃРѕРє Р°СЃСЃРѕС†РёР°С†РёР№ РєР»Р°РІРёС€Р°->РґРµР№СЃС‚РІРёРµ
   onKeyActions <- newList
   let onKey = curry (onKeyActions <<=)
-  -- Создадим окно индикатора прогресса и загрузим настройки/локализацию
+  -- РЎРѕР·РґР°РґРёРј РѕРєРЅРѕ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР° Рё Р·Р°РіСЂСѓР·РёРј РЅР°СЃС‚СЂРѕР№РєРё/Р»РѕРєР°Р»РёР·Р°С†РёСЋ
   (windowProgress, (clearMessageBox,showMessageBox)) <- runIndicators
   -- Main menu
   standardGroup <- actionGroupNew "standard"
@@ -277,14 +277,14 @@ myGUI run args = do
   boxPackStart lowBox messageCombo PackGrow    2
   --boxPackStart lowBox statusbar    PackNatural 0
 
-  -- Создадим переменную для хранения текущего состояния файл-менеджера
+  -- РЎРѕР·РґР°РґРёРј РїРµСЂРµРјРµРЅРЅСѓСЋ РґР»СЏ С…СЂР°РЅРµРЅРёСЏ С‚РµРєСѓС‰РµРіРѕ СЃРѕСЃС‚РѕСЏРЅРёСЏ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР°
   fm' <- newFM window listView listModel listSelection statusLabel messageCombo
 
   -- Configure grid lines in the filelist
   gridLines <- fmGetHistoryBool fm' "HorizontalGridLines" False
   set listView [treeViewEnableGridLines := if gridLines then TreeViewGridLinesHorizontal else TreeViewGridLinesNone]
 
-  -- Отрихтуем тулбар
+  -- РћС‚СЂРёС…С‚СѓРµРј С‚СѓР»Р±Р°СЂ
   let toolbar = castToToolbar toolBar
   toolbarCaptions <- fmGetHistoryBool fm' "ToolbarCaptions" True
   toolbar `set` [toolbarStyle := if toolbarCaptions then ToolbarBoth else ToolbarIcons]
@@ -294,14 +294,14 @@ myGUI run args = do
     Just button <- toolbarGetNthItem toolbar i
     toolItemSetHomogeneous button False
 
-  -- Полоска навигации
+  -- РџРѕР»РѕСЃРєР° РЅР°РІРёРіР°С†РёРё
   naviBar  <- hBoxNew False 0
   upButton <- button "0006   Up  "
   curdir   <- fmEntryWithHistory fm' "dir/arcname" (const$ return True) (fmCanonicalizePath fm')
   saveDirButton <- button "0007   Save  "
   boxPackStart naviBar (widget upButton)       PackNatural 0
 #if defined(FREEARC_WIN)
-  -- Меню выбора диска
+  -- РњРµРЅСЋ РІС‹Р±РѕСЂР° РґРёСЃРєР°
   driveButton <- button "C:"
   driveMenu   <- makePopupMenu (fmChdir fm'.(++"\\").head.words) =<< getDrives
   driveButton `onClick` (widgetShowAll driveMenu >> menuPopup driveMenu Nothing)
@@ -310,7 +310,7 @@ myGUI run args = do
   boxPackStart naviBar (widget curdir)         PackGrow    0
   boxPackStart naviBar (widget saveDirButton)  PackNatural 0
 
-  -- Целиком окно файл-менеджера
+  -- Р¦РµР»РёРєРѕРј РѕРєРЅРѕ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР°
   vBox <- vBoxNew False 0
   set vBox [boxHomogeneous := False]
   boxPackStart vBox menuBar   PackNatural 0
@@ -322,10 +322,10 @@ myGUI run args = do
   containerAdd window vBox
 
 
-  -- Список действий, выполняемых при закрытии окна файл-менеджера
+  -- РЎРїРёСЃРѕРє РґРµР№СЃС‚РІРёР№, РІС‹РїРѕР»РЅСЏРµРјС‹С… РїСЂРё Р·Р°РєСЂС‹С‚РёРё РѕРєРЅР° С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР°
   onExit <- newList
 
-  -- Список ассоциаций клавиша->действие
+  -- РЎРїРёСЃРѕРє Р°СЃСЃРѕС†РёР°С†РёР№ РєР»Р°РІРёС€Р°->РґРµР№СЃС‚РІРёРµ
   listView `onKeyPress` \event -> do
     x <- lookup (eventKey event) `fmap` listVal onKeyActions
     case x of
@@ -334,7 +334,7 @@ myGUI run args = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Сохранение/восстановление размера и положения главного окна и колонок в нём -------------------
+---- РЎРѕС…СЂР°РЅРµРЅРёРµ/РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёРµ СЂР°Р·РјРµСЂР° Рё РїРѕР»РѕР¶РµРЅРёСЏ РіР»Р°РІРЅРѕРіРѕ РѕРєРЅР° Рё РєРѕР»РѕРЅРѕРє РІ РЅС‘Рј -------------------
 ----------------------------------------------------------------------------------------------------
 
   window `windowSetPosition` WinPosCenter
@@ -344,15 +344,15 @@ myGUI run args = do
   --window `windowSetPosition` WinPosNone
   --windowSetDefaultSize window 200 100
 
-  -- При старте восстановим сохранённый размер окна
+  -- РџСЂРё СЃС‚Р°СЂС‚Рµ РІРѕСЃСЃС‚Р°РЅРѕРІРёРј СЃРѕС…СЂР°РЅС‘РЅРЅС‹Р№ СЂР°Р·РјРµСЂ РѕРєРЅР°
   fmRestoreSizePos fm' window "MainWindow" "-10000 -10000 720 500"
 
-  -- Сохраним размер и положение главного окна после его перемещения
+  -- РЎРѕС…СЂР°РЅРёРј СЂР°Р·РјРµСЂ Рё РїРѕР»РѕР¶РµРЅРёРµ РіР»Р°РІРЅРѕРіРѕ РѕРєРЅР° РїРѕСЃР»Рµ РµРіРѕ РїРµСЂРµРјРµС‰РµРЅРёСЏ
   window `onConfigure` \e -> do
     fmSaveSizePos fm' window "MainWindow"
     return False
 
-  -- Запомним, было ли окно максимизировано
+  -- Р—Р°РїРѕРјРЅРёРј, Р±С‹Р»Рѕ Р»Рё РѕРєРЅРѕ РјР°РєСЃРёРјРёР·РёСЂРѕРІР°РЅРѕ
   window `onWindowState` \e -> do
     let isMax x = case x of
                     WindowStateMaximized -> True
@@ -360,53 +360,53 @@ myGUI run args = do
     fmSaveMaximized fm' "MainWindow" (any isMax (eventWindowState e))
     return False
 
-  -- При закрытии программы сохраним порядок и ширину колонок, при старте восстановим их
+  -- РџСЂРё Р·Р°РєСЂС‹С‚РёРё РїСЂРѕРіСЂР°РјРјС‹ СЃРѕС…СЂР°РЅРёРј РїРѕСЂСЏРґРѕРє Рё С€РёСЂРёРЅСѓ РєРѕР»РѕРЅРѕРє, РїСЂРё СЃС‚Р°СЂС‚Рµ РІРѕСЃСЃС‚Р°РЅРѕРІРёРј РёС…
   onExit <<= saveColumnsOrderAndWidths fm' "FileManager" listView columns
   restoreColumnsOrderAndWidths         fm' "FileManager" listView columns
 
 
 ----------------------------------------------------------------------------------------------------
----- Навигационная часть файл-менеджера ------------------------------------------------------------
+---- РќР°РІРёРіР°С†РёРѕРЅРЅР°СЏ С‡Р°СЃС‚СЊ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР° ------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 --  for [upButton,saveDirButton] (`buttonSetFocusOnClick` False)
 
-  -- Выводить errors/warnings/messages внизу окна FreeArc
+  -- Р’С‹РІРѕРґРёС‚СЊ errors/warnings/messages РІРЅРёР·Сѓ РѕРєРЅР° FreeArc
   showErrors' <- ref True
   errorHandlers   ++= [whenM (val showErrors') . condPrintLineLn "w"]
   errorHandlers   ++= [whenM (val showErrors') . postGUIAsync . fmStackMsg fm']
   warningHandlers ++= [whenM (val showErrors') . postGUIAsync . fmStackMsg fm']
   loggingHandlers ++= [postGUIAsync . fmStackMsg fm']
 
-  -- Отключает вывод сообщений об ошибках на время выполнения action
+  -- РћС‚РєР»СЋС‡Р°РµС‚ РІС‹РІРѕРґ СЃРѕРѕР±С‰РµРЅРёР№ РѕР± РѕС€РёР±РєР°С… РЅР° РІСЂРµРјСЏ РІС‹РїРѕР»РЅРµРЅРёСЏ action
   let hideErrors action  =  bracket (showErrors' <=> False)  (showErrors' =: )  (\_ -> action)
 
-  -- Перехват и обработка ошибок
+  -- РџРµСЂРµС…РІР°С‚ Рё РѕР±СЂР°Р±РѕС‚РєР° РѕС€РёР±РѕРє
   errorMsg <- ref ""
   errorHandlers ++= [(errorMsg =:)]
   let withErrorHandler onError = handle$ \e->do operationTerminated =: False
                                                 fmErrorMsg fm' =<< val errorMsg
                                                 sequence_ onError
-  -- При возникновении ошибки выдать её пользователю
+  -- РџСЂРё РІРѕР·РЅРёРєРЅРѕРІРµРЅРёРё РѕС€РёР±РєРё РІС‹РґР°С‚СЊ РµС‘ РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ
   let msgboxOnError = withErrorHandler []
-  -- При возникновении ошибки выдать её пользователю и заверщить выполнение программы
+  -- РџСЂРё РІРѕР·РЅРёРєРЅРѕРІРµРЅРёРё РѕС€РёР±РєРё РІС‹РґР°С‚СЊ РµС‘ РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ Рё Р·Р°РІРµСЂС‰РёС‚СЊ РІС‹РїРѕР»РЅРµРЅРёРµ РїСЂРѕРіСЂР°РјРјС‹
   let terminateOnError = withErrorHandler [shutdown "" aEXIT_CODE_FATAL_ERROR]
 
-  -- Переход в родительский каталог
+  -- РџРµСЂРµС…РѕРґ РІ СЂРѕРґРёС‚РµР»СЊСЃРєРёР№ РєР°С‚Р°Р»РѕРі
   let goParentDir = do
         fm <- val fm'
-        unless (isFM_Archive fm  &&  isURL(fm_arcname fm)  &&  fm_arcdir fm=="") $ do  -- Запретить Up из архива в инете
+        unless (isFM_Archive fm  &&  isURL(fm_arcname fm)  &&  fm_arcdir fm=="") $ do  -- Р—Р°РїСЂРµС‚РёС‚СЊ Up РёР· Р°СЂС…РёРІР° РІ РёРЅРµС‚Рµ
         fmChdir fm' ".."
-        -- Выбираем каталог/архив, из которого мы только что вышли
+        -- Р’С‹Р±РёСЂР°РµРј РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ, РёР· РєРѕС‚РѕСЂРѕРіРѕ РјС‹ С‚РѕР»СЊРєРѕ С‡С‚Рѕ РІС‹С€Р»Рё
         fmSetCursor fm' (takeFileName$ fm_current fm)
 
-  -- Переход в корневой каталог
+  -- РџРµСЂРµС…РѕРґ РІ РєРѕСЂРЅРµРІРѕР№ РєР°С‚Р°Р»РѕРі
   let goRootDir = fmChdir fm' "/"
 
-  -- Поток команд работы с архивами
+  -- РџРѕС‚РѕРє РєРѕРјР°РЅРґ СЂР°Р±РѕС‚С‹ СЃ Р°СЂС…РёРІР°РјРё
   cmdChan <- newChan
 
-  -- Запуск файла с диска/из архива
+  -- Р—Р°РїСѓСЃРє С„Р°Р№Р»Р° СЃ РґРёСЃРєР°/РёР· Р°СЂС…РёРІР°
   let runme filename useFA = do
         fm <- val fm'
         if not(isFM_Archive fm)  then runFile filename (fm_curdir fm) False  else do
@@ -414,37 +414,37 @@ myGUI run args = do
         withTempDir $ \tempdir -> do
           patterns <- fmGetHistory1 fm' "ExtractAllFor" "" >>== split_by_any " \t,;"
           decryptionOptions <- fmGetDecryptionOptions fm'
-          let extract_all = any (filenameLower filename ~=) patterns                   -- True, если надо извлечь все файлы из архива (для запуска exe/htm...)
+          let extract_all = any (filenameLower filename ~=) patterns                   -- True, РµСЃР»Рё РЅР°РґРѕ РёР·РІР»РµС‡СЊ РІСЃРµ С„Р°Р№Р»С‹ РёР· Р°СЂС…РёРІР° (РґР»СЏ Р·Р°РїСѓСЃРєР° exe/htm...)
               cmd         = ["x", "-dp"++tempdir, "-fn"]++decryptionOptions++["--", fm_arcname fm]
-                              ++ (not extract_all  &&&  [fm_arcdir fm </> filename])   -- имя извлекаемого файла, если нужен только он сам
+                              ++ (not extract_all  &&&  [fm_arcdir fm </> filename])   -- РёРјСЏ РёР·РІР»РµРєР°РµРјРѕРіРѕ С„Р°Р№Р»Р°, РµСЃР»Рё РЅСѓР¶РµРЅ С‚РѕР»СЊРєРѕ РѕРЅ СЃР°Рј
           successful <- newEmptyMVar
           writeChan cmdChan ([cmd], putMVar successful)
-          whenM (takeMVar successful) $ do  -- запустить файл только если команда извлечения завершена без ошибки
+          whenM (takeMVar successful) $ do  -- Р·Р°РїСѓСЃС‚РёС‚СЊ С„Р°Р№Р» С‚РѕР»СЊРєРѕ РµСЃР»Рё РєРѕРјР°РЅРґР° РёР·РІР»РµС‡РµРЅРёСЏ Р·Р°РІРµСЂС€РµРЅР° Р±РµР· РѕС€РёР±РєРё
             if useFA then do freearc <- getExeName
                              let full_cmd = unparseCommand [freearc,filename]
                              Files.runCommand full_cmd (tempdir </> fm_arcdir fm) True
 
                      else do runFile filename (tempdir </> fm_arcdir fm) True
-            -- Некоторые просмотрщики запускают асинхронноно другой .exe для открытия файла, на этот случай немного подождём прежде чем стирать его
+            -- РќРµРєРѕС‚РѕСЂС‹Рµ РїСЂРѕСЃРјРѕС‚СЂС‰РёРєРё Р·Р°РїСѓСЃРєР°СЋС‚ Р°СЃРёРЅС…СЂРѕРЅРЅРѕРЅРѕ РґСЂСѓРіРѕР№ .exe РґР»СЏ РѕС‚РєСЂС‹С‚РёСЏ С„Р°Р№Р»Р°, РЅР° СЌС‚РѕС‚ СЃР»СѓС‡Р°Р№ РЅРµРјРЅРѕРіРѕ РїРѕРґРѕР¶РґС‘Рј РїСЂРµР¶РґРµ С‡РµРј СЃС‚РёСЂР°С‚СЊ РµРіРѕ
             sleepSeconds 10
             -- to do: if file was modified - ask user whether to put it back to archive
 
 
-  let -- Перейти в заданный каталог/архив
+  let -- РџРµСЂРµР№С‚Рё РІ Р·Р°РґР°РЅРЅС‹Р№ РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ
       select filename = select' filename False
 
-      -- Перейти в заданный каталог/архив или выполнить команду
+      -- РџРµСЂРµР№С‚Рё РІ Р·Р°РґР°РЅРЅС‹Р№ РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ РёР»Рё РІС‹РїРѕР»РЅРёС‚СЊ РєРѕРјР°РЅРґСѓ
       select_or_run filename = do
-        patterns <- fmGetHistory1 fm' "RunFor" "" >>== split_by_any " \t,;"    -- имена файлов, которые надо сразу запускать, не пытаясь открыть их как архивы
+        patterns <- fmGetHistory1 fm' "RunFor" "" >>== split_by_any " \t,;"    -- РёРјРµРЅР° С„Р°Р№Р»РѕРІ, РєРѕС‚РѕСЂС‹Рµ РЅР°РґРѕ СЃСЂР°Р·Сѓ Р·Р°РїСѓСЃРєР°С‚СЊ, РЅРµ РїС‹С‚Р°СЏСЃСЊ РѕС‚РєСЂС‹С‚СЊ РёС… РєР°Рє Р°СЂС…РёРІС‹
         if (any (filenameLower filename ~=) patterns)
           then runme filename False
           else select' filename True
 
       select' filename allow_run = do
-        handle (\e -> (operationTerminated =: False) >> (allow_run &&& runme filename False)) $ do           -- при неудаче перехода запустим файл :)
+        handle (\e -> (operationTerminated =: False) >> (allow_run &&& runme filename False)) $ do           -- РїСЂРё РЅРµСѓРґР°С‡Рµ РїРµСЂРµС…РѕРґР° Р·Р°РїСѓСЃС‚РёРј С„Р°Р№Р» :)
           hideErrors $ do
             fmChdir fm' filename
-            -- Если это архив в стиле .tar.gz, то сразу откроем внутренний архив
+            -- Р•СЃР»Рё СЌС‚Рѕ Р°СЂС…РёРІ РІ СЃС‚РёР»Рµ .tar.gz, С‚Рѕ СЃСЂР°Р·Сѓ РѕС‚РєСЂРѕРµРј РІРЅСѓС‚СЂРµРЅРЅРёР№ Р°СЂС…РёРІ
             quickOpenTarGz <- fmGetHistoryBool fm' "QuickOpenTarGz" True
             fm <- val fm'
             let dir = take 2 (arcDirectory (fm_archive fm))
@@ -452,80 +452,80 @@ myGUI run args = do
             if quickOpenTarGz  &&  (isFM_Archive fm)  &&  (arcArchiveType(fm_archive fm) `elem` words "bzip2 gzip xz Z lzma lzma86")
                 &&  (length dir == 1)  &&  (filenameLower(takeExtension(filename)) `elem` words ".tar .cpio")
               then runme filename True >> goParentDir
-              else New.treeViewScrollToPoint (fm_view fm) 0 0   -- иначе поставим курсор на первый файл в каталоге, куда мы перешли
+              else New.treeViewScrollToPoint (fm_view fm) 0 0   -- РёРЅР°С‡Рµ РїРѕСЃС‚Р°РІРёРј РєСѓСЂСЃРѕСЂ РЅР° РїРµСЂРІС‹Р№ С„Р°Р№Р» РІ РєР°С‚Р°Р»РѕРіРµ, РєСѓРґР° РјС‹ РїРµСЂРµС€Р»Рё
 
 
-  -- Запись текущего каталога в историю
+  -- Р—Р°РїРёСЃСЊ С‚РµРєСѓС‰РµРіРѕ РєР°С‚Р°Р»РѕРіР° РІ РёСЃС‚РѕСЂРёСЋ
   let saveCurdirToHistory = do
         fm <- val fm'
         fmAddHistory fm' (isFM_Archive fm.$bool "dir" "arcname") =<< fmCanonicalizePath fm' =<< val curdir
 
 
-  -- При нажатии Enter на строке в списке открываем выбранный архив/каталог
+  -- РџСЂРё РЅР°Р¶Р°С‚РёРё Enter РЅР° СЃС‚СЂРѕРєРµ РІ СЃРїРёСЃРєРµ РѕС‚РєСЂС‹РІР°РµРј РІС‹Р±СЂР°РЅРЅС‹Р№ Р°СЂС…РёРІ/РєР°С‚Р°Р»РѕРі
   listView `New.onRowActivated` \path column -> do
     fm <- val fm'
     file <- fmFileAt fm' path
     select_or_run (fmname file)
 
-  -- Вверх и вниз по иерархии (FAR-style keys)
+  -- Р’РІРµСЂС… Рё РІРЅРёР· РїРѕ РёРµСЂР°СЂС…РёРё (FAR-style keys)
   "<Ctrl>Page_Up"   `onKey` goParentDir
   "<Ctrl>Page_Down" `onKey` do select =<< fmGetCursor fm'
 
 
-  -- При single-click на свободном пространстве справа/снизу снимаем отметку со всех файлов,
-  -- при double-click там же выбираем все файлы
+  -- РџСЂРё single-click РЅР° СЃРІРѕР±РѕРґРЅРѕРј РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРµ СЃРїСЂР°РІР°/СЃРЅРёР·Сѓ СЃРЅРёРјР°РµРј РѕС‚РјРµС‚РєСѓ СЃРѕ РІСЃРµС… С„Р°Р№Р»РѕРІ,
+  -- РїСЂРё double-click С‚Р°Рј Р¶Рµ РІС‹Р±РёСЂР°РµРј РІСЃРµ С„Р°Р№Р»С‹
   listView `onButtonPress` \e -> do
     path <- New.treeViewGetPathAtPos listView (round$ eventX e, round$ eventY e)
     coltitle <- case path of
                   Just (_,column,_) -> New.treeViewColumnGetTitle column >>== fromMaybe ""
                   _                 -> return ""
-    -- Пустая строка в coltitle означает клик за пределами списка файлов
+    -- РџСѓСЃС‚Р°СЏ СЃС‚СЂРѕРєР° РІ coltitle РѕР·РЅР°С‡Р°РµС‚ РєР»РёРє Р·Р° РїСЂРµРґРµР»Р°РјРё СЃРїРёСЃРєР° С„Р°Р№Р»РѕРІ
     coltitle=="" &&& e.$eventButton==LeftButton &&&
       ((if e.$eventClick==SingleClick  then fmUnselectAll  else fmSelectAll) fm'  >>  return True)
 
-  -- При переходе в другой каталог/архив отобразить его имя в строке ввода
+  -- РџСЂРё РїРµСЂРµС…РѕРґРµ РІ РґСЂСѓРіРѕР№ РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ РѕС‚РѕР±СЂР°Р·РёС‚СЊ РµРіРѕ РёРјСЏ РІ СЃС‚СЂРѕРєРµ РІРІРѕРґР°
   fm' `fmOnChdir` do
     fm <- val fm'
     curdir =: fm_current fm
-    -- Сохраняем в историю имена архивов
+    -- РЎРѕС…СЂР°РЅСЏРµРј РІ РёСЃС‚РѕСЂРёСЋ РёРјРµРЅР° Р°СЂС…РёРІРѕРІ
     isFM_Archive fm  &&&  fm_arcdir fm==""  &&&  saveCurdirToHistory
-    -- Перечитаем историю с диска
+    -- РџРµСЂРµС‡РёС‚Р°РµРј РёСЃС‚РѕСЂРёСЋ СЃ РґРёСЃРєР°
     rereadHistory curdir
 
-  -- При переходе в другой каталог/архив - отобразить его имя в заголовке окна
+  -- РџСЂРё РїРµСЂРµС…РѕРґРµ РІ РґСЂСѓРіРѕР№ РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ - РѕС‚РѕР±СЂР°Р·РёС‚СЊ РµРіРѕ РёРјСЏ РІ Р·Р°РіРѕР»РѕРІРєРµ РѕРєРЅР°
   fm' `fmOnChdir` do
     fm <- val fm'
     let title | isFM_Archive fm  =  takeFileName (fm_arcname fm) </> fm_arcdir fm
               | otherwise        =  fm_dir fm
     set (fm_window fm) [windowTitle := title++" - "++aARC_NAME]
 
-  -- Переходим в род. каталог по кнопке Up или нажатию BackSpace в списке файлов
+  -- РџРµСЂРµС…РѕРґРёРј РІ СЂРѕРґ. РєР°С‚Р°Р»РѕРі РїРѕ РєРЅРѕРїРєРµ Up РёР»Рё РЅР°Р¶Р°С‚РёСЋ BackSpace РІ СЃРїРёСЃРєРµ С„Р°Р№Р»РѕРІ
   upButton  `onClick` goParentDir
   "BackSpace" `onKey` goParentDir
   -- "<Ctrl>BackSlash"  `onKey` goRootDir
 
-  -- Сохранение выбранного архива/каталога в истории
+  -- РЎРѕС…СЂР°РЅРµРЅРёРµ РІС‹Р±СЂР°РЅРЅРѕРіРѕ Р°СЂС…РёРІР°/РєР°С‚Р°Р»РѕРіР° РІ РёСЃС‚РѕСЂРёРё
   saveDirButton `onClick` do
     saveCurdirToHistory
 
-  -- Открытие другого каталога или архива (Enter в строке ввода)
+  -- РћС‚РєСЂС‹С‚РёРµ РґСЂСѓРіРѕРіРѕ РєР°С‚Р°Р»РѕРіР° РёР»Рё Р°СЂС…РёРІР° (Enter РІ СЃС‚СЂРѕРєРµ РІРІРѕРґР°)
   entry curdir `onEntryActivate` do
     saveCurdirToHistory
     select_or_run =<< val curdir
 
-  -- Открытие другого каталога или архива (выбор из истории)
+  -- РћС‚РєСЂС‹С‚РёРµ РґСЂСѓРіРѕРіРѕ РєР°С‚Р°Р»РѕРіР° РёР»Рё Р°СЂС…РёРІР° (РІС‹Р±РѕСЂ РёР· РёСЃС‚РѕСЂРёРё)
   on (widget curdir) changed $ do
     choice <- New.comboBoxGetActive (widget curdir)
     when (choice /= -1) $ do
       saveCurdirToHistory
       select_or_run =<< val curdir
 
-  -- Выполнить action над файлами, состоящими в соотношении makeRE с именем файла под курсором
+  -- Р’С‹РїРѕР»РЅРёС‚СЊ action РЅР°Рґ С„Р°Р№Р»Р°РјРё, СЃРѕСЃС‚РѕСЏС‰РёРјРё РІ СЃРѕРѕС‚РЅРѕС€РµРЅРёРё makeRE СЃ РёРјРµРЅРµРј С„Р°Р№Р»Р° РїРѕРґ РєСѓСЂСЃРѕСЂРѕРј
   let byFile action makeRE = do
         filename <- fmGetCursor fm'
         action fm' ((match$ makeRE filename).fdBasename)
 
-  -- Клавиши Shift/Ctrl/Alt-Plus/Minus с теми же операциями как в FAR
+  -- РљР»Р°РІРёС€Рё Shift/Ctrl/Alt-Plus/Minus СЃ С‚РµРјРё Р¶Рµ РѕРїРµСЂР°С†РёСЏРјРё РєР°Рє РІ FAR
   "<Shift>KP_Add"      `onKey` fmSelectAll   fm'
   "<Shift>KP_Subtract" `onKey` fmUnselectAll fm'
   "<Ctrl>KP_Add"       `onKey` byFile fmSelectFilenames   (("*" ++).takeExtension)
@@ -534,14 +534,14 @@ myGUI run args = do
   "<Alt>KP_Subtract"   `onKey` byFile fmUnselectFilenames ((++".*").dropExtension)
 
 
-  -- При нажатии заголовка столбца в списке файлов - сортировать по этому столбцу
-  --   (при повторном нажатии - сортировать в обратном порядке)
+  -- РџСЂРё РЅР°Р¶Р°С‚РёРё Р·Р°РіРѕР»РѕРІРєР° СЃС‚РѕР»Р±С†Р° РІ СЃРїРёСЃРєРµ С„Р°Р№Р»РѕРІ - СЃРѕСЂС‚РёСЂРѕРІР°С‚СЊ РїРѕ СЌС‚РѕРјСѓ СЃС‚РѕР»Р±С†Сѓ
+  --   (РїСЂРё РїРѕРІС‚РѕСЂРЅРѕРј РЅР°Р¶Р°С‚РёРё - СЃРѕСЂС‚РёСЂРѕРІР°С‚СЊ РІ РѕР±СЂР°С‚РЅРѕРј РїРѕСЂСЏРґРєРµ)
   onColumnTitleClicked =: \column -> do
     fmModifySortOrder fm' (showSortOrder columns) (calcNewSortOrder column)
     refreshCommand fm'
-    fmSaveSortOrder  fm' =<< fmGetSortOrder fm'  -- запишем в конфиг порядок сортировки
+    fmSaveSortOrder  fm' =<< fmGetSortOrder fm'  -- Р·Р°РїРёС€РµРј РІ РєРѕРЅС„РёРі РїРѕСЂСЏРґРѕРє СЃРѕСЂС‚РёСЂРѕРІРєРё
 
-  -- Отсортируем файлы по сохранённому критерию
+  -- РћС‚СЃРѕСЂС‚РёСЂСѓРµРј С„Р°Р№Р»С‹ РїРѕ СЃРѕС…СЂР°РЅС‘РЅРЅРѕРјСѓ РєСЂРёС‚РµСЂРёСЋ
   fmSetSortOrder fm' (showSortOrder columns) =<< fmRestoreSortOrder fm'
 
 
@@ -552,10 +552,10 @@ myGUI run args = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Движок выполнения консольных команд внутри FM gui ---------------------------------------------
+---- Р”РІРёР¶РѕРє РІС‹РїРѕР»РЅРµРЅРёСЏ РєРѕРЅСЃРѕР»СЊРЅС‹С… РєРѕРјР°РЅРґ РІРЅСѓС‚СЂРё FM gui ---------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
-  -- При выполнении операций не выходим по исключениям, а печатаем сообщения о них в логфайл
+  -- РџСЂРё РІС‹РїРѕР»РЅРµРЅРёРё РѕРїРµСЂР°С†РёР№ РЅРµ РІС‹С…РѕРґРёРј РїРѕ РёСЃРєР»СЋС‡РµРЅРёСЏРј, Р° РїРµС‡Р°С‚Р°РµРј СЃРѕРѕР±С‰РµРЅРёСЏ Рѕ РЅРёС… РІ Р»РѕРіС„Р°Р№Р»
   let myHandleErrors successful action  =  do operationTerminated =: False
                                               parent_id =:: myThreadId
                                               action `catch` handler
@@ -573,7 +573,7 @@ myGUI run args = do
                   return ()
                 condPrintLineLn "w" ""
 
-  -- Тред, выполняющий команды архиватора
+  -- РўСЂРµРґ, РІС‹РїРѕР»РЅСЏСЋС‰РёР№ РєРѕРјР°РЅРґС‹ Р°СЂС…РёРІР°С‚РѕСЂР°
   forkIO $ do
     foreverM $ do
       (commands, postAction) <- readChan cmdChan
@@ -586,7 +586,7 @@ myGUI run args = do
       whenM (isEmptyChan cmdChan)$ postGUIAsync$ do onEmptyQueue; widgetHide windowProgress; clearMessageBox; warningsBefore =:: val warnings; refreshCommand fm'
       --uiDoneProgram
 
-  -- Пока не использовать WinRAR для тех команд, где ещё не добавлена специфическая обработка
+  -- РџРѕРєР° РЅРµ РёСЃРїРѕР»СЊР·РѕРІР°С‚СЊ WinRAR РґР»СЏ С‚РµС… РєРѕРјР°РЅРґ, РіРґРµ РµС‰С‘ РЅРµ РґРѕР±Р°РІР»РµРЅР° СЃРїРµС†РёС„РёС‡РµСЃРєР°СЏ РѕР±СЂР°Р±РѕС‚РєР°
   let use_winrar = False
 
   -- Depending on execution mode, either queue commands or run external FreeArc instances
@@ -605,7 +605,7 @@ myGUI run args = do
 
           else writeChan cmdChan (cmds,postAction)
 
-  -- Закрытие окна файл-менеджера
+  -- Р—Р°РєСЂС‹С‚РёРµ РѕРєРЅР° С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР°
   let closeMainWindow = do
         sequence_ =<< listVal onExit
         fileManagerMode =: False
@@ -617,10 +617,10 @@ myGUI run args = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Меню File -------------------------------------------------------------------------------------
+---- РњРµРЅСЋ File -------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
-  -- Открыть архив
+  -- РћС‚РєСЂС‹С‚СЊ Р°СЂС…РёРІ
   openAct `onActionActivate` do
     fm <- val fm'
     let curfile  =  if isFM_Archive fm  then fm_arcname fm  else fm_dir fm </> "."
@@ -635,49 +635,49 @@ myGUI run args = do
   selectAct   `onActionActivate`  byDialog fmSelectFilenames   "0008 Select files"
   unselectAct `onActionActivate`  byDialog fmUnselectFilenames "0009 Unselect files"
 
-  -- Выделить все файлы
+  -- Р’С‹РґРµР»РёС‚СЊ РІСЃРµ С„Р°Р№Р»С‹
   selectAllAct `onActionActivate` do
     fmSelectAll fm'
 
-  -- Инвертировать выделение
+  -- РРЅРІРµСЂС‚РёСЂРѕРІР°С‚СЊ РІС‹РґРµР»РµРЅРёРµ
   invertSelAct `onActionActivate` do
     fmInvertSelection fm'
 
-  -- Обновить список файлов актуальными данными
+  -- РћР±РЅРѕРІРёС‚СЊ СЃРїРёСЃРѕРє С„Р°Р№Р»РѕРІ Р°РєС‚СѓР°Р»СЊРЅС‹РјРё РґР°РЅРЅС‹РјРё
   refreshAct `onActionActivate` do
     refreshCommand fm'
 
-  -- Выход из программы
+  -- Р’С‹С…РѕРґ РёР· РїСЂРѕРіСЂР°РјРјС‹
   exitAct `onActionActivate`
     closeMainWindow
 
 
 ----------------------------------------------------------------------------------------------------
----- Меню Commands ---------------------------------------------------------------------------------
+---- РњРµРЅСЋ Commands ---------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
-  -- Упаковка данных
+  -- РЈРїР°РєРѕРІРєР° РґР°РЅРЅС‹С…
   addAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "a" NoMode
 
-  -- Распаковка архив(ов)
+  -- Р Р°СЃРїР°РєРѕРІРєР° Р°СЂС…РёРІ(РѕРІ)
   extractAct `onActionActivate` do
     archiveOperation fm' $
       extractDialog fm' exec [AddDetachButton] "x"
     rereadHistory curdir
 
-  -- Тестирование архив(ов)
+  -- РўРµСЃС‚РёСЂРѕРІР°РЅРёРµ Р°СЂС…РёРІ(РѕРІ)
   testAct `onActionActivate` do
     archiveOperation fm' $
       extractDialog fm' exec [AddDetachButton] "t"
 
-  -- Информация об архиве
+  -- РРЅС„РѕСЂРјР°С†РёСЏ РѕР± Р°СЂС…РёРІРµ
   arcinfoAct `onActionActivate` do
     msgboxOnError $
       archiveOperation fm' $
         arcinfoDialog fm' exec NoMode
 
-  -- Удаление файлов [из архива]
+  -- РЈРґР°Р»РµРЅРёРµ С„Р°Р№Р»РѕРІ [РёР· Р°СЂС…РёРІР°]
   deleteAct `onActionActivate` do
     fm <- val fm'
     files <- getSelection fm' (if isFM_Archive fm  then xCmdFiles  else (\dirname -> [dirname++[pathSeparator]]))
@@ -691,12 +691,12 @@ myGUI run args = do
     whenM (askOkCancel window (formatn msg [head files, show3$ length files])) $ do
       files <- getSelection fm' (if isFM_Archive fm  then dCmdFiles  else (\dirname -> [dirname++[pathSeparator]]))
       if isFM_Archive fm
-        -- Стереть файлы из архива
+        -- РЎС‚РµСЂРµС‚СЊ С„Р°Р№Р»С‹ РёР· Р°СЂС…РёРІР°
         then do closeFMArc fm'
                 fmDeleteSelected fm'
                 let arcname = fm_arcname fm
                 exec False use_winrar doNothing [["d", "--noarcext", "-fn", "--", arcname]++map (fm_arcdir fm </>) files]
-        -- Удалить файлы/каталоги на диске
+        -- РЈРґР°Р»РёС‚СЊ С„Р°Р№Р»С‹/РєР°С‚Р°Р»РѕРіРё РЅР° РґРёСЃРєРµ
         else do let rm f | isPathSeparator (last f) = whenM (askOkCancel window (format msgDir (dropEnd 1 f))) $ do
                                                          dirRemoveRecursive fileRemove (dropEnd 1 f)
                          | otherwise                = fileRemove f
@@ -705,10 +705,10 @@ myGUI run args = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Меню Tools ------------------------------------------------------------------------------------
+---- РњРµРЅСЋ Tools ------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
-  -- Защитить архив от записи
+  -- Р—Р°С‰РёС‚РёС‚СЊ Р°СЂС…РёРІ РѕС‚ Р·Р°РїРёСЃРё
   lockAct `onActionActivate` do
     multiArchiveOperation fm' $ \archives -> do
       let msg = "0299 Lock archive(s)?"
@@ -717,33 +717,33 @@ myGUI run args = do
         for archives $ \arcname -> do
           exec False use_winrar doNothing [["ch", "--noarcext", "-k", "--", arcname]]
 
-  -- Изменить комментарий архива
+  -- РР·РјРµРЅРёС‚СЊ РєРѕРјРјРµРЅС‚Р°СЂРёР№ Р°СЂС…РёРІР°
   commentAct `onActionActivate` do
     msgboxOnError $
       archiveOperation fm' $
         arcinfoDialog fm' exec CommentMode
 
-  -- Пережать файлы в архиве
+  -- РџРµСЂРµР¶Р°С‚СЊ С„Р°Р№Р»С‹ РІ Р°СЂС…РёРІРµ
   recompressAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "ch" RecompressMode
 
-  -- Преобразовать архив в SFX
+  -- РџСЂРµРѕР±СЂР°Р·РѕРІР°С‚СЊ Р°СЂС…РёРІ РІ SFX
   toSfxAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "ch" MakeSFXMode
 
-  -- Преобразовать чужой архив в формат FreeArc
+  -- РџСЂРµРѕР±СЂР°Р·РѕРІР°С‚СЊ С‡СѓР¶РѕР№ Р°СЂС…РёРІ РІ С„РѕСЂРјР°С‚ FreeArc
   toFaAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "cvt" NoMode
 
-  -- Зашифровать архив
+  -- Р—Р°С€РёС„СЂРѕРІР°С‚СЊ Р°СЂС…РёРІ
   encryptAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "ch" EncryptionMode
 
-  -- Добавить RR в архив
+  -- Р”РѕР±Р°РІРёС‚СЊ RR РІ Р°СЂС…РёРІ
   addRrAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "ch" ProtectionMode
 
-  -- Восстановить повреждённый архив
+  -- Р’РѕСЃСЃС‚Р°РЅРѕРІРёС‚СЊ РїРѕРІСЂРµР¶РґС‘РЅРЅС‹Р№ Р°СЂС…РёРІ
   repairAct `onActionActivate` do
     multiArchiveOperation fm' $ \archives -> do
       let msg = "0381 Repair archive(s)? Repaired archive(s) will be placed into files named fixed.*"
@@ -752,41 +752,41 @@ myGUI run args = do
         for archives $ \arcname -> do
           exec False use_winrar doNothing [["r", "--noarcext", "--", arcname]]
 
-  -- Модификация архивов
+  -- РњРѕРґРёС„РёРєР°С†РёСЏ Р°СЂС…РёРІРѕРІ
   modifyAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "ch" NoMode
 
-  -- Объединение архивов
+  -- РћР±СЉРµРґРёРЅРµРЅРёРµ Р°СЂС…РёРІРѕРІ
   joinAct `onActionActivate` do
     compressionOperation fm' addDialog exec [AddDetachButton] "j" NoMode
 
 
 ----------------------------------------------------------------------------------------------------
----- Меню Options ----------------------------------------------------------------------------------
+---- РњРµРЅСЋ Options ----------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
-  -- Окно настроек программы
+  -- РћРєРЅРѕ РЅР°СЃС‚СЂРѕРµРє РїСЂРѕРіСЂР°РјРјС‹
   settingsAct `onActionActivate` do
     settingsDialog fm'
 
-  -- Вызов gtk2_prefs.exe
+  -- Р’С‹Р·РѕРІ gtk2_prefs.exe
   changeSkinAct `onActionActivate` do
     exe <- getExeName                                -- Name of FreeArc.exe file
     let dir   =  exe.$takeDirectory                  -- FreeArc.exe directory
     Files.runCommand (dir</>"gtk2_prefs.exe") dir False
 
-  -- Действия с логфайлом
+  -- Р”РµР№СЃС‚РІРёСЏ СЃ Р»РѕРіС„Р°Р№Р»РѕРј
   let withLogfile action = do
         logfileHist <- fmGetHistory fm' "logfile"
         case logfileHist of
           logfile:_ | logfile>""  ->  action logfile
           _                       ->  fmErrorMsg fm' "0303 No log file specified in Settings dialog!"
 
-  -- Просмотреть логфайл
+  -- РџСЂРѕСЃРјРѕС‚СЂРµС‚СЊ Р»РѕРіС„Р°Р№Р»
   viewLogAct `onActionActivate` do
     withLogfile runViewCommand
 
-  -- Удалить логфайл
+  -- РЈРґР°Р»РёС‚СЊ Р»РѕРіС„Р°Р№Р»
   clearLogAct `onActionActivate` do
     withLogfile $ \logfile -> do
       msg <- i18n"0304 Clear logfile %1?"
@@ -795,14 +795,14 @@ myGUI run args = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Меню Help -------------------------------------------------------------------------------------
+---- РњРµРЅСЋ Help -------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
-  -- Код языка (ru,ja...)
+  -- РљРѕРґ СЏР·С‹РєР° (ru,ja...)
   langcode <- i18n "0462 "
   let newsURL = aARC_WEBSITE ++ "/News.aspx"
 
-  -- Открыть URL
+  -- РћС‚РєСЂС‹С‚СЊ URL
 #ifdef FREEARC_WIN
   let openWebsite url  =  runFile url "." False
 #else
@@ -812,7 +812,7 @@ myGUI run args = do
                              return ()
 #endif
 
-  -- Открыть (локализованную) страницу на сайте программы
+  -- РћС‚РєСЂС‹С‚СЊ (Р»РѕРєР°Р»РёР·РѕРІР°РЅРЅСѓСЋ) СЃС‚СЂР°РЅРёС†Сѓ РЅР° СЃР°Р№С‚Рµ РїСЂРѕРіСЂР°РјРјС‹
   let openFreeArcSite page = do
         forkIO_ $ do
           let url     = aARC_WEBSITE ++ "/" ++ page
@@ -821,7 +821,7 @@ myGUI run args = do
           i18 <- fileExist i18_url
           openWebsite (iif i18 i18_url url)
 
-  -- Открыть файл помощи
+  -- РћС‚РєСЂС‹С‚СЊ С„Р°Р№Р» РїРѕРјРѕС‰Рё
   let openHelp helpfile = do
         doc  <- i18n helpfile
         file <- findFile libraryFilePlaces (iif isWindows "..\\Documentation" "Documentation" </> doc)
@@ -829,31 +829,31 @@ myGUI run args = do
           "" -> return ()
           _  -> openWebsite file
 
-  -- Прочитать ИД, сгенерённый для этого компьютера
+  -- РџСЂРѕС‡РёС‚Р°С‚СЊ РР”, СЃРіРµРЅРµСЂС‘РЅРЅС‹Р№ РґР»СЏ СЌС‚РѕРіРѕ РєРѕРјРїСЊСЋС‚РµСЂР°
   let getUserID = do
 #ifndef FREEARC_WIN
-        -- Имитация отсутствующего Windows Registry для других ОС
+        -- РРјРёС‚Р°С†РёСЏ РѕС‚СЃСѓС‚СЃС‚РІСѓСЋС‰РµРіРѕ Windows Registry РґР»СЏ РґСЂСѓРіРёС… РћРЎ
         let registryGetStr root branch key       = return Nothing
             registrySetStr root branch key value = return ()
             hKEY_LOCAL_MACHINE                   = ()
 #endif
-        -- Сначала ищем его в ини-файле
+        -- РЎРЅР°С‡Р°Р»Р° РёС‰РµРј РµРіРѕ РІ РёРЅРё-С„Р°Р№Р»Рµ
         userid <- fmGetHistory1 fm' "UserID" ""
         if userid/=""  then return (Just userid)  else do
-        -- Если не получилось - читаем ключ предыдущей инсталляции из Windows Registry...
+        -- Р•СЃР»Рё РЅРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ - С‡РёС‚Р°РµРј РєР»СЋС‡ РїСЂРµРґС‹РґСѓС‰РµР№ РёРЅСЃС‚Р°Р»Р»СЏС†РёРё РёР· Windows Registry...
         userid <- do userid <- registryGetStr hKEY_LOCAL_MACHINE ("SOFTWARE\\"++aFreeArc) "UserID"
                      case userid of
                        Just userid -> return userid
-                                      -- ... или в крайнем случае - генерим новый
+                                      -- ... РёР»Рё РІ РєСЂР°Р№РЅРµРј СЃР»СѓС‡Р°Рµ - РіРµРЅРµСЂРёРј РЅРѕРІС‹Р№
                        Nothing     -> generateRandomBytes 8 >>== encode16
-        -- И записываем его повсюду
+        -- Р Р·Р°РїРёСЃС‹РІР°РµРј РµРіРѕ РїРѕРІСЃСЋРґСѓ
         registrySetStr hKEY_LOCAL_MACHINE ("SOFTWARE\\"++aFreeArc) "UserID" userid
         fmReplaceHistory fm' "UserID" userid
-        -- Возвращаем его только если запись в ини-файл была успешной
+        -- Р’РѕР·РІСЂР°С‰Р°РµРј РµРіРѕ С‚РѕР»СЊРєРѕ РµСЃР»Рё Р·Р°РїРёСЃСЊ РІ РёРЅРё-С„Р°Р№Р» Р±С‹Р»Р° СѓСЃРїРµС€РЅРѕР№
         userid1 <- fmGetHistory1 fm' "UserID" ""
         return (if userid==userid1  then Just userid  else Nothing)
 
-  -- Возвращает True раз в сутки
+  -- Р’РѕР·РІСЂР°С‰Р°РµС‚ True СЂР°Р· РІ СЃСѓС‚РєРё
   let daily = do
         last <- fmGetHistory1 fm' "LastCheck" ""
         now  <- getUnixTime
@@ -866,12 +866,12 @@ myGUI run args = do
   -- Size of maximum memory block we can allocate in bytes
   maxBlock <- getMaxBlockToAlloc
 
-  -- Регистрирует использование программы и проверяет новости
-  --  (manual=True - ручной вызов из меню, False - ежедневная автопроверка)
+  -- Р РµРіРёСЃС‚СЂРёСЂСѓРµС‚ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ РїСЂРѕРіСЂР°РјРјС‹ Рё РїСЂРѕРІРµСЂСЏРµС‚ РЅРѕРІРѕСЃС‚Рё
+  --  (manual=True - СЂСѓС‡РЅРѕР№ РІС‹Р·РѕРІ РёР· РјРµРЅСЋ, False - РµР¶РµРґРЅРµРІРЅР°СЏ Р°РІС‚РѕРїСЂРѕРІРµСЂРєР°)
   let checkNews manual = do
         postGUIAsync$ fmStackMsg fm' "0295 Checking for updates..."
         forkIO_ $ do
-          -- Сообщим об использовании программы
+          -- РЎРѕРѕР±С‰РёРј РѕР± РёСЃРїРѕР»СЊР·РѕРІР°РЅРёРё РїСЂРѕРіСЂР°РјРјС‹
           whenJustM_ getUserID $ \userid -> do
 #ifdef FREEARC_WIN
             si <- getSystemInfo; let ramLimit = showMem (si.$siMaximumApplicationAddress.$ptrToWordPtr.$toInteger `roundTo` (4*mb))
@@ -890,16 +890,16 @@ myGUI run args = do
                                    ++ "&number%20of%20cores=" ++ show getProcessorsCount
                                    ++ "&language=" ++ urlEncode language
 #endif
-            -- Сообщаем статистику и проверяем страницу новостей
+            -- РЎРѕРѕР±С‰Р°РµРј СЃС‚Р°С‚РёСЃС‚РёРєСѓ Рё РїСЂРѕРІРµСЂСЏРµРј СЃС‚СЂР°РЅРёС†Сѓ РЅРѕРІРѕСЃС‚РµР№
             handleErrors
-              -- Выполняется при недоступности страницы
+              -- Р’С‹РїРѕР»РЅСЏРµС‚СЃСЏ РїСЂРё РЅРµРґРѕСЃС‚СѓРїРЅРѕСЃС‚Рё СЃС‚СЂР°РЅРёС†С‹
               (when manual$ postGUIAsync$ do
                   msg <- i18n"0296 Cannot open %1. Do you want to check the page with browser?"
                   whenM (askOkCancel window (format msg newsURL)) $ do
                     openFreeArcSite "News.aspx")
-              -- Попытка прочитать страницу
+              -- РџРѕРїС‹С‚РєР° РїСЂРѕС‡РёС‚Р°С‚СЊ СЃС‚СЂР°РЅРёС†Сѓ
               (fileGetBinary url) $ \news -> do
-            -- Страница новостей успешно прочитана
+            -- РЎС‚СЂР°РЅРёС†Р° РЅРѕРІРѕСЃС‚РµР№ СѓСЃРїРµС€РЅРѕ РїСЂРѕС‡РёС‚Р°РЅР°
             new_crc <- return$ showHex (crc32 news) ""
             old_crc <- fmGetHistory1 fm' "news_crc" ""
             postGUIAsync$ do
@@ -915,7 +915,7 @@ myGUI run args = do
                whenM (askOkCancel window (format msg newsURL)) $ do
                  openFreeArcSite news_page
 
-  -- Дважды в час проверять отсутствие новостей
+  -- Р”РІР°Р¶РґС‹ РІ С‡Р°СЃ РїСЂРѕРІРµСЂСЏС‚СЊ РѕС‚СЃСѓС‚СЃС‚РІРёРµ РЅРѕРІРѕСЃС‚РµР№
   forkIO_ $ do
     whenM (fmGetHistoryBool fm' "CheckNews" True) $ do
       foreverM $ do
@@ -924,7 +924,7 @@ myGUI run args = do
         sleepSeconds (30*60)
 
 
-  -- Предложить удалить старые временные файлы (если мы не работаем как раз с ними - например при открытии вложенного архива)
+  -- РџСЂРµРґР»РѕР¶РёС‚СЊ СѓРґР°Р»РёС‚СЊ СЃС‚Р°СЂС‹Рµ РІСЂРµРјРµРЅРЅС‹Рµ С„Р°Р№Р»С‹ (РµСЃР»Рё РјС‹ РЅРµ СЂР°Р±РѕС‚Р°РµРј РєР°Рє СЂР°Р· СЃ РЅРёРјРё - РЅР°РїСЂРёРјРµСЂ РїСЂРё РѕС‚РєСЂС‹С‚РёРё РІР»РѕР¶РµРЅРЅРѕРіРѕ Р°СЂС…РёРІР°)
   unlessM (isTemporaryInstance args) $ forkIO_ $ do
     files <- findTempFiles
     when (not$ null files) $ do
@@ -935,31 +935,31 @@ myGUI run args = do
             ignoreErrors$ dirRemoveRecursive forcedFileRemove fname
 
 
-  -- Помощь по использованию GUI
+  -- РџРѕРјРѕС‰СЊ РїРѕ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЋ GUI
   helpAct `onActionActivate` do
     openHelp "0256 FreeArc-GUI-Eng.htm"
 
-  -- Помощь по использованию командной строки
+  -- РџРѕРјРѕС‰СЊ РїРѕ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЋ РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРё
   helpCmdAct `onActionActivate` do
     openHelp "0257 FreeArc036-eng.htm"
 
-  -- Домашняя страница программы
+  -- Р”РѕРјР°С€РЅСЏСЏ СЃС‚СЂР°РЅРёС†Р° РїСЂРѕРіСЂР°РјРјС‹
   homepageAct `onActionActivate` do
     openFreeArcSite ""
 
-  -- Домашняя страница программы
+  -- Р”РѕРјР°С€РЅСЏСЏ СЃС‚СЂР°РЅРёС†Р° РїСЂРѕРіСЂР°РјРјС‹
   openForumAct `onActionActivate` do
     openFreeArcSite "redirects/forum.aspx"
 
-  -- Домашняя страница программы
+  -- Р”РѕРјР°С€РЅСЏСЏ СЃС‚СЂР°РЅРёС†Р° РїСЂРѕРіСЂР°РјРјС‹
   openWikiAct `onActionActivate` do
     openFreeArcSite "redirects/wiki.aspx"
 
-  -- Проверка обновлений на сайте
+  -- РџСЂРѕРІРµСЂРєР° РѕР±РЅРѕРІР»РµРЅРёР№ РЅР° СЃР°Р№С‚Рµ
   whatsnewAct `onActionActivate` do
     checkNews True
 
-  -- Диалог About
+  -- Р”РёР°Р»РѕРі About
   aboutAct `onActionActivate` do
     license <- i18ns aARC_LICENSE
     bracketCtrlBreak "aboutDialogDestroy" aboutDialogNew widgetDestroy $ \dialog -> do
@@ -976,10 +976,10 @@ myGUI run args = do
     dialogRun dialog
     return ()
 
-  -- Включить поддержку URL в диалоге About
+  -- Р’РєР»СЋС‡РёС‚СЊ РїРѕРґРґРµСЂР¶РєСѓ URL РІ РґРёР°Р»РѕРіРµ About
   aboutDialogSetUrlHook (\url -> if url==aARC_WEBSITE  then openFreeArcSite ""  else openWebsite url)
 
-  -- Инициализируем состояние файл-менеджера каталогом/архивом, заданным в командной строке (при его отсутствии - текущим каталогом)
+  -- РРЅРёС†РёР°Р»РёР·РёСЂСѓРµРј СЃРѕСЃС‚РѕСЏРЅРёРµ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР° РєР°С‚Р°Р»РѕРіРѕРј/Р°СЂС…РёРІРѕРј, Р·Р°РґР°РЅРЅС‹Рј РІ РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРµ (РїСЂРё РµРіРѕ РѕС‚СЃСѓС‚СЃС‚РІРёРё - С‚РµРєСѓС‰РёРј РєР°С‚Р°Р»РѕРіРѕРј)
   terminateOnError $
     fmChdir fm' (head (args++["."]))
 
