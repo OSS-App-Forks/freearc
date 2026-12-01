@@ -8,7 +8,7 @@
 ; matched with other entries in this file. Lines beginning with the semicolon
 ; symbol ';' are considered as comments and not processed.
 ;
-; Place this file in the same directory as Arc.exe
+; Place this file in the same directory as arc/unarc or in /etc/FreeArc on Unix.
 ;
 ; Tips to provide improved compression and speed of operation:
 ;
@@ -159,6 +159,37 @@ makefile.*
 *.rtf
 *.wrd
 *.wri
+;modern documentation, config, and source code formats
+*.md
+*.markdown
+*.json
+*.toml
+*.yml
+*.ts
+*.tsx
+*.jsx
+*.go
+*.rs
+*.swift
+*.kt
+*.kts
+*.scala
+*.cmake
+*.gradle
+*.proto
+*.graphql
+*.svg
+*.scss
+*.sass
+*.less
+*.vue
+*.svelte
+*.ps1
+*.zsh
+*.fish
+*.dockerfile
+dockerfile
+cmakelists.txt
 $binary
 *.doc
 $default
@@ -267,7 +298,6 @@ $mod
 *.s3m
 *.it
 *.xm
-*.s3m
 *.669
 *.dmf
 *.gt2
@@ -359,12 +389,28 @@ $precomp
 *.cmo
 *.nmo
 *.sue
-*.cmo
-*.nmo
 *.trc
 *.clz
 *.sga
 *.gsv
+;modern ZIP/Deflate-based container formats
+*.apk
+*.aab
+*.ipa
+*.epub
+*.whl
+*.cbz
+*.nupkg
+*.vsix
+*.xpi
+*.crx
+*.kmz
+*.kra
+*.ora
+*.pages
+*.numbers
+*.key
+*.woff
 $jpg
 $jpgsolid
 *.jpg
@@ -406,3 +452,75 @@ $compressed
 *.ccmx
 *.chm
 *.djvu
+;modern compressed video formats
+*.mp4
+*.m4v
+*.mkv
+*.webm
+*.avi
+*.mov
+*.wmv
+*.flv
+*.mpg
+*.mpeg
+*.m2ts
+*.vob
+*.ogv
+*.3gp
+*.rmvb
+*.asf
+;modern compressed audio formats
+*.m4a
+*.aac
+*.ogg
+*.oga
+*.opus
+*.flac
+*.wma
+*.ape
+*.wv
+*.mpc
+*.ac3
+*.dts
+*.amr
+*.mka
+;modern compressed image formats
+*.webp
+*.avif
+*.heic
+*.heif
+*.jxl
+*.jp2
+*.j2k
+*.jxr
+*.bpg
+*.cr2
+*.nef
+*.arw
+*.dng
+;modern compressed archives, packages, fonts, and columnar data
+*.xz
+*.txz
+*.zst
+*.zstd
+*.tzst
+*.lz4
+*.lz
+*.lzma
+*.lzo
+*.br
+*.tbz
+*.tbz2
+*.deb
+*.rpm
+*.pkg
+*.snap
+*.appimage
+*.squashfs
+*.cbr
+*.cb7
+*.woff2
+*.parquet
+*.orc
+*.zpaq
+*.paq*

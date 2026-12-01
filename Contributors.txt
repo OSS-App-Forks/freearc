@@ -1,0 +1,16 @@
+The following people have contributed to FreeArc:
+
+Igor Pavlov, author of 7-zip, LZMA, LZMA2, 7zAES, and EXE filter: licensed under the GNU LGPL license / public domain and available for free at http://www.7-zip.org
+Dmitry Shkarin, author of PPMd: distributed to public domain and available for free at http://www.compression.ru/ds/
+Ilya Grebnov, author of GRZipII and original LZP filter: licensed under the GNU LGPL license
+Alexander Djourik and Pavel Zhilin, authors of TTA: licensed under the GNU GPL license and available for free at http://true-audio.com/
+Tom St Denis, author of LibTomCrypt: distributed to public domain and available for free at http://libtomcrypt.com/
+Dmitry Subbotin, author of Carryless rangecoder: distributed to public domain and available for free at http://www.compression.ru/ds/
+Joachim Henke, coauthor of Tornado: licensed under the GNU GPL license and available for free at http://freearc.org
+Yann Collet, author of LZ4 and LZ4HC: licensed under the BSD 2-Clause license and available at http://code.google.com/p/lz4/
+Samuel Neves, author of the BLAKE2 reference and optimized implementations: dedicated to the public domain (CC0)
+Ted Krovetz and Wei Dai, authors of VMAC and VHASH: placed in the public domain
+SipHash-2-4 implementation (Compression/_Encryption/hashes/siphash): placed in the public domain
+Lua.org, PUC-Rio (Lua) and Gracjan Polak (HsLua 0.3 Haskell bindings): licensed under the MIT license (see HsLua/COPYRIGHT)
+Mark Shevchenko (author of GUI SFX and web site)
+Bulat Ziganshin (author of remaining parts)

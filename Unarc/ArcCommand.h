@@ -82,19 +82,28 @@ extern "C" {
 }
 
 // Register external compressors declared in arc.ini
-//   using either filename specified in -cfg option or arc.ini in the same dir as progname==argv[0]
+//   using either filename specified in -cfg option, arc.ini in the same dir as progname==argv[0],
+//   or /etc/FreeArc/arc.ini on Unix if -cfg was not specified
 void RegisterExternalCompressors (char *progname, char *cfg_option)
 {
 #ifndef FREEARC_TINY
-  // Open config file arc.ini found in the same dir as sfx/unarc
+  // Open config file arc.ini found in the same dir as sfx/unarc (or /etc/FreeArc/arc.ini on Unix)
   char *cfgfile = "arc.ini";
-  char *name = (char*) malloc_msg (strlen(progname) + strlen(cfgfile));
+  char *name = (char*) malloc_msg (strlen(progname) + strlen(cfgfile) + 1);
 
   strcpy(name, progname);
   strcpy(drop_dirname(name), cfgfile);
   MYFILE f (cfg_option? cfg_option : name);
   free (name);
-  if (!f.tryOpen(READ_MODE))                     return;
+  bool opened = f.tryOpen(READ_MODE);
+#ifdef FREEARC_UNIX
+  if (!opened && !cfg_option)
+  {
+    f.setname((char*)"/etc/FreeArc/arc.ini");
+    opened = f.tryOpen(READ_MODE);
+  }
+#endif
+  if (!opened)                                   return;
 
   // Read config file into memory
   FILESIZE size = f.size();                      if (size<0)  return;
