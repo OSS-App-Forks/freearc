@@ -30,15 +30,15 @@ import ArhiveDirectory
 import FileManUtils
 
 
--- |Пароли шифрования и расшифровки
+-- |РџР°СЂРѕР»Рё С€РёС„СЂРѕРІР°РЅРёСЏ Рё СЂР°СЃС€РёС„СЂРѕРІРєРё
 encryptionPassword  =  unsafePerformIO$ newIORef$ ""
 decryptionPassword  =  unsafePerformIO$ newIORef$ ""
 
 ----------------------------------------------------------------------------------------------------
----- Операции файл-менеджера -----------------------------------------------------------------------
+---- РћРїРµСЂР°С†РёРё С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР° -----------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Создать фиктивную панель файл-менеджера (для прямого вызова диалогов из ком. строки)
+-- |РЎРѕР·РґР°С‚СЊ С„РёРєС‚РёРІРЅСѓСЋ РїР°РЅРµР»СЊ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР° (РґР»СЏ РїСЂСЏРјРѕРіРѕ РІС‹Р·РѕРІР° РґРёР°Р»РѕРіРѕРІ РёР· РєРѕРј. СЃС‚СЂРѕРєРё)
 newEmptyFM = do
   history <- openHistoryFile
   curdir <- getCurrentDirectory
@@ -55,7 +55,7 @@ newEmptyFM = do
                        , subfm           = FM_Directory {subfm_dir=curdir}}
   return fm'
 
--- |Создать переменную для хранения состояния файл-менеджера
+-- |РЎРѕР·РґР°С‚СЊ РїРµСЂРµРјРµРЅРЅСѓСЋ РґР»СЏ С…СЂР°РЅРµРЅРёСЏ СЃРѕСЃС‚РѕСЏРЅРёСЏ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР°
 newFM window view model selection statusLabel messageCombo = do
   fm' <- newEmptyFM
   messageCounter <- ref 0  -- number of last message + 1 in combobox
@@ -68,27 +68,27 @@ newFM window view model selection statusLabel messageCombo = do
   selection `New.onSelectionChanged` fmStatusBarTotals fm'
   return fm'
 
--- |Открыть архив и возвратить его как объект состояния файл-менеджера
+-- |РћС‚РєСЂС‹С‚СЊ Р°СЂС…РёРІ Рё РІРѕР·РІСЂР°С‚РёС‚СЊ РµРіРѕ РєР°Рє РѕР±СЉРµРєС‚ СЃРѕСЃС‚РѕСЏРЅРёСЏ С„Р°Р№Р»-РјРµРЅРµРґР¶РµСЂР°
 newFMArc fm' arcname arcdir = do
   xpwd'     <- val decryptionPassword
   xkeyfile' <- fmGetHistory1 fm' "keyfile" ""
   [command] <- parseCmdline$ ["l", arcname]++(xpwd' &&& ["-op"++xpwd'])
                                            ++(xkeyfile' &&& ["--OldKeyfile="++xkeyfile'])
-  command <- (command.$ opt_cook_passwords) command ask_passwords  -- подготовить пароли в команде к использованию
+  command <- (command.$ opt_cook_passwords) command ask_passwords  -- РїРѕРґРіРѕС‚РѕРІРёС‚СЊ РїР°СЂРѕР»Рё РІ РєРѕРјР°РЅРґРµ Рє РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЋ
   archive <- archiveReadInfo command "" "" (const True) doNothing2 arcname
   let filetree = buildTree$ map (fiToFileData.cfFileInfo)$ arcDirectory archive
   arcClose archive
   return$ FM_Archive archive arcname arcdir filetree
 
--- |Закрыть файл архива чтобы 1) другие операции смогли модифицировать его,
---    2) его содержимое было перечитано заново при следующем использовании
+-- |Р—Р°РєСЂС‹С‚СЊ С„Р°Р№Р» Р°СЂС…РёРІР° С‡С‚РѕР±С‹ 1) РґСЂСѓРіРёРµ РѕРїРµСЂР°С†РёРё СЃРјРѕРіР»Рё РјРѕРґРёС„РёС†РёСЂРѕРІР°С‚СЊ РµРіРѕ,
+--    2) РµРіРѕ СЃРѕРґРµСЂР¶РёРјРѕРµ Р±С‹Р»Рѕ РїРµСЂРµС‡РёС‚Р°РЅРѕ Р·Р°РЅРѕРІРѕ РїСЂРё СЃР»РµРґСѓСЋС‰РµРј РёСЃРїРѕР»СЊР·РѕРІР°РЅРёРё
 closeFMArc fm' = do
   fm <- val fm'
   --arcClose (fm_archive fm)
   when (isFM_Archive fm) $ do
     fm' .= \fm -> fm {subfm = (subfm fm) {subfm_archive = phantomArc}}
 
--- Перейти в архив/каталог filename
+-- РџРµСЂРµР№С‚Рё РІ Р°СЂС…РёРІ/РєР°С‚Р°Р»РѕРі filename
 chdir fm' filename' = do
   fm <- val fm'
   filename <- fmCanonicalizePath fm' filename'
@@ -96,33 +96,33 @@ chdir fm' filename' = do
   msg <- i18n"0071 %1: no such file or directory!"
   if res==Not_Exists  then fmErrorMsg fm' (format msg filename)  else do
   (files, sub) <- case res of
-    -- Список файлов в каталоге на диске
+    -- РЎРїРёСЃРѕРє С„Р°Р№Р»РѕРІ РІ РєР°С‚Р°Р»РѕРіРµ РЅР° РґРёСЃРєРµ
     DiskPath dir -> do filelist <- dir_list dir
                        return (map fiToFileData filelist, FM_Directory dir)
-    -- Список файлов в архиве
+    -- РЎРїРёСЃРѕРє С„Р°Р№Р»РѕРІ РІ Р°СЂС…РёРІРµ
     ArcPath arcname arcdir -> do
                        arc <- if isFM_Archive fm && arcname==fm_arcname fm && not (arcPhantom (fm_archive fm))
                                 then return ((fm.$subfm) {subfm_arcdir=arcdir})
                                 else newFMArc fm' arcname arcdir
                        return (arc.$subfm_filetree.$ftFilesIn arcdir fdArtificialDir, arc)
-  -- Запишем текущий каталог/архив в fm и выведем на экран новый список файлов
+  -- Р—Р°РїРёС€РµРј С‚РµРєСѓС‰РёР№ РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ РІ fm Рё РІС‹РІРµРґРµРј РЅР° СЌРєСЂР°РЅ РЅРѕРІС‹Р№ СЃРїРёСЃРѕРє С„Р°Р№Р»РѕРІ
   fm' =: fm {subfm = sub}
   fmSetFilelist fm' (files.$ sortOnColumn (fm_sort_order fm))
-  -- Обновим статусбар и выполним все остальные запрограммированные действия.
+  -- РћР±РЅРѕРІРёРј СЃС‚Р°С‚СѓСЃР±Р°СЂ Рё РІС‹РїРѕР»РЅРёРј РІСЃРµ РѕСЃС‚Р°Р»СЊРЅС‹Рµ Р·Р°РїСЂРѕРіСЂР°РјРјРёСЂРѕРІР°РЅРЅС‹Рµ РґРµР№СЃС‚РІРёСЏ.
   sequence_ (fm_onChdir fm)
   widgetGrabFocus (fm_view fm)
 
--- Отобразить изменение имени архива
+-- РћС‚РѕР±СЂР°Р·РёС‚СЊ РёР·РјРµРЅРµРЅРёРµ РёРјРµРЅРё Р°СЂС…РёРІР°
 fmChangeArcname fm' newname = do
   fm' .= fm_changeArcname newname
   fm <- val fm'
   sequence_ (fm_onChdir fm)
 
--- |Добавить action в список операций, выполняемых при переходе в другой каталог/архив
+-- |Р”РѕР±Р°РІРёС‚СЊ action РІ СЃРїРёСЃРѕРє РѕРїРµСЂР°С†РёР№, РІС‹РїРѕР»РЅСЏРµРјС‹С… РїСЂРё РїРµСЂРµС…РѕРґРµ РІ РґСЂСѓРіРѕР№ РєР°С‚Р°Р»РѕРі/Р°СЂС…РёРІ
 fmOnChdir fm' action = do
   fm' .= \fm -> fm {fm_onChdir = action : fm_onChdir fm}
 
--- |Вывести в строку сообщений информацию об общем объёме файлов и сколько из них выбрано
+-- |Р’С‹РІРµСЃС‚Рё РІ СЃС‚СЂРѕРєСѓ СЃРѕРѕР±С‰РµРЅРёР№ РёРЅС„РѕСЂРјР°С†РёСЋ РѕР± РѕР±С‰РµРј РѕР±СЉС‘РјРµ С„Р°Р№Р»РѕРІ Рё СЃРєРѕР»СЊРєРѕ РёР· РЅРёС… РІС‹Р±СЂР°РЅРѕ
 fmStatusBarTotals fm' = do
   fm <- val fm'
   selected <- getSelectionFileInfo fm'
@@ -131,13 +131,13 @@ fmStatusBarTotals fm' = do
   fmStatusBarMsg fm' $ (selected &&& (format sel   selected++"     "))
                                  ++   format total (fm_filelist fm)
 
--- |Вывести информацию в статус-строку
+-- |Р’С‹РІРµСЃС‚Рё РёРЅС„РѕСЂРјР°С†РёСЋ РІ СЃС‚Р°С‚СѓСЃ-СЃС‚СЂРѕРєСѓ
 fmStatusBarMsg fm' msg = do
   fm <- val fm'
   labelSetText (fm_statusLabel fm) msg
   return ()
 
--- |Добавить сообщение в pop-up список сообщений
+-- |Р”РѕР±Р°РІРёС‚СЊ СЃРѕРѕР±С‰РµРЅРёРµ РІ pop-up СЃРїРёСЃРѕРє СЃРѕРѕР±С‰РµРЅРёР№
 fmStackMsg fm' emsg = do
   fm <- val fm'
   let (box,n')  =  fm_messageCombo fm
@@ -149,16 +149,16 @@ fmStackMsg fm' emsg = do
   New.comboBoxSetActive  box n
   return ()
 
--- |Имя файла, находящегося по заданному пути
+-- |РРјСЏ С„Р°Р№Р»Р°, РЅР°С…РѕРґСЏС‰РµРіРѕСЃСЏ РїРѕ Р·Р°РґР°РЅРЅРѕРјСѓ РїСѓС‚Рё
 fmFilenameAt fm' path  =  fmname `fmap` fmFileAt fm' path
 
--- |Файл, находящийся по заданному пути
+-- |Р¤Р°Р№Р», РЅР°С…РѕРґСЏС‰РёР№СЃСЏ РїРѕ Р·Р°РґР°РЅРЅРѕРјСѓ РїСѓС‚Рё
 fmFileAt fm' path = do
   fm <- val fm'
   let fullList = fm_filelist fm
   return$ fullList!!head path
 
--- |Возвратить файл под курсором
+-- |Р’РѕР·РІСЂР°С‚РёС‚СЊ С„Р°Р№Р» РїРѕРґ РєСѓСЂСЃРѕСЂРѕРј
 fmGetCursor fm' = do
   fm <- val fm'
   let fullList  = fm_filelist  fm
@@ -167,40 +167,40 @@ fmGetCursor fm' = do
     [i] -> return (fdBasename$ fullList!!i)
     _   -> return ""
 
--- |Установить курсор на заданный файл
+-- |РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РєСѓСЂСЃРѕСЂ РЅР° Р·Р°РґР°РЅРЅС‹Р№ С„Р°Р№Р»
 fmSetCursor fm' filename = do
   fm <- val fm'
   whenJustM_ (fmFindCursor fm' filename)
              (\cursor -> New.treeViewSetCursor (fm_view fm) cursor Nothing)
 
--- |Возвратить курсор для файла с заданным именем
+-- |Р’РѕР·РІСЂР°С‚РёС‚СЊ РєСѓСЂСЃРѕСЂ РґР»СЏ С„Р°Р№Р»Р° СЃ Р·Р°РґР°РЅРЅС‹Рј РёРјРµРЅРµРј
 fmFindCursor fm' filename = do
   fm <- val fm'
   let fullList  =  fm_filelist  fm
   return (fmap (:[])$  findIndex ((filename==).fmname) fullList)
 
--- |Вывести на экран новый список файлов
+-- |Р’С‹РІРµСЃС‚Рё РЅР° СЌРєСЂР°РЅ РЅРѕРІС‹Р№ СЃРїРёСЃРѕРє С„Р°Р№Р»РѕРІ
 fmSetFilelist fm' files = do
   fm <- val fm'
   fm' =: fm {fm_filelist = files}
   changeList (fm_model fm) (fm_selection fm) files
 
--- |Вывести сообщение об ошибке
+-- |Р’С‹РІРµСЃС‚Рё СЃРѕРѕР±С‰РµРЅРёРµ РѕР± РѕС€РёР±РєРµ
 fmErrorMsg fm' msg = do
   fm <- val fm'
   msgBox (fm_window fm) MessageError msg
 
--- |Вывести информационное сообщение
+-- |Р’С‹РІРµСЃС‚Рё РёРЅС„РѕСЂРјР°С†РёРѕРЅРЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ
 fmInfoMsg fm' msg = do
   fm <- val fm'
   msgBox (fm_window fm) MessageInfo msg
 
 
 ----------------------------------------------------------------------------------------------------
----- Выделение файлов ------------------------------------------------------------------------------
+---- Р’С‹РґРµР»РµРЅРёРµ С„Р°Р№Р»РѕРІ ------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Отметить/разотметить файлы, удовлетворяющие заданному предикату
+-- |РћС‚РјРµС‚РёС‚СЊ/СЂР°Р·РѕС‚РјРµС‚РёС‚СЊ С„Р°Р№Р»С‹, СѓРґРѕРІР»РµС‚РІРѕСЂСЏСЋС‰РёРµ Р·Р°РґР°РЅРЅРѕРјСѓ РїСЂРµРґРёРєР°С‚Сѓ
 fmSelectFilenames   = fmSelUnselFilenames New.treeSelectionSelectRange
 fmUnselectFilenames = fmSelUnselFilenames New.treeSelectionUnselectRange
 fmSelUnselFilenames selectOrUnselect fm' filter_p = do
@@ -210,11 +210,11 @@ fmSelUnselFilenames selectOrUnselect fm' filter_p = do
   for (makeRanges$ findIndices filter_p fullList)
       (\(x,y) -> selectOrUnselect selection [x] [y])
 
--- |Отметить/разотметить все файлы
+-- |РћС‚РјРµС‚РёС‚СЊ/СЂР°Р·РѕС‚РјРµС‚РёС‚СЊ РІСЃРµ С„Р°Р№Р»С‹
 fmSelectAll   fm' = New.treeSelectionSelectAll   . fm_selection =<< val fm'
 fmUnselectAll fm' = New.treeSelectionUnselectAll . fm_selection =<< val fm'
 
--- |Инвертировать выделение
+-- |РРЅРІРµСЂС‚РёСЂРѕРІР°С‚СЊ РІС‹РґРµР»РµРЅРёРµ
 fmInvertSelection fm' = do
   fm <- val fm'
   let files     = length$ fm_filelist fm
@@ -223,25 +223,25 @@ fmInvertSelection fm' = do
     selected <- New.treeSelectionPathIsSelected selection [i]
     (if selected  then New.treeSelectionUnselectPath  else New.treeSelectionSelectPath) selection [i]
 
--- |Список имён избранных файлов + имён каталогов в отображении mapDirName
+-- |РЎРїРёСЃРѕРє РёРјС‘РЅ РёР·Р±СЂР°РЅРЅС‹С… С„Р°Р№Р»РѕРІ + РёРјС‘РЅ РєР°С‚Р°Р»РѕРіРѕРІ РІ РѕС‚РѕР±СЂР°Р¶РµРЅРёРё mapDirName
 getSelection fm' mapDirName = do
   let mapFilenames fd | fdIsDir fd = mapDirName$ fmname fd
                       | otherwise  = [fmname fd]
   getSelectionFileInfo fm' >>== concatMap mapFilenames
 
--- |Список FileInfo избранных файлов
+-- |РЎРїРёСЃРѕРє FileInfo РёР·Р±СЂР°РЅРЅС‹С… С„Р°Р№Р»РѕРІ
 getSelectionFileInfo fm' = do
   fm <- val fm'
   let fullList = fm_filelist fm
   getSelectionRows fm' >>== map (fullList!!)
 
--- |Список номеров избранных файлов
+-- |РЎРїРёСЃРѕРє РЅРѕРјРµСЂРѕРІ РёР·Р±СЂР°РЅРЅС‹С… С„Р°Р№Р»РѕРІ
 getSelectionRows fm' = do
   fm <- val fm'
   let selection = fm_selection fm
   New.treeSelectionGetSelectedRows selection >>== map head
 
--- |Удалить из модели выбранные файлы
+-- |РЈРґР°Р»РёС‚СЊ РёР· РјРѕРґРµР»Рё РІС‹Р±СЂР°РЅРЅС‹Рµ С„Р°Р№Р»С‹
 fmDeleteSelected fm' = do
   rows <- getSelectionRows fm'
   fm <- val fm'
@@ -249,25 +249,25 @@ fmDeleteSelected fm' = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Сортировка списка файлов ----------------------------------------------------------------------
+---- РЎРѕСЂС‚РёСЂРѕРІРєР° СЃРїРёСЃРєР° С„Р°Р№Р»РѕРІ ----------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Возвратить текущий порядок сортировки
+-- |Р’РѕР·РІСЂР°С‚РёС‚СЊ С‚РµРєСѓС‰РёР№ РїРѕСЂСЏРґРѕРє СЃРѕСЂС‚РёСЂРѕРІРєРё
 fmGetSortOrder fm'  =  fm_sort_order `fmap` val fm'
--- |Установить порядок сортировки
+-- |РЈСЃС‚Р°РЅРѕРІРёС‚СЊ РїРѕСЂСЏРґРѕРє СЃРѕСЂС‚РёСЂРѕРІРєРё
 fmSetSortOrder fm' showSortOrder  =  fmModifySortOrder fm' showSortOrder . const
--- |Модифицировать порядок сортировки в fm' и показать индикатор сортировки над соответствующим столбцом
+-- |РњРѕРґРёС„РёС†РёСЂРѕРІР°С‚СЊ РїРѕСЂСЏРґРѕРє СЃРѕСЂС‚РёСЂРѕРІРєРё РІ fm' Рё РїРѕРєР°Р·Р°С‚СЊ РёРЅРґРёРєР°С‚РѕСЂ СЃРѕСЂС‚РёСЂРѕРІРєРё РЅР°Рґ СЃРѕРѕС‚РІРµС‚СЃС‚РІСѓСЋС‰РёРј СЃС‚РѕР»Р±С†РѕРј
 fmModifySortOrder fm' showSortOrder f_order = do
   fm <- val fm'
   let sort_order = f_order (fm_sort_order fm)
   fm' =: fm {fm_sort_order = sort_order}
-  -- Модифицируем индикатор сортировки
+  -- РњРѕРґРёС„РёС†РёСЂСѓРµРј РёРЅРґРёРєР°С‚РѕСЂ СЃРѕСЂС‚РёСЂРѕРІРєРё
   let (column, order)  =  break1 isUpper sort_order
   showSortOrder column (if order == "Asc"  then SortAscending  else SortDescending)
 
--- |Сохранить порядок сортировки в историю
+-- |РЎРѕС…СЂР°РЅРёС‚СЊ РїРѕСЂСЏРґРѕРє СЃРѕСЂС‚РёСЂРѕРІРєРё РІ РёСЃС‚РѕСЂРёСЋ
 fmSaveSortOrder    fm'  =  fmReplaceHistory fm' "SortOrder"
--- |Восстановить порядок сортировки из истории
+-- |Р’РѕСЃСЃС‚Р°РЅРѕРІРёС‚СЊ РїРѕСЂСЏРґРѕРє СЃРѕСЂС‚РёСЂРѕРІРєРё РёР· РёСЃС‚РѕСЂРёРё
 fmRestoreSortOrder fm'  =  fmGetHistory1    fm' "SortOrder" "NameAsc"
 
 -- | (ClickedColumnName, OldSortOrder) -> NewSortOrder
@@ -278,7 +278,7 @@ calcNewSortOrder "Size"     _              = "SizeDesc"
 calcNewSortOrder "Modified" "ModifiedDesc" = "ModifiedAsc"
 calcNewSortOrder "Modified" _              = "ModifiedDesc"
 
--- |Выбор функции сортировки по имени колонки
+-- |Р’С‹Р±РѕСЂ С„СѓРЅРєС†РёРё СЃРѕСЂС‚РёСЂРѕРІРєРё РїРѕ РёРјРµРЅРё РєРѕР»РѕРЅРєРё
 sortOnColumn "NameAsc"       =  sortOn (\fd -> (not$ fdIsDir fd, strLower$ fmname fd))
 sortOnColumn "NameDesc"      =  sortOn (\fd -> (     fdIsDir fd, strLower$ fmname fd))  >>> reverse
 --
@@ -292,7 +292,7 @@ sortOnColumn _               =  id
 
 
 ----------------------------------------------------------------------------------------------------
----- Операции с файлом истории ---------------------------------------------------------------------
+---- РћРїРµСЂР°С†РёРё СЃ С„Р°Р№Р»РѕРј РёСЃС‚РѕСЂРёРё ---------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 fmAddHistory         fm' tags text             =  do fm <- val fm';  hfAddHistory         (fm_history fm) tags text
@@ -310,10 +310,10 @@ fmUpdateConfigFiles  fm'                       =  do fm <- val fm';  hfUpdateCon
 
 
 ----------------------------------------------------------------------------------------------------
----- GUI controls, взаимодействующие с FM ----------------------------------------------------------
+---- GUI controls, РІР·Р°РёРјРѕРґРµР№СЃС‚РІСѓСЋС‰РёРµ СЃ FM ----------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Комбинированный виджет, представляющий строку ввода с сохраняемой историей
+-- |РљРѕРјР±РёРЅРёСЂРѕРІР°РЅРЅС‹Р№ РІРёРґР¶РµС‚, РїСЂРµРґСЃС‚Р°РІР»СЏСЋС‰РёР№ СЃС‚СЂРѕРєСѓ РІРІРѕРґР° СЃ СЃРѕС…СЂР°РЅСЏРµРјРѕР№ РёСЃС‚РѕСЂРёРµР№
 data EntryWithHistory = EntryWithHistory
   { ehGtkWidget   :: GtkWidget ComboBoxEntry String
   , entry         :: Entry
@@ -332,8 +332,8 @@ instance GtkWidgetClass EntryWithHistory ComboBoxEntry String where
 
 
 {-# NOINLINE fmEntryWithHistory #-}
--- |Создать комбо-бокс с историей под тегом tag;
--- перед запоминанием в истории пропускать введённый текст через операцию process
+-- |РЎРѕР·РґР°С‚СЊ РєРѕРјР±Рѕ-Р±РѕРєСЃ СЃ РёСЃС‚РѕСЂРёРµР№ РїРѕРґ С‚РµРіРѕРј tag;
+-- РїРµСЂРµРґ Р·Р°РїРѕРјРёРЅР°РЅРёРµРј РІ РёСЃС‚РѕСЂРёРё РїСЂРѕРїСѓСЃРєР°С‚СЊ РІРІРµРґС‘РЅРЅС‹Р№ С‚РµРєСЃС‚ С‡РµСЂРµР· РѕРїРµСЂР°С†РёСЋ process
 fmEntryWithHistory fm' tag filter_p process = do
   -- Create GUI controls
   comboBox <- New.comboBoxEntryNewText
@@ -362,7 +362,7 @@ fmEntryWithHistory fm' tag filter_p process = do
           New.comboBoxPrependText comboBox text
           fmAddHistory fm' tag text
   readHistory
-  -- Установить текст в поле ввода
+  -- РЈСЃС‚Р°РЅРѕРІРёС‚СЊ С‚РµРєСЃС‚ РІ РїРѕР»Рµ РІРІРѕРґР°
   case last of
     last:_ -> entry =: last
     []     -> do history <- val history'
@@ -382,7 +382,7 @@ fmEntryWithHistory fm' tag filter_p process = do
 
 
 {-# NOINLINE fmLabeledEntryWithHistory #-}
--- |Ввод строки с историей под тэгом tag и меткой слева
+-- |Р’РІРѕРґ СЃС‚СЂРѕРєРё СЃ РёСЃС‚РѕСЂРёРµР№ РїРѕРґ С‚СЌРіРѕРј tag Рё РјРµС‚РєРѕР№ СЃР»РµРІР°
 fmLabeledEntryWithHistory fm' tag title = do
   hbox  <- hBoxNew False 0
   title <- label title
@@ -393,7 +393,7 @@ fmLabeledEntryWithHistory fm' tag title = do
 
 
 {-# NOINLINE fmCheckedEntryWithHistory #-}
--- |Ввод строки с историей под тэгом tag и чекбоксом слева
+-- |Р’РІРѕРґ СЃС‚СЂРѕРєРё СЃ РёСЃС‚РѕСЂРёРµР№ РїРѕРґ С‚СЌРіРѕРј tag Рё С‡РµРєР±РѕРєСЃРѕРј СЃР»РµРІР°
 fmCheckedEntryWithHistory fm' tag title = do
   hbox  <- hBoxNew False 0
   checkBox <- checkBox title
@@ -407,7 +407,7 @@ fmCheckedEntryWithHistory fm' tag title = do
 
 
 {-# NOINLINE fmFileBox #-}
--- |Ввод имени файла/каталога с историей под тэгом tag и поиском по диску через вызываемый диалог
+-- |Р’РІРѕРґ РёРјРµРЅРё С„Р°Р№Р»Р°/РєР°С‚Р°Р»РѕРіР° СЃ РёСЃС‚РѕСЂРёРµР№ РїРѕРґ С‚СЌРіРѕРј tag Рё РїРѕРёСЃРєРѕРј РїРѕ РґРёСЃРєСѓ С‡РµСЂРµР· РІС‹Р·С‹РІР°РµРјС‹Р№ РґРёР°Р»РѕРі
 fmFileBox fm' dialog tag dialogType makeControl dialogTitle filters filter_p process = do
   hbox     <- hBoxNew False 0
   control  <- makeControl
@@ -421,10 +421,10 @@ fmFileBox fm' dialog tag dialogType makeControl dialogTitle filters filter_p pro
   return (hbox, control, filename)
 
 {-# NOINLINE fmInputString #-}
--- |Запросить у пользователя строку (с историей ввода)
+-- |Р—Р°РїСЂРѕСЃРёС‚СЊ Сѓ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃС‚СЂРѕРєСѓ (СЃ РёСЃС‚РѕСЂРёРµР№ РІРІРѕРґР°)
 fmInputString fm' tag title filter_p process = do
   fm <- val fm'
-  -- Создадим диалог со стандартными кнопками OK/Cancel
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
   fmDialog fm' title [] $ \(dialog,okButton) -> do
     x <- fmEntryWithHistory fm' tag filter_p process
 
@@ -440,7 +440,7 @@ fmInputString fm' tag title filter_p process = do
 
 
 {-# NOINLINE fmCheckButtonWithHistory #-}
--- |Создать чекбокс с историей под тегом tag
+-- |РЎРѕР·РґР°С‚СЊ С‡РµРєР±РѕРєСЃ СЃ РёСЃС‚РѕСЂРёРµР№ РїРѕРґ С‚РµРіРѕРј tag
 fmCheckButtonWithHistory fm' tag deflt title = do
   control <- checkBox title
   let rereadHistory = do
@@ -454,7 +454,7 @@ fmCheckButtonWithHistory fm' tag deflt title = do
            }
 
 {-# NOINLINE fmExpanderWithHistory #-}
--- |Создать экспандер с историей под тегом tag
+-- |РЎРѕР·РґР°С‚СЊ СЌРєСЃРїР°РЅРґРµСЂ СЃ РёСЃС‚РѕСЂРёРµР№ РїРѕРґ С‚РµРіРѕРј tag
 fmExpanderWithHistory fm' tag deflt title = do
   control <- expander title
   let rereadHistory = do
@@ -468,7 +468,7 @@ fmExpanderWithHistory fm' tag deflt title = do
            }
 
 {-# NOINLINE fmDialog #-}
--- |Диалог со стандартными кнопками OK/Cancel
+-- |Р”РёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
 fmDialog fm' title flags action = do
   fm <- val fm'
   title <- i18n title
@@ -477,7 +477,7 @@ fmDialog fm' title flags action = do
                 containerBorderWidth := 0]
     when (isJust$ fm_window_ fm) $ do
       set dialog [windowTransientFor := fm_window fm]
-    -- Создать 2 или 3 кнопки
+    -- РЎРѕР·РґР°С‚СЊ 2 РёР»Рё 3 РєРЅРѕРїРєРё
     addStdButton dialog ResponseOk       >>= \okButton -> do
     addStdButton dialog aResponseDetach  `on`  (AddDetachButton `elem` flags)
     addStdButton dialog ResponseCancel
@@ -486,12 +486,12 @@ fmDialog fm' title flags action = do
     tooltips =:: tooltipsNew
     action (dialog,okButton)
 
--- |Доп. флаги для настройки fmDialog
-data FMDialogFlags = AddDetachButton  -- ^Добавлять Detach button в диалог?
+-- |Р”РѕРї. С„Р»Р°РіРё РґР»СЏ РЅР°СЃС‚СЂРѕР№РєРё fmDialog
+data FMDialogFlags = AddDetachButton  -- ^Р”РѕР±Р°РІР»СЏС‚СЊ Detach button РІ РґРёР°Р»РѕРі?
                      deriving Eq
 
 {-# NOINLINE fmDialogRun #-}
--- |Отработать диалог с сохранением его положения и размера в истории
+-- |РћС‚СЂР°Р±РѕС‚Р°С‚СЊ РґРёР°Р»РѕРі СЃ СЃРѕС…СЂР°РЅРµРЅРёРµРј РµРіРѕ РїРѕР»РѕР¶РµРЅРёСЏ Рё СЂР°Р·РјРµСЂР° РІ РёСЃС‚РѕСЂРёРё
 fmDialogRun fm' dialog name = do
   fmRestoreSizePos fm' dialog name ""
   res <- dialogRun dialog
@@ -503,7 +503,7 @@ fmDialogRun fm' dialog name = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Список файлов в архиве ------------------------------------------------------------------------
+---- РЎРїРёСЃРѕРє С„Р°Р№Р»РѕРІ РІ Р°СЂС…РёРІРµ ------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 createFilePanel = do
@@ -522,15 +522,15 @@ createListView searchField columns = do
   view  <- New.treeViewNew
   set view [ {-New.treeViewSearchColumn := 0, -} New.treeViewRulesHint := True]
   New.treeViewSetHeadersVisible view True
-  -- Создаём и устанавливаем модель
+  -- РЎРѕР·РґР°С‘Рј Рё СѓСЃС‚Р°РЅР°РІР»РёРІР°РµРј РјРѕРґРµР»СЊ
   model <- New.listStoreNew []
   set view [New.treeViewModel := model]
-  -- Создаём колонки для её отображения.
+  -- РЎРѕР·РґР°С‘Рј РєРѕР»РѕРЅРєРё РґР»СЏ РµС‘ РѕС‚РѕР±СЂР°Р¶РµРЅРёСЏ.
   onColumnTitleClicked <- ref doNothing
   let addColumnActions = columns.$map (\(a,b,c,d) -> addColumn view model onColumnTitleClicked a b c d)
   columns <- sequence addColumnActions
   addColumn view model onColumnTitleClicked "" "" (const "") []
-  -- Включаем поиск по первой колонке
+  -- Р’РєР»СЋС‡Р°РµРј РїРѕРёСЃРє РїРѕ РїРµСЂРІРѕР№ РєРѕР»РѕРЅРєРµ
   New.treeViewSetEnableSearch view True
   New.treeViewSetSearchColumn view 0
   New.treeViewSetSearchEqualFunc view $ \col str iter -> do
@@ -544,20 +544,20 @@ createListView searchField columns = do
   containerAdd scrwin view
   return (scrwin, view, model, selection, columns, onColumnTitleClicked)
 
--- |Задать новый список отображаемых файлов
+-- |Р—Р°РґР°С‚СЊ РЅРѕРІС‹Р№ СЃРїРёСЃРѕРє РѕС‚РѕР±СЂР°Р¶Р°РµРјС‹С… С„Р°Р№Р»РѕРІ
 changeList model selection filelist = do
   New.treeSelectionUnselectAll selection
-  -- Удалить старые данные из модели и заполнить её новыми
+  -- РЈРґР°Р»РёС‚СЊ СЃС‚Р°СЂС‹Рµ РґР°РЅРЅС‹Рµ РёР· РјРѕРґРµР»Рё Рё Р·Р°РїРѕР»РЅРёС‚СЊ РµС‘ РЅРѕРІС‹РјРё
   New.listStoreClear model
   for filelist (New.listStoreAppend model)
 
--- |Добавить во view колонку, отображающую field, с заголовком title
+-- |Р”РѕР±Р°РІРёС‚СЊ РІРѕ view РєРѕР»РѕРЅРєСѓ, РѕС‚РѕР±СЂР°Р¶Р°СЋС‰СѓСЋ field, СЃ Р·Р°РіРѕР»РѕРІРєРѕРј title
 addColumn view model onColumnTitleClicked colname title field attrs = do
   col1 <- New.treeViewColumnNew
   New.treeViewColumnSetTitle col1 title
   renderer1 <- New.cellRendererTextNew
   New.cellLayoutPackStart col1 renderer1 False
-  -- Попытки сделать поле имени автоматически увеличивающимся при увеличении окна программы
+  -- РџРѕРїС‹С‚РєРё СЃРґРµР»Р°С‚СЊ РїРѕР»Рµ РёРјРµРЅРё Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё СѓРІРµР»РёС‡РёРІР°СЋС‰РёРјСЃСЏ РїСЂРё СѓРІРµР»РёС‡РµРЅРёРё РѕРєРЅР° РїСЂРѕРіСЂР°РјРјС‹
   -- (bool New.cellLayoutPackStart New.cellLayoutPackEnd expand) col1 renderer1 expand
   -- set col1 [New.treeViewColumnSizing := TreeViewColumnAutosize] `on` expand
   -- set col1 [New.treeViewColumnSizing := TreeViewColumnFixed] `on` not expand
@@ -567,14 +567,14 @@ addColumn view model onColumnTitleClicked colname title field attrs = do
              , New.treeViewColumnSizing      := TreeViewColumnFixed
              , New.treeViewColumnClickable   := True
              , New.treeViewColumnReorderable := True ]
-  -- При нажатии на заголовок столбца вызвать колбэк
+  -- РџСЂРё РЅР°Р¶Р°С‚РёРё РЅР° Р·Р°РіРѕР»РѕРІРѕРє СЃС‚РѕР»Р±С†Р° РІС‹Р·РІР°С‚СЊ РєРѕР»Р±СЌРє
   col1 `New.onColClicked` do
     val onColumnTitleClicked >>= ($colname)
   New.cellLayoutSetAttributes col1 renderer1 model $ \row -> [New.cellText := field row] ++ attrs
   New.treeViewAppendColumn view col1
   return (colname,col1)
 
--- |Показать индикатор сортировки над столбцом colname в направлении order
+-- |РџРѕРєР°Р·Р°С‚СЊ РёРЅРґРёРєР°С‚РѕСЂ СЃРѕСЂС‚РёСЂРѕРІРєРё РЅР°Рґ СЃС‚РѕР»Р±С†РѕРј colname РІ РЅР°РїСЂР°РІР»РµРЅРёРё order
 showSortOrder columns colname order = do
   for (map snd columns) (`New.treeViewColumnSetSortIndicator` False)
   let Just col1  =  colname `lookup` columns

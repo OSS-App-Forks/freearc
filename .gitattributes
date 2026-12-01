@@ -1,0 +1,25 @@
+# Source, script, config, and documentation files are standardized as UTF-8 text (LF)
+*.c     text eol=lf
+*.cpp   text eol=lf
+*.h     text eol=lf
+*.hpp   text eol=lf
+*.rh    text eol=lf
+*.hs    text eol=lf
+*.hsc   text eol=lf
+*.lua   text eol=lf
+*.iss   text eol=lf
+*.rb    text eol=lf
+*.txt   text eol=lf
+*.md    text eol=lf
+*.groups text eol=lf
+*.ini   text eol=lf
+LICENSE text eol=lf
+readme  text eol=lf
+tests   text eol=lf
+compress_all_at_once text eol=lf
+DeCompressMem text eol=lf
+
+# Leave legacy Windows GUI binaries untouched
+Unarc/gui/*.bmp binary
+Unarc/gui/*.ico binary
+Unarc/gui/*.rtf binary

@@ -1,8 +1,8 @@
 {-# OPTIONS_GHC -cpp #-}
 ----------------------------------------------------------------------------------------------------
----- ”Ô‡ÍÓ‚Í‡, ‡ÒÔ‡ÍÓ‚Í‡ Ë ‚˚˜ËÒÎÂÌËÂ CRC.                                                     ----
----- “ËÔ˚ ‰‡ÌÌ˚ı CompressionMethod, Compressor, UserCompressor - ÓÔËÒ‡ÌËÂ ÏÂÚÓ‰‡ ÒÊ‡ÚËˇ.        ----
----- »ÌÚÂÙÂÈÒ Ò Ì‡ÔËÒ‡ÌÌ˚ÏË Ì‡ —Ë ÔÓˆÂ‰Û‡ÏË, ‚˚ÔÓÎÌˇ˛˘ËÏË ‚Ò˛ Â‡Î¸ÌÛ˛ ‡·ÓÚÛ.               ----
+---- –£–ø–∞–∫–æ–≤–∫–∞, —Ä–∞—Å–ø–∞–∫–æ–≤–∫–∞ –∏ –≤—ã—á–∏—Å–ª–µ–Ω–∏–µ CRC.                                                     ----
+---- –¢–∏–ø—ã –¥–∞–Ω–Ω—ã—Ö CompressionMethod, Compressor, UserCompressor - –æ–ø–∏—Å–∞–Ω–∏–µ –º–µ—Ç–æ–¥–∞ —Å–∂–∞—Ç–∏—è.        ----
+---- –ò–Ω—Ç–µ—Ä—Ñ–µ–π—Å —Å –Ω–∞–ø–∏—Å–∞–Ω–Ω—ã–º–∏ –Ω–∞ –°–∏ –ø—Ä–æ—Ü–µ–¥—É—Ä–∞–º–∏, –≤—ã–ø–æ–ª–Ω—è—é—â–∏–º–∏ –≤—Å—é —Ä–µ–∞–ª—å–Ω—É—é —Ä–∞–±–æ—Ç—É.               ----
 ----------------------------------------------------------------------------------------------------
 module Compression (module Compression, CompressionLib.decompressMem) where
 
@@ -31,71 +31,71 @@ import Files
 import qualified ByteStream
 
 
--- |ÃÂÚÓ‰ ÒÊ‡ÚËˇ ËÎË ÔÂÔÓˆÂÒÒÓ Ë Â„Ó Ô‡‡ÏÂÚ˚
+-- |–ú–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –∏–ª–∏ –ø—Ä–µ–ø—Ä–æ—Ü–µ—Å—Å–æ—Ä –∏ –µ–≥–æ –ø–∞—Ä–∞–º–µ—Ç—Ä—ã
 type CompressionMethod  =  CompressionLib.Method
 
--- ÃÂÚÓ‰˚ "ÒÊ‡ÚËˇ", ÔÓ‰‰ÂÊË‚‡ÂÏ˚Â Ì‡ÔˇÏÛ˛, ‡ ÌÂ ˜ÂÂÁ CompressionLib
+-- –ú–µ—Ç–æ–¥—ã "—Å–∂–∞—Ç–∏—è", –ø–æ–¥–¥–µ—Ä–∂–∏–≤–∞–µ–º—ã–µ –Ω–∞–ø—Ä—è–º—É—é, –∞ –Ω–µ —á–µ—Ä–µ–∑ CompressionLib
 aSTORING              = "storing"
 aFAKE_COMPRESSION     = "fake"
 aCRC_ONLY_COMPRESSION = "crc"
 
--- |‘ÂÈÍÓ‚˚Â (ÌÂ‡ÒÔ‡ÍÓ‚˚‚‡ÂÏ˚Â) ÏÂÚÓ‰˚ ÒÊ‡ÚËˇ.
+-- |–§–µ–π–∫–æ–≤—ã–µ (–Ω–µ—Ä–∞—Å–ø–∞–∫–æ–≤—ã–≤–∞–µ–º—ã–µ) –º–µ—Ç–æ–¥—ã —Å–∂–∞—Ç–∏—è.
 isFakeMethod             =  any_function [==aFAKE_COMPRESSION, ==aCRC_ONLY_COMPRESSION] . method_name
--- |LZP ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |LZP –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isLZP_Method     method  =  method_name method == "lzp"
--- |Tornado ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |Tornado –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isTornado_Method method  =  method_name method == "tor"
--- |DICT ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |DICT –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isDICT_Method    method  =  method_name method == "dict"
--- |TTA ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |TTA –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isTTA_Method     method  =  method_name method == "tta"
--- |MM ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |MM –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isMM_Method      method  =  method_name method == "mm"
--- |JPG ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |JPG –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isJPG_Method     method  =  method_name method == "jpg"
--- |GRZip ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |GRZip –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isGRZIP_Method   method  =  method_name method == "grzip"
--- |ÃÂÚÓ‰, ÍÓÚÓÓÏÛ ÌÛÊÌÓ ÔÓ‰‡‚‡Ú¸ Ù‡ÈÎ˚ ÔÓ Ó‰ÌÓÏÛ Ì‡ ÒÓÎË‰-·ÎÓÍ (bmf, tta Ë Ú‡Í ‰‡ÎÂÂ)
+-- |–ú–µ—Ç–æ–¥, –∫–æ—Ç–æ—Ä–æ–º—É –Ω—É–∂–Ω–æ –ø–æ–¥–∞–≤–∞—Ç—å —Ñ–∞–π–ª—ã –ø–æ –æ–¥–Ω–æ–º—É –Ω–∞ —Å–æ–ª–∏–¥-–±–ª–æ–∫ (bmf, tta –∏ —Ç–∞–∫ –¥–∞–ª–µ–µ)
 isNonSolidMethod         =  CompressionLib.compressionIs "nosolid?"
--- |Œ˜ÂÌ¸ ·˚ÒÚ˚È ÏÂÚÓ‰ ÛÔ‡ÍÓ‚ÍË (>10 mb/s Ì‡ 1√√ˆ ÔÓˆÂÒÒÓÂ)
+-- |–û—á–µ–Ω—å –±—ã—Å—Ç—Ä—ã–π –º–µ—Ç–æ–¥ —É–ø–∞–∫–æ–≤–∫–∏ (>10 mb/s –Ω–∞ 1–ì–ì—Ü –ø—Ä–æ—Ü–µ—Å—Å–æ—Ä–µ)
 isVeryFastMethod         =  CompressionLib.compressionIs "VeryFast?"
--- |¡˚ÒÚ˚È ÏÂÚÓ‰ ‡ÒÔ‡ÍÓ‚ÍË
+-- |–ë—ã—Å—Ç—Ä—ã–π –º–µ—Ç–æ–¥ —Ä–∞—Å–ø–∞–∫–æ–≤–∫–∏
 isFastDecMethod          =  not . any_function [=="ppmd", =="ppmm", =="pmm", isEXTERNAL_Method] . method_name
--- |ÃÂÚÓ‰ ÒÊ‡ÚËˇ, ‚˚ÔÓÎÌˇÂÏ˚È ‚ÌÂ¯ÌÂÈ ÔÓ„‡ÏÏÓÈ
+-- |–ú–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è, –≤—ã–ø–æ–ª–Ω—è–µ–º—ã–π –≤–Ω–µ—à–Ω–µ–π –ø—Ä–æ–≥—Ä–∞–º–º–æ–π
 isEXTERNAL_Method        =  CompressionLib.compressionIs "external?"
--- |ÃÂÚÓ‰ ¯ËÙÓ‚‡ÌËˇ.
+-- |–ú–µ—Ç–æ–¥ —à–∏—Ñ—Ä–æ–≤–∞–Ω–∏—è.
 isEncryption             =  CompressionLib.compressionIs "encryption?"
 
 
--- |œÓÒÎÂ‰Ó‚‡ÚÂÎ¸ÌÓÒÚ¸ ‡Î„ÓËÚÏÓ‚ ÒÊ‡ÚËˇ, ËÒÔÓÎ¸ÁÛÂÏ˚ı ‰Îˇ Ó·‡·ÓÚÍË ‰‡ÌÌ˚ı
+-- |–ü–æ—Å–ª–µ–¥–æ–≤–∞—Ç–µ–ª—å–Ω–æ—Å—Ç—å –∞–ª–≥–æ—Ä–∏—Ç–º–æ–≤ —Å–∂–∞—Ç–∏—è, –∏—Å–ø–æ–ª—å–∑—É–µ–º—ã—Ö –¥–ª—è –æ–±—Ä–∞–±–æ—Ç–∫–∏ –¥–∞–Ω–Ω—ã—Ö
 type Compressor = [CompressionMethod]
 
--- |ÃÂÚÓ‰ "storing" (-m0)
+-- |–ú–µ—Ç–æ–¥ "storing" (-m0)
 aNO_COMPRESSION = [aSTORING] :: Compressor
 
--- |Œ˜ÂÌ¸ ·˚ÒÚÓÂ ÒÊ‡ÚËÂ ‰Îˇ ÛÊÂ ÒÊ‡Ú˚ı Ù‡ÈÎÓ‚
+-- |–û—á–µ–Ω—å –±—ã—Å—Ç—Ä–æ–µ —Å–∂–∞—Ç–∏–µ –¥–ª—è —É–∂–µ —Å–∂–∞—Ç—ã—Ö —Ñ–∞–π–ª–æ–≤
 aCOMPRESSED_METHOD = split_compressor "tor:8m:c3"
 
--- |›ÚÓ - ÙÂÈÍÓ‚˚È ÍÓÏÔÂÒÒÓ, ÂÒÎË ‚ Ì∏Ï Ó‚ÌÓ Ó‰ËÌ ÏÂÚÓ‰ ÒÊ‡ÚËˇ Ë ÓÌ - ÙÂÈÍÓ‚˚È
+-- |–≠—Ç–æ - —Ñ–µ–π–∫–æ–≤—ã–π –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ä–æ–≤–Ω–æ –æ–¥–∏–Ω –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –∏ –æ–Ω - —Ñ–µ–π–∫–æ–≤—ã–π
 isFakeCompressor (method:xs)  =  isFakeMethod method  &&  null xs
 
--- |›ÚÓ - fake ÍÓÏÔÂÒÒÓ, ÂÒÎË ‚ Ì∏Ï Ó‚ÌÓ Ó‰ËÌ ÏÂÚÓ‰ ÒÊ‡ÚËˇ Ë ÓÌ - "fake"
+-- |–≠—Ç–æ - fake –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ä–æ–≤–Ω–æ –æ–¥–∏–Ω –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –∏ –æ–Ω - "fake"
 isReallyFakeCompressor (method:xs)  =  method_name method == aFAKE_COMPRESSION  &&  null xs
 
--- |›ÚÓ - LZP ÍÓÏÔÂÒÒÓ, ÂÒÎË ‚ Ì∏Ï Ó‚ÌÓ Ó‰ËÌ ÏÂÚÓ‰ ÒÊ‡ÚËˇ Ë ÓÌ - LZP
+-- |–≠—Ç–æ - LZP –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ä–æ–≤–Ω–æ –æ–¥–∏–Ω –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –∏ –æ–Ω - LZP
 isLZP_Compressor (method:xs)  =  isLZP_Method method  &&  null xs
 
--- |›ÚÓ - Ó˜ÂÌ¸ ·˚ÒÚ˚È ÛÔ‡ÍÓ‚˘ËÍ, ÂÒÎË ‚ Ì∏Ï Ó‚ÌÓ Ó‰ËÌ, Ó˜ÂÌ¸ ·˚ÒÚ˚È ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |–≠—Ç–æ - –æ—á–µ–Ω—å –±—ã—Å—Ç—Ä—ã–π —É–ø–∞–∫–æ–≤—â–∏–∫, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ä–æ–≤–Ω–æ –æ–¥–∏–Ω, –æ—á–µ–Ω—å –±—ã—Å—Ç—Ä—ã–π –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 isVeryFastCompressor (method:xs)  =  isVeryFastMethod method  &&  null xs
 
--- |›ÚÓ - ·˚ÒÚ˚È ‡ÒÔ‡ÍÓ‚˘ËÍ, ÂÒÎË ÓÌ ‚ÍÎ˛˜‡ÂÚ ÚÓÎ¸ÍÓ ·˚ÒÚ˚Â ÏÂÚÓ‰˚ ‡ÒÔ‡ÍÓ‚ÍË
+-- |–≠—Ç–æ - –±—ã—Å—Ç—Ä—ã–π —Ä–∞—Å–ø–∞–∫–æ–≤—â–∏–∫, –µ—Å–ª–∏ –æ–Ω –≤–∫–ª—é—á–∞–µ—Ç —Ç–æ–ª—å–∫–æ –±—ã—Å—Ç—Ä—ã–µ –º–µ—Ç–æ–¥—ã —Ä–∞—Å–ø–∞–∫–æ–≤–∫–∏
 isFastDecompressor = all isFastDecMethod
 
 
--- |¬˚·Ó ÍÓÏÔÂÒÒÓ‡ ‚ Á‡‚ËÒËÏÓÒÚË ÓÚ ÚËÔ‡ Ó·‡·‡Ú˚‚‡ÂÏ˚ı ‰‡ÌÌ˚ı.
--- œÂ‚˚È ˝ÎÂÏÂÌÚ ÒÔËÒÍ‡ ·ÂÁ˚ÏˇÌÂÌ Ë ÓÔËÒ˚‚‡ÂÚ ÍÓÏÔÂÒÒÓ, ËÒÔÓÎ¸ÁÛÂÏ˚È
--- ÔÓ ÛÏÓÎ˜‡ÌË˛ (‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÔÓ˜Ëı ÚËÔÓ‚, ÌÂ ÓÔËÒ‡ÌÌ˚ı ‚ ÒÔËÒÍÂ ˇ‚ÌÓ)
-type UserCompressor = [(String,Compressor)]  -- ÒÔËÒÓÍ ‡ÒÒÓˆË‡ˆËÈ ÚËÔ‡ "$text->m3t, $exe->m3x, $compressed->m0"
+-- |–í—ã–±–æ—Ä –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä–∞ –≤ –∑–∞–≤–∏—Å–∏–º–æ—Å—Ç–∏ –æ—Ç —Ç–∏–ø–∞ –æ–±—Ä–∞–±–∞—Ç—ã–≤–∞–µ–º—ã—Ö –¥–∞–Ω–Ω—ã—Ö.
+-- –ü–µ—Ä–≤—ã–π —ç–ª–µ–º–µ–Ω—Ç —Å–ø–∏—Å–∫–∞ –±–µ–∑—ã–º—è–Ω–µ–Ω –∏ –æ–ø–∏—Å—ã–≤–∞–µ—Ç –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä, –∏—Å–ø–æ–ª—å–∑—É–µ–º—ã–π
+-- –ø–æ —É–º–æ–ª—á–∞–Ω–∏—é (–¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö –ø—Ä–æ—á–∏—Ö —Ç–∏–ø–æ–≤, –Ω–µ –æ–ø–∏—Å–∞–Ω–Ω—ã—Ö –≤ —Å–ø–∏—Å–∫–µ —è–≤–Ω–æ)
+type UserCompressor = [(String,Compressor)]  -- —Å–ø–∏—Å–æ–∫ –∞—Å—Å–æ—Ü–∏–∞—Ü–∏–π —Ç–∏–ø–∞ "$text->m3t, $exe->m3x, $compressed->m0"
 
 getCompressors :: UserCompressor -> [Compressor]
 getCompressors = map snd
@@ -103,34 +103,34 @@ getCompressors = map snd
 getMainCompressor :: UserCompressor -> Compressor
 getMainCompressor = snd.head
 
--- |›ÚÓ - ÏÂÚÓ‰ Storing, ÂÒÎË ‚ Ì∏Ï ÚÓÎ¸ÍÓ Ó‰ËÌ ÍÓÏÔÂÒÒÓ aNO_COMPRESSION ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚
+-- |–≠—Ç–æ - –º–µ—Ç–æ–¥ Storing, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ç–æ–ª—å–∫–æ –æ–¥–∏–Ω –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä aNO_COMPRESSION –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤
 isStoring ((_,compressor):xs)  =  compressor==aNO_COMPRESSION  &&  null xs
 
--- |›ÚÓ - fake compression, ÂÒÎË ‚ Ì∏Ï ÚÓÎ¸ÍÓ Ó‰ËÌ ÙÂÈÍÓ‚˚È ÍÓÏÔÂÒÒÓ ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚
+-- |–≠—Ç–æ - fake compression, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ç–æ–ª—å–∫–æ –æ–¥–∏–Ω —Ñ–µ–π–∫–æ–≤—ã–π –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤
 isFakeCompression ((_,compressor):xs)  =  isFakeCompressor compressor  &&  null xs
 
--- |›ÚÓ - LZP compression, ÂÒÎË ‚ Ì∏Ï ÚÓÎ¸ÍÓ Ó‰ËÌ LZP ÍÓÏÔÂÒÒÓ ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚
+-- |–≠—Ç–æ - LZP compression, –µ—Å–ª–∏ –≤ –Ω—ë–º —Ç–æ–ª—å–∫–æ –æ–¥–∏–Ω LZP –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤
 isLZP_Compression ((_,compressor):xs)  =  isLZP_Compressor compressor  &&  null xs
 
--- |›ÚÓ Ó˜ÂÌ¸ ·˚ÒÚ‡ˇ ÛÔ‡ÍÓ‚Í‡, ÂÒÎË ‚ ÌÂÈ ËÒÔÓÎ¸ÁÛ˛ÚÒˇ ÚÓÎ¸ÍÓ Ó˜ÂÌ¸ ·˚ÒÚ˚Â ÛÔ‡ÍÓ‚˘ËÍË ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚
+-- |–≠—Ç–æ –æ—á–µ–Ω—å –±—ã—Å—Ç—Ä–∞—è —É–ø–∞–∫–æ–≤–∫–∞, –µ—Å–ª–∏ –≤ –Ω–µ–π –∏—Å–ø–æ–ª—å–∑—É—é—Ç—Å—è —Ç–æ–ª—å–∫–æ –æ—á–µ–Ω—å –±—ã—Å—Ç—Ä—ã–µ —É–ø–∞–∫–æ–≤—â–∏–∫–∏ –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤
 isVeryFastCompression = all (isVeryFastCompressor.snd)
 
--- |›ÚÓ ·˚ÒÚ‡ˇ ‡ÒÔ‡ÍÓ‚Í‡, ÂÒÎË ‚ ÌÂÈ ËÒÔÓÎ¸ÁÛ˛ÚÒˇ ÚÓÎ¸ÍÓ ·˚ÒÚ˚Â ‡ÒÔ‡ÍÓ‚˘ËÍË ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚
+-- |–≠—Ç–æ –±—ã—Å—Ç—Ä–∞—è —Ä–∞—Å–ø–∞–∫–æ–≤–∫–∞, –µ—Å–ª–∏ –≤ –Ω–µ–π –∏—Å–ø–æ–ª—å–∑—É—é—Ç—Å—è —Ç–æ–ª—å–∫–æ –±—ã—Å—Ç—Ä—ã–µ —Ä–∞—Å–ø–∞–∫–æ–≤—â–∏–∫–∏ –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤
 isFastDecompression = all (isFastDecompressor.snd)
 
--- |Õ‡ÈÚË ÍÓÏÔÂÒÒÓ, Ì‡Ë·ÓÎÂÂ ÔÓ‰ıÓ‰ˇ˘ËÈ ‰Îˇ ‰‡ÌÌ˚ı ÚËÔ‡ `ftype`.
--- ≈ÒÎË ÍÓÏÔÂÒÒÓ ‰Îˇ Ù‡ÈÎÓ‚ ˝ÚÓ„Ó ÚËÔ‡ ÌÂ ÓÔËÒ‡Ì ‚ ÒÔËÒÍÂ - ‚ÓÁ‚‡ÚËÚ¸ ÍÓÏÔÂÒÒÓ
--- ÔÓ ÛÏÓÎ˜‡ÌË˛, Á‡ÔËÒ‡ÌÌ˚È ‚ ÔÂ‚˚È ˝ÎÂÏÂÌÚ ÒÔËÒÍ‡
+-- |–ù–∞–π—Ç–∏ –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä, –Ω–∞–∏–±–æ–ª–µ–µ –ø–æ–¥—Ö–æ–¥—è—â–∏–π –¥–ª—è –¥–∞–Ω–Ω—ã—Ö —Ç–∏–ø–∞ `ftype`.
+-- –ï—Å–ª–∏ –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä –¥–ª—è —Ñ–∞–π–ª–æ–≤ —ç—Ç–æ–≥–æ —Ç–∏–ø–∞ –Ω–µ –æ–ø–∏—Å–∞–Ω –≤ —Å–ø–∏—Å–∫–µ - –≤–æ–∑–≤—Ä–∞—Ç–∏—Ç—å –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä
+-- –ø–æ —É–º–æ–ª—á–∞–Ω–∏—é, –∑–∞–ø–∏—Å–∞–Ω–Ω—ã–π –≤ –ø–µ—Ä–≤—ã–π —ç–ª–µ–º–µ–Ω—Ç —Å–ø–∏—Å–∫–∞
 findCompressor ftype list  =  lookup ftype list  `defaultVal`  snd (head list)
 
--- |ƒÎˇ Á‡ÔËÒË ‚ Ó„Î‡‚ÎÂÌËÂ ‡ıË‚‡ ËÌÙÓÏ‡ˆËË Ó· ËÒÔÓÎ¸ÁÓ‚‡ÌÌ˚ı ‡Î„ÓËÚÏ‡ı ÒÊ‡ÚËˇ.
+-- |–î–ª—è –∑–∞–ø–∏—Å–∏ –≤ –æ–≥–ª–∞–≤–ª–µ–Ω–∏–µ –∞—Ä—Ö–∏–≤–∞ –∏–Ω—Ñ–æ—Ä–º–∞—Ü–∏–∏ –æ–± –∏—Å–ø–æ–ª—å–∑–æ–≤–∞–Ω–Ω—ã—Ö –∞–ª–≥–æ—Ä–∏—Ç–º–∞—Ö —Å–∂–∞—Ç–∏—è.
 instance ByteStream.BufferData Compressor where
   write buf x  =  ByteStream.write buf (join_compressor x)
   read  buf    =  ByteStream.read  buf  >>==  split_compressor
 
 
 ----------------------------------------------------------------------------------------------------
------ ŒÔÂ‡ˆËË Ì‡‰ ‡Î„ÓËÚÏ‡ÏË ÒÊ‡ÚËˇ                                                          -----
+----- –û–ø–µ—Ä–∞—Ü–∏–∏ –Ω–∞–¥ –∞–ª–≥–æ—Ä–∏—Ç–º–∞–º–∏ —Å–∂–∞—Ç–∏—è                                                          -----
 ----------------------------------------------------------------------------------------------------
 
 class Compression a where
@@ -145,12 +145,12 @@ class Compression a where
   limitCompressionMemoryUsage    :: MemSize -> a -> a
   limitDecompressionMemoryUsage  :: MemSize -> a -> a
 
--- |œÂ‚‡ÚËÚ¸ ÙÛÌÍˆË˛ ËÁ CompressionLib, ËÁÏÂÌˇ˛˘Û˛ Method, ‚ ÙÛÌÍˆË˛, ËÁÏÂÌˇ˛˘Û˛ CompressionMethod
+-- |–ü—Ä–µ–≤—Ä–∞—Ç–∏—Ç—å —Ñ—É–Ω–∫—Ü–∏—é –∏–∑ CompressionLib, –∏–∑–º–µ–Ω—è—é—â—É—é Method, –≤ —Ñ—É–Ω–∫—Ü–∏—é, –∏–∑–º–µ–Ω—è—é—â—É—é CompressionMethod
 liftSetter action  method | aSTORING ==  method   =  method
 liftSetter action  method | isFakeMethod method   =  method
 liftSetter action  method                         =  action method
 
--- |œÂ‚‡ÚËÚ¸ ÙÛÌÍˆË˛ ËÁ CompressionLib, ÓÔ‡¯Ë‚‡˛˘Û˛ Method, ‚ ÙÛÌÍˆË˛, ÓÔ‡¯Ë‚‡˛˘Û˛ CompressionMethod
+-- |–ü—Ä–µ–≤—Ä–∞—Ç–∏—Ç—å —Ñ—É–Ω–∫—Ü–∏—é –∏–∑ CompressionLib, –æ–ø—Ä–∞—à–∏–≤–∞—é—â—É—é Method, –≤ —Ñ—É–Ω–∫—Ü–∏—é, –æ–ø—Ä–∞—à–∏–≤–∞—é—â—É—é CompressionMethod
 liftGetter action  method | aSTORING ==  method   =  0
 liftGetter action  method | isFakeMethod method   =  0
 liftGetter action  method                         =  action method
@@ -180,13 +180,13 @@ instance Compression Compressor where
   limitDecompressionMemoryUsage  =  genericLimitMemoryUsage getDecompressionMem
 
 instance Compression UserCompressor where
-  -- ŒÔÂ‰ÂÎËÚ¸ Ï‡ÍÒËÏ‡Î¸ÌÓÂ ÔÓÚÂ·ÎÂÌËÂ Ô‡ÏˇÚË / ‡ÁÏÂ ·ÎÓÍ‡ ‚ Á‡‰‡ÌÌÓÏ UserCompressor
+  -- –û–ø—Ä–µ–¥–µ–ª–∏—Ç—å –º–∞–∫—Å–∏–º–∞–ª—å–Ω–æ–µ –ø–æ—Ç—Ä–µ–±–ª–µ–Ω–∏–µ –ø–∞–º—è—Ç–∏ / —Ä–∞–∑–º–µ—Ä –±–ª–æ–∫–∞ –≤ –∑–∞–¥–∞–Ω–Ω–æ–º UserCompressor
   getCompressionMem              =  maximum . map (getCompressionMem   . snd)
   getDecompressionMem            =  maximum . map (getDecompressionMem . snd)
   getBlockSize                   =  maximum . map (getBlockSize        . snd)
   getDictionary                  =  maximum . map (getDictionary       . snd)
-  -- ”ÒÚ‡ÌÓ‚ËÚ¸ ÒÎÓ‚‡¸ / Œ„‡ÌË˜ËÚ¸ ËÒÔÓÎ¸ÁÛÂÏÛ˛ ÔË ÒÊ‡ÚËË/‡ÒÔ‡ÍÓ‚ÍÂ Ô‡ÏˇÚ¸
-  -- Ò‡ÁÛ ‰Îˇ ‚ÒÂı ÏÂÚÓ‰Ó‚, ‚ıÓ‰ˇ˘Ëı ‚ UserCompressor
+  -- –£—Å—Ç–∞–Ω–æ–≤–∏—Ç—å —Å–ª–æ–≤–∞—Ä—å / –û–≥—Ä–∞–Ω–∏—á–∏—Ç—å –∏—Å–ø–æ–ª—å–∑—É–µ–º—É—é –ø—Ä–∏ —Å–∂–∞—Ç–∏–∏/—Ä–∞—Å–ø–∞–∫–æ–≤–∫–µ –ø–∞–º—è—Ç—å
+  -- —Å—Ä–∞–∑—É –¥–ª—è –≤—Å–µ—Ö –º–µ—Ç–æ–¥–æ–≤, –≤—Ö–æ–¥—è—â–∏—Ö –≤ UserCompressor
   setDictionary                  =  mapSnds . setDictionary
   limitCompressionMem            =  mapSnds . limitCompressionMem
   limitDecompressionMem          =  mapSnds . limitDecompressionMem
@@ -195,27 +195,27 @@ instance Compression UserCompressor where
   limitDecompressionMemoryUsage  =  mapSnds . limitDecompressionMemoryUsage
 
 
--- |ÃËÌËÏ‡Î¸Ì˚È Ó·˙∏Ï Ô‡ÏˇÚË, ÌÂÓ·ıÓ‰ËÏ˚È ‰Îˇ ÛÔ‡ÍÓ‚ÍË/‡ÒÔ‡ÍÓ‚ÍË
+-- |–ú–∏–Ω–∏–º–∞–ª—å–Ω—ã–π –æ–±—ä—ë–º –ø–∞–º—è—Ç–∏, –Ω–µ–æ–±—Ö–æ–¥–∏–º—ã–π –¥–ª—è —É–ø–∞–∫–æ–≤–∫–∏/—Ä–∞—Å–ø–∞–∫–æ–≤–∫–∏
 compressorGetShrinkedCompressionMem    = maximum . map (compressionGetShrinkedCompressionMem . snd)
 compressorGetShrinkedDecompressionMem  = maximum . map (compressionGetShrinkedDecompressionMem . snd)
 compressionGetShrinkedCompressionMem    = maximum . map getCompressionMem
 compressionGetShrinkedDecompressionMem  = maximum . map getDecompressionMem
 
--- |Œ„‡ÌË˜ËÚ¸ ÒÎÓ‚‡Ë ‰Îˇ ˆÂÔÓ˜ÍË ‡Î„ÓËÚÏÓ‚, ÔÂÍ‡ÚË‚ ˝ÚÓ ‰ÂÎ‡Ú¸ ÔÓÒÎÂ ÔÂ‚Ó„Ó ‡Î„ÓËÚÏ‡,
--- ÍÓÚÓ˚È ÏÓÊÂÚ ÒÛ˘ÂÒÚ‚ÂÌÌÓ ‡Á‰ÛÚ¸ ‰‡ÌÌ˚Â (ÚËÔ‡ precomp). —Â‰Ë ‚ÌÛÚÂÌÌËı ‡Î„ÓËÚÏÓ‚
--- Ú‡ÍËı ÌÂÚ, ÌÓ Ï˚ ‰ÂÊËÏ ÔÓ‰ ÔÓ‰ÓÁÂÌËÂÏ ‚ÒÂ ‚ÌÂ¯ÌËÂ :)
+-- |–û–≥—Ä–∞–Ω–∏—á–∏—Ç—å —Å–ª–æ–≤–∞—Ä–∏ –¥–ª—è —Ü–µ–ø–æ—á–∫–∏ –∞–ª–≥–æ—Ä–∏—Ç–º–æ–≤, –ø—Ä–µ–∫—Ä–∞—Ç–∏–≤ —ç—Ç–æ –¥–µ–ª–∞—Ç—å –ø–æ—Å–ª–µ –ø–µ—Ä–≤–æ–≥–æ –∞–ª–≥–æ—Ä–∏—Ç–º–∞,
+-- –∫–æ—Ç–æ—Ä—ã–π –º–æ–∂–µ—Ç —Å—É—â–µ—Å—Ç–≤–µ–Ω–Ω–æ —Ä–∞–∑–¥—É—Ç—å –¥–∞–Ω–Ω—ã–µ (—Ç–∏–ø–∞ precomp). –°—Ä–µ–¥–∏ –≤–Ω—É—Ç—Ä–µ–Ω–Ω–∏—Ö –∞–ª–≥–æ—Ä–∏—Ç–º–æ–≤
+-- —Ç–∞–∫–∏—Ö –Ω–µ—Ç, –Ω–æ –º—ã –¥–µ—Ä–∂–∏–º –ø–æ–¥ –ø–æ–¥–æ–∑—Ä–µ–Ω–∏–µ–º –≤—Å–µ –≤–Ω–µ—à–Ω–∏–µ :)
 compressionLimitDictionary mem (x:xs) =  new_x : (not(isEXTERNAL_Method new_x)  &&&  compressionLimitDictionary mem) xs
                                              where new_x = limitDictionary mem x
 compressionLimitDictionary mem []     =  []
 
--- |”ÏÂÌ¸¯‡ÂÚ ÔÓÚÂ·ÌÓÒÚË ‚ Ô‡ÏˇÚË Í‡Ê‰Ó„Ó ‡Î„ÓËÚÏ‡ ‚ ˆÂÔÓ˜ÍÂ ‰Ó mem
--- Ë Á‡ÚÂÏ ‚ÒÚ‡‚ÎˇÂÚ ÏÂÊ‰Û ÌËÏË ‚˚ÁÓ‚˚ tempfile, ÂÒÎË ÌÂÓ·ıÓ‰ËÏÓ
+-- |–£–º–µ–Ω—å—à–∞–µ—Ç –ø–æ—Ç—Ä–µ–±–Ω–æ—Å—Ç–∏ –≤ –ø–∞–º—è—Ç–∏ –∫–∞–∂–¥–æ–≥–æ –∞–ª–≥–æ—Ä–∏—Ç–º–∞ –≤ —Ü–µ–ø–æ—á–∫–µ –¥–æ mem
+-- –∏ –∑–∞—Ç–µ–º –≤—Å—Ç–∞–≤–ª—è–µ—Ç –º–µ–∂–¥—É –Ω–∏–º–∏ –≤—ã–∑–æ–≤—ã tempfile, –µ—Å–ª–∏ –Ω–µ–æ–±—Ö–æ–¥–∏–º–æ
 compressionLimitMemoryUsage mem  =  genericLimitMemoryUsage getCompressionMem mem . map (limitCompressionMem mem)
 
--- |¬ÒÚ‡‚ÎˇÂÚ ‚˚ÁÓ‚˚ tempfile ÏÂÊ‰Û ‡Î„ÓËÚÏ‡ÏË ÒÊ‡ÚËˇ, ‡Á·Ë‚‡ˇ Ëı Ì‡ "ÍÎ‡ÒÚÂ‡",
--- ÛÏÂ˘‡˛˘ËÂÒˇ ‚ memory_limit+5% (ÔË ˝ÚÓÏ "Ï‡ÎÂÌ¸ÍËÂ" ‡Î„ÓËÚÏ˚ ÌÂ ‰ÓÎÊÌ˚ Ì‡˜ËÌ‡Ú¸ ÌÓ‚˚ı ÍÎ‡ÒÚÂÓ‚).
--- œË ˝ÚÓÏ ‰Îˇ dict/dict+lzp ËÒÔÓÎ¸ÁÛÂÚÒˇ ÓÒÓ·˚È Û˜∏Ú Ô‡ÏˇÚË (blocksize*2 Ì‡ Ó·‡, blocksize/2 Ì‡ ‚˚ıÓ‰Â),
--- ‡ external compressors Ó·ÌÛÎˇ˛Ú ÔÓÚÂ·ÎÂÌËÂ Ô‡ÏˇÚË
+-- |–í—Å—Ç–∞–≤–ª—è–µ—Ç –≤—ã–∑–æ–≤—ã tempfile –º–µ–∂–¥—É –∞–ª–≥–æ—Ä–∏—Ç–º–∞–º–∏ —Å–∂–∞—Ç–∏—è, —Ä–∞–∑–±–∏–≤–∞—è –∏—Ö –Ω–∞ "–∫–ª–∞—Å—Ç–µ—Ä–∞",
+-- —É–º–µ—â–∞—é—â–∏–µ—Å—è –≤ memory_limit+5% (–ø—Ä–∏ —ç—Ç–æ–º "–º–∞–ª–µ–Ω—å–∫–∏–µ" –∞–ª–≥–æ—Ä–∏—Ç–º—ã –Ω–µ –¥–æ–ª–∂–Ω—ã –Ω–∞—á–∏–Ω–∞—Ç—å –Ω–æ–≤—ã—Ö –∫–ª–∞—Å—Ç–µ—Ä–æ–≤).
+-- –ü—Ä–∏ —ç—Ç–æ–º –¥–ª—è dict/dict+lzp –∏—Å–ø–æ–ª—å–∑—É–µ—Ç—Å—è –æ—Å–æ–±—ã–π —É—á—ë—Ç –ø–∞–º—è—Ç–∏ (blocksize*2 –Ω–∞ –æ–±–∞, blocksize/2 –Ω–∞ –≤—ã—Ö–æ–¥–µ),
+-- –∞ external compressors –æ–±–Ω—É–ª—è—é—Ç –ø–æ—Ç—Ä–µ–±–ª–µ–Ω–∏–µ –ø–∞–º—è—Ç–∏
 genericLimitMemoryUsage getMem memory_limit = go (0::Double) ""
   where go _   _    []      =  []
         go mem prev (x:xs) | isEXTERNAL_Method x          =  x: go 0            x xs
@@ -227,15 +227,15 @@ genericLimitMemoryUsage getMem memory_limit = go (0::Double) ""
                         | otherwise                             =  realToFrac$ getMem x
                  memlimit = realToFrac memory_limit
 
--- |œÓÒ˜ËÚ‡Ú¸ ÔÓÚÂ·ÌÓÒÚË ‚ Ô‡ÏˇÚË ˆÂÔÓ˜ÍË ‡Î„ÓËÚÏÓ‚ ÒÊ‡ÚËˇ Ò Û˜∏ÚÓÏ Ëı ‡Á·ËÂÌËˇ.
--- Ì‡ ÍÎ‡ÒÚÂ˚ ÔÓ compressionIs "external?" Ë ÓÒÓ·˚Ï Û˜∏ÚÓÏ dict/dict+lzp
+-- |–ü–æ—Å—á–∏—Ç–∞—Ç—å –ø–æ—Ç—Ä–µ–±–Ω–æ—Å—Ç–∏ –≤ –ø–∞–º—è—Ç–∏ —Ü–µ–ø–æ—á–∫–∏ –∞–ª–≥–æ—Ä–∏—Ç–º–æ–≤ —Å–∂–∞—Ç–∏—è —Å —É—á—ë—Ç–æ–º –∏—Ö —Ä–∞–∑–±–∏–µ–Ω–∏—è.
+-- –Ω–∞ –∫–ª–∞—Å—Ç–µ—Ä—ã –ø–æ compressionIs "external?" –∏ –æ—Å–æ–±—ã–º —É—á—ë—Ç–æ–º dict/dict+lzp
 calcMem getMem  = maximum . map getMemSum . splitOn isEXTERNAL_Method
   where getMemSum (x:y:xs) | isDICT_Method x && isLZP_Method y  =  max (i$ getMem x) (i(getBlockSize x `div` 2) + getMemSum xs)
         getMemSum (x:xs)   | isDICT_Method x                    =  max (i$ getMem x) (i(getBlockSize x `div` 2) + getMemSum xs)
         getMemSum (x:xs)                                        =  i(getMem x) + getMemSum xs
         getMemSum []                                            =  0::Integer
 
--- |”‰‡ÎˇÂÚ ‚ÒÂ ÛÔÓÏËÌ‡ÌËˇ Ó "tempfile" ËÁ Á‡ÔËÒË ‡Î„ÓËÚÏ‡ ÒÊ‡ÚËˇ.
+-- |–£–¥–∞–ª—è–µ—Ç –≤—Å–µ —É–ø–æ–º–∏–Ω–∞–Ω–∏—è –æ "tempfile" –∏–∑ –∑–∞–ø–∏—Å–∏ –∞–ª–≥–æ—Ä–∏—Ç–º–∞ —Å–∂–∞—Ç–∏—è.
 compressionDeleteTempCompressors = filter (/="tempfile")
 
 
@@ -243,17 +243,17 @@ compressionDeleteTempCompressors = filter (/="tempfile")
 ----- (De)compression of data stream                                                           -----
 ----------------------------------------------------------------------------------------------------
 
--- |œÓˆÂ‰Û˚ ÛÔ‡ÍÓ‚ÍË ‰Îˇ ‡ÁÎË˜Ì˚ı ‡Î„ÓËÚÏÓ‚ ÒÊ‡ÚËˇ.
+-- |–ü—Ä–æ—Ü–µ–¥—É—Ä—ã —É–ø–∞–∫–æ–≤–∫–∏ –¥–ª—è —Ä–∞–∑–ª–∏—á–Ω—ã—Ö –∞–ª–≥–æ—Ä–∏—Ç–º–æ–≤ —Å–∂–∞—Ç–∏—è.
 freearcCompress   num method | isFakeMethod method =  eat_data
 freearcCompress   num method                       =  CompressionLib.compress method
 
--- |œÓˆÂ‰Û˚ ‡ÒÔ‡ÍÓ‚ÍË ‰Îˇ ‡ÁÎË˜Ì˚ı ‡Î„ÓËÚÏÓ‚ ÒÊ‡ÚËˇ.
-freearcDecompress num method | isFakeMethod method =  impossible_to_decompress   -- ˝ÚË ÚËÔ˚ ÒÊ‡Ú˚ı ‰‡ÌÌ˚ı ÌÂ ÔÓ‰ÎÂÊ‡Ú ‡ÒÔ‡ÍÓ‚ÍÂ
+-- |–ü—Ä–æ—Ü–µ–¥—É—Ä—ã —Ä–∞—Å–ø–∞–∫–æ–≤–∫–∏ –¥–ª—è —Ä–∞–∑–ª–∏—á–Ω—ã—Ö –∞–ª–≥–æ—Ä–∏—Ç–º–æ–≤ —Å–∂–∞—Ç–∏—è.
+freearcDecompress num method | isFakeMethod method =  impossible_to_decompress   -- —ç—Ç–∏ —Ç–∏–ø—ã —Å–∂–∞—Ç—ã—Ö –¥–∞–Ω–Ω—ã—Ö –Ω–µ –ø–æ–¥–ª–µ–∂–∞—Ç —Ä–∞—Å–ø–∞–∫–æ–≤–∫–µ
 freearcDecompress num method                       =  CompressionLib.decompress method
 
--- |◊ËÚ‡ÂÏ ‚Ò∏, ÌÂ ÔË¯ÂÏ ÌË˜Â„Ó, ‡ CRC Ò˜ËÚ‡ÂÚÒˇ ‚ ‰Û„ÓÏ ÏÂÒÚÂ ;)
+-- |–ß–∏—Ç–∞–µ–º –≤—Å—ë, –Ω–µ –ø–∏—à–µ–º –Ω–∏—á–µ–≥–æ, –∞ CRC —Å—á–∏—Ç–∞–µ—Ç—Å—è –≤ –¥—Ä—É–≥–æ–º –º–µ—Å—Ç–µ ;)
 eat_data callback = do
-  allocaBytes aBUFFER_SIZE $ \buf -> do  -- ËÒÔÓÎ¸ÁÛÂÏ `alloca`, ˜ÚÓ·˚ ‡‚ÚÓÏ‡ÚË˜ÂÒÍË ÓÒ‚Ó·Ó‰ËÚ¸ ‚˚‰ÂÎÂÌÌ˚È ·ÛÙÂ ÔË ‚˚ıÓ‰Â
+  allocaBytes aBUFFER_SIZE $ \buf -> do  -- –∏—Å–ø–æ–ª—å–∑—É–µ–º `alloca`, —á—Ç–æ–±—ã –∞–≤—Ç–æ–º–∞—Ç–∏—á–µ—Å–∫–∏ –æ—Å–≤–æ–±–æ–¥–∏—Ç—å –≤—ã–¥–µ–ª–µ–Ω–Ω—ã–π –±—É—Ñ–µ—Ä –ø—Ä–∏ –≤—ã—Ö–æ–¥–µ
     let go = do
 #ifdef FREEARC_CELS
           len <- TABI.call (\a->fromIntegral `fmap` callback a) [TABI.Pair "request" "read", TABI.Pair "buf" buf, TABI.Pair "size" (aBUFFER_SIZE::MemSize)]
@@ -262,27 +262,27 @@ eat_data callback = do
 #endif
           if (len>0)
             then go
-            else return len   -- ¬ÓÁ‚‡ÚËÏ 0, ÂÒÎË ‰‡ÌÌ˚Â ÍÓÌ˜ËÎËÒ¸, Ë ÓÚËˆ‡ÚÂÎ¸ÌÓÂ ˜ËÒÎÓ, ÂÒÎË ÔÓËÁÓ¯Î‡ Ó¯Ë·Í‡/·ÓÎ¸¯Â ‰‡ÌÌ˚ı ÌÂ ÌÛÊÌÓ
-    go  -- ‚ÓÁ‚‡ÚËÚ¸ ÂÁÛÎ¸Ú‡Ú
+            else return len   -- –í–æ–∑–≤—Ä–∞—Ç–∏–º 0, –µ—Å–ª–∏ –¥–∞–Ω–Ω—ã–µ –∫–æ–Ω—á–∏–ª–∏—Å—å, –∏ –æ—Ç—Ä–∏—Ü–∞—Ç–µ–ª—å–Ω–æ–µ —á–∏—Å–ª–æ, –µ—Å–ª–∏ –ø—Ä–æ–∏–∑–æ—à–ª–∞ –æ—à–∏–±–∫–∞/–±–æ–ª—å—à–µ –¥–∞–Ω–Ω—ã—Ö –Ω–µ –Ω—É–∂–Ω–æ
+    go  -- –≤–æ–∑–≤—Ä–∞—Ç–∏—Ç—å —Ä–µ–∑—É–ª—å—Ç–∞—Ç
 
 impossible_to_decompress callback = do
-  return CompressionLib.aFREEARC_ERRCODE_GENERAL   -- Ò‡ÁÛ ‚ÓÁ‚‡ÚËÚ¸ Ó¯Ë·ÍÛ, ÔÓÒÍÓÎ¸ÍÛ ˝ÚÓÚ ‡Î„ÓËÚÏ (FAKE/CRC_ONLY) ÌÂ ÔÓ‰ÎÂÊËÚ ‡ÒÔ‡ÍÓ‚ÍÂ
+  return CompressionLib.aFREEARC_ERRCODE_GENERAL   -- —Å—Ä–∞–∑—É –≤–æ–∑–≤—Ä–∞—Ç–∏—Ç—å –æ—à–∏–±–∫—É, –ø–æ—Å–∫–æ–ª—å–∫—É —ç—Ç–æ—Ç –∞–ª–≥–æ—Ä–∏—Ç–º (FAKE/CRC_ONLY) –Ω–µ –ø–æ–¥–ª–µ–∂–∏—Ç —Ä–∞—Å–ø–∞–∫–æ–≤–∫–µ
 
 
 ----------------------------------------------------------------------------------------------------
 ----- CRC calculation ------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |CRC Ù‡ÈÎ‡
+-- |CRC —Ñ–∞–π–ª–∞
 type CRC  = CUInt
 aINIT_CRC = 0xffffffff  :: CRC
 updateCRC addr len  =  c_UpdateCRC addr (i len)
 finishCRC = xor aINIT_CRC
 
--- |œÓÒ˜ËÚ‡Ú¸ CRC ‰‡ÌÌ˚ı ‚ ·ÛÙÂÂ
+-- |–ü–æ—Å—á–∏—Ç–∞—Ç—å CRC –¥–∞–Ω–Ω—ã—Ö –≤ –±—É—Ñ–µ—Ä–µ
 calcCRC addr len  =  updateCRC addr len aINIT_CRC  >>==  finishCRC
 
--- |œÓÒ˜ËÚ‡Ú¸ CRC ÌÂ-unicode ÒÚÓÍË (ÒËÏ‚ÓÎ˚ Ò ÍÓ‰‡ÏË 0..255)
+-- |–ü–æ—Å—á–∏—Ç–∞—Ç—å CRC –Ω–µ-unicode —Å—Ç—Ä–æ–∫–∏ (—Å–∏–º–≤–æ–ª—ã —Å –∫–æ–¥–∞–º–∏ 0..255)
 crc32 str  =  unsafePerformIO$ withCStringLen str (uncurry calcCRC)
 
 -- |Fast C routine for CRC-32 calculation
@@ -295,60 +295,60 @@ foreign import ccall safe "Environment.h UpdateCRC"
 -------------------------------------------------------------------------------------------------------------
 
 -- |Parse command-line option that represents compression method.
--- ƒÂÍÓ‰ËÓ‚‡Ú¸ Á‡ÔËÒ¸ ÏÂÚÓ‰‡ ÒÊ‡ÚËˇ ‚ ‚Ë‰Â ÚÂÍÒÚÓ‚ÓÈ ÒÚÓÍË, ÔÂ‚‡ÚË‚ Â„Ó ‚ ÒÔËÒÓÍ ‡ÒÒÓˆË‡ˆËÈ
--- "ÚËÔ Ù‡ÈÎ‡ -> ÏÂÚÓ‰ ÒÊ‡ÚËˇ". œÂ‚˚È ˝ÎÂÏÂÌÚ ˝ÚÓ„Ó ÒÔËÒÍ‡ ÓÔËÒ˚‚‡ÂÚ ÏÂÚÓ‰ ÒÊ‡ÚËˇ ÔÓ ÛÏÓÎ˜‡ÌË˛
+-- –î–µ–∫–æ–¥–∏—Ä–æ–≤–∞—Ç—å –∑–∞–ø–∏—Å—å –º–µ—Ç–æ–¥–∞ —Å–∂–∞—Ç–∏—è –≤ –≤–∏–¥–µ —Ç–µ–∫—Å—Ç–æ–≤–æ–π —Å—Ç—Ä–æ–∫–∏, –ø—Ä–µ–≤—Ä–∞—Ç–∏–≤ –µ–≥–æ –≤ —Å–ø–∏—Å–æ–∫ –∞—Å—Å–æ—Ü–∏–∞—Ü–∏–π
+-- "—Ç–∏–ø —Ñ–∞–π–ª–∞ -> –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è". –ü–µ—Ä–≤—ã–π —ç–ª–µ–º–µ–Ω—Ç —ç—Ç–æ–≥–æ —Å–ø–∏—Å–∫–∞ –æ–ø–∏—Å—ã–≤–∞–µ—Ç –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –ø–æ —É–º–æ–ª—á–∞–Ω–∏—é
 decode_method configuredMethodSubsts str =
     str                       -- "3/$obj=2b/$iso=ecm+3b"
     .$ subst list             -- "3b/3t/$obj=2b/$iso=ecm+3b"
     .$ split_to_methods       -- [("","exe+3b"), ("$obj","3b"), ("$text","3t"), ("$obj","2b"), ("$iso","ecm+3b")]
     .$ keepOnlyLastOn fst     -- [("","exe+3b"), ("$text","3t"), ("$obj","2b"), ("$iso","ecm+3b")]
-    .$ filter (not.null.snd)  -- "-m$bmp=" ÓÁÌ‡˜‡ÂÚ Á‡ÔÂÚËÚ¸ ËÒÔÓÎ¸ÁÓ‚‡ÌËÂ ÒÔÂˆË‡Î¸ÌÓ„Ó ‡Î„ÓËÚÏ‡ ‰Îˇ „ÛÔÔ˚ $bmp
+    .$ filter (not.null.snd)  -- "-m$bmp=" –æ–∑–Ω–∞—á–∞–µ—Ç –∑–∞–ø—Ä–µ—Ç–∏—Ç—å –∏—Å–ø–æ–ª—å–∑–æ–≤–∞–Ω–∏–µ —Å–ø–µ—Ü–∏–∞–ª—å–Ω–æ–≥–æ –∞–ª–≥–æ—Ä–∏—Ç–º–∞ –¥–ª—è –≥—Ä—É–ø–ø—ã $bmp
     .$ mapSnds (subst2 list)  -- [("",["exe","lzma"]), ("$text",["ppmd"]), ("$obj",["lzma"]), ("$iso",["ecm","lzma"])]
 
-    where list = prepareSubsts (concatMap reorder [configuredMethodSubsts, builtinMethodSubsts])   -- ÒÌ‡˜‡Î‡ ÔÓÎ¸ÁÓ‚‡ÚÂÎ¸ÒÍËÂ Á‡ÏÂÌ˚, Á‡ÚÂÏ ‚ÒÚÓÂÌÌ˚Â, ˜ÚÓ·˚ ‰‡Ú¸ ÔÂ‚˚Ï ÔËÓËÚÂÚ
-          reorder list = a++b  where (a,b) = partition (notElem '#') list                          -- ‚ÌÛÚË ˝ÚËı „ÛÔÔ: ÒÌ‡˜‡Î‡ ÒÚÓ˜ÍË, ÌÂ ÒÓ‰ÂÊ‡˘ËÂ #, Á‡ÚÂÏ Ò # (ÒÌ‡˜‡Î‡ ÍÓÌÍÂÚÌ˚Â, Á‡ÚÂÏ Ó·˘ËÂ Á‡ÏÂÌ˚)
+    where list = prepareSubsts (concatMap reorder [configuredMethodSubsts, builtinMethodSubsts])   -- —Å–Ω–∞—á–∞–ª–∞ –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª—å—Å–∫–∏–µ –∑–∞–º–µ–Ω—ã, –∑–∞—Ç–µ–º –≤—Å—Ç—Ä–æ–µ–Ω–Ω—ã–µ, —á—Ç–æ–±—ã –¥–∞—Ç—å –ø–µ—Ä–≤—ã–º –ø—Ä–∏–æ—Ä–∏—Ç–µ—Ç
+          reorder list = a++b  where (a,b) = partition (notElem '#') list                          -- –≤–Ω—É—Ç—Ä–∏ —ç—Ç–∏—Ö –≥—Ä—É–ø–ø: —Å–Ω–∞—á–∞–ª–∞ —Å—Ç—Ä–æ—á–∫–∏, –Ω–µ —Å–æ–¥–µ—Ä–∂–∞—â–∏–µ #, –∑–∞—Ç–µ–º —Å # (—Å–Ω–∞—á–∞–ª–∞ –∫–æ–Ω–∫—Ä–µ—Ç–Ω—ã–µ, –∑–∞—Ç–µ–º –æ–±—â–∏–µ –∑–∞–º–µ–Ω—ã)
 
--- «‡ÏÂÌ‡ ÔÓ ÒÔËÒÍÛ ‰Îˇ ÏÂÚÓ‰‡ ÒÊ‡ÚËˇ (Ó·Ó·˘∏ÌÌÓ„Ó Ó·ÓÁÌ‡˜ÂÌËˇ ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚)
+-- –ó–∞–º–µ–Ω–∞ –ø–æ —Å–ø–∏—Å–∫—É –¥–ª—è –º–µ—Ç–æ–¥–∞ —Å–∂–∞—Ç–∏—è (–æ–±–æ–±—â—ë–Ω–Ω–æ–≥–æ –æ–±–æ–∑–Ω–∞—á–µ–Ω–∏—è –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤)
 subst list method  =  joinWith "/" (main_methods:group_methods++user_methods)
-  where -- »Á Á‡ÔËÒË ÚËÔ‡ -m3/$obj=2b ‚˚‰ÂÎˇÂÏ ‰Îˇ ‡Ò¯ËÙÓ‚ÍË ÚÓÎ¸ÍÓ ÔÂ‚Û˛ ˜‡ÒÚ¸, ‰Ó ÒÎÂ¯‡
+  where -- –ò–∑ –∑–∞–ø–∏—Å–∏ —Ç–∏–ø–∞ -m3/$obj=2b –≤—ã–¥–µ–ª—è–µ–º –¥–ª—è —Ä–∞—Å—à–∏—Ñ—Ä–æ–≤–∫–∏ —Ç–æ–ª—å–∫–æ –ø–µ—Ä–≤—É—é —á–∞—Å—Ç—å, –¥–æ —Å–ª–µ—à–∞
         main:user_methods = split '/' method
-        -- –‡Ò¯ËÙÓ‚Í‡ ÓÒÌÓ‚Ì˚ı ÏÂÚÓ‰Ó‚ ÒÊ‡ÚËˇ, ÚËÔ‡ 3x = 3xb/3xt
+        -- –†–∞—Å—à–∏—Ñ—Ä–æ–≤–∫–∞ –æ—Å–Ω–æ–≤–Ω—ã—Ö –º–µ—Ç–æ–¥–æ–≤ —Å–∂–∞—Ç–∏—è, —Ç–∏–ø–∞ 3x = 3xb/3xt
         main_methods = case (lookup main list) of
-            Just x  -> subst list x   -- œË ÛÒÔÂıÂ ÔÓ‚ÚÓˇÂÏ ÂÍÛÒË‚ÌÓ
-            Nothing -> main           -- ¡ÓÎ¸¯Â ÔÓ‰ÒÚ‡ÌÓ‚ÓÍ ÌÂÚ
-        -- Õ‡È‰∏Ï ‚ ÒÔËÒÍÂ ÔÓ‰ÒÚ‡ÌÓ‚ÓÍ ‰ÓÔÓÎÌËÚÂÎ¸Ì˚Â ÏÂÚÓ‰˚ ÒÊ‡ÚËˇ ‰Îˇ ÓÚ‰ÂÎ¸Ì˚ı „ÛÔÔ, ÚËÔ‡ 3x$iso = ecm+exe+3xb
-        group_methods = list .$ keepOnlyFirstOn fst                      -- Û‰‡ÎËÏ ÔÓ‚ÚÓÌ˚Â ÓÔÂ‰ÂÎÂÌËˇ (ÌÂ Ó˜ÂÌ¸ ˝ÙÙÂÍÚË‚ÌÓ ‰ÂÎ‡Ú¸ ˝ÚÓ ËÏÂÌÌÓ Á‰ÂÒ¸, Á‡ÚÓ ÔÓ ÏÂÒÚÛ ËÒÔÓÎ¸ÁÓ‚‡ÌËˇ)
-                             .$ mapMaybe (startFrom main . join2 "=")    -- ÓÒÚ‡‚ËÏ ÚÓÎ¸ÍÓ ÓÔÂ‰ÂÎÂÌËˇ, Ì‡˜ËÌ‡˛˘ËÂÒˇ Ò 3x, Û‰‡ÎË‚ ˝ÚÓ 3x
-                             .$ filter (("$"==).take 1)                  -- ‡ ËÁ ÌËı - ÚÓÎ¸ÍÓ Ì‡˜ËÌ‡˛˘ËÂÒˇ Ò $
+            Just x  -> subst list x   -- –ü—Ä–∏ —É—Å–ø–µ—Ö–µ –ø–æ–≤—Ç–æ—Ä—è–µ–º —Ä–µ–∫—É—Ä—Å–∏–≤–Ω–æ
+            Nothing -> main           -- –ë–æ–ª—å—à–µ –ø–æ–¥—Å—Ç–∞–Ω–æ–≤–æ–∫ –Ω–µ—Ç
+        -- –ù–∞–π–¥—ë–º –≤ —Å–ø–∏—Å–∫–µ –ø–æ–¥—Å—Ç–∞–Ω–æ–≤–æ–∫ –¥–æ–ø–æ–ª–Ω–∏—Ç–µ–ª—å–Ω—ã–µ –º–µ—Ç–æ–¥—ã —Å–∂–∞—Ç–∏—è –¥–ª—è –æ—Ç–¥–µ–ª—å–Ω—ã—Ö –≥—Ä—É–ø–ø, —Ç–∏–ø–∞ 3x$iso = ecm+exe+3xb
+        group_methods = list .$ keepOnlyFirstOn fst                      -- —É–¥–∞–ª–∏–º –ø–æ–≤—Ç–æ—Ä–Ω—ã–µ –æ–ø—Ä–µ–¥–µ–ª–µ–Ω–∏—è (–Ω–µ –æ—á–µ–Ω—å —ç—Ñ—Ñ–µ–∫—Ç–∏–≤–Ω–æ –¥–µ–ª–∞—Ç—å —ç—Ç–æ –∏–º–µ–Ω–Ω–æ –∑–¥–µ—Å—å, –∑–∞—Ç–æ –ø–æ –º–µ—Å—Ç—É –∏—Å–ø–æ–ª—å–∑–æ–≤–∞–Ω–∏—è)
+                             .$ mapMaybe (startFrom main . join2 "=")    -- –æ—Å—Ç–∞–≤–∏–º —Ç–æ–ª—å–∫–æ –æ–ø—Ä–µ–¥–µ–ª–µ–Ω–∏—è, –Ω–∞—á–∏–Ω–∞—é—â–∏–µ—Å—è —Å 3x, —É–¥–∞–ª–∏–≤ —ç—Ç–æ 3x
+                             .$ filter (("$"==).take 1)                  -- –∞ –∏–∑ –Ω–∏—Ö - —Ç–æ–ª—å–∫–æ –Ω–∞—á–∏–Ω–∞—é—â–∏–µ—Å—è —Å $
 
--- «‡ÏÂÌ‡ ÔÓ ÒÔËÒÍÛ ‰Îˇ ‡Î„ÓËÚÏ‡ ÒÊ‡ÚËˇ (ÔÓÒÎ-ÚË ÍÓÏÔÂÒÒÓÓ‚ ‰Îˇ ÍÓÌÍÂÚÌÓ„Ó ÚËÔ‡ Ù‡ÈÎÓ‚)
+-- –ó–∞–º–µ–Ω–∞ –ø–æ —Å–ø–∏—Å–∫—É –¥–ª—è –∞–ª–≥–æ—Ä–∏—Ç–º–∞ —Å–∂–∞—Ç–∏—è (–ø–æ—Å–ª-—Ç–∏ –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä–æ–≤ –¥–ª—è –∫–æ–Ω–∫—Ä–µ—Ç–Ω–æ–≥–æ —Ç–∏–ø–∞ —Ñ–∞–π–ª–æ–≤)
 subst2 list  =  concatMap f . split_compressor
     where f method = let (head,params)  =  break (==':') method
                      in case (lookup head list) of
                           Just new_head -> subst2 list (new_head++params)
                           Nothing       -> [decode_one_method method]
 
--- |ƒÂÍÓ‰ËÓ‚‡Ú¸ ˇ‚ÌÓ ÓÔËÒ‡ÌÌ˚È ÏÂÚÓ‰ ÒÊ‡ÚËˇ.
+-- |–î–µ–∫–æ–¥–∏—Ä–æ–≤–∞—Ç—å —è–≤–Ω–æ –æ–ø–∏—Å–∞–Ω–Ω—ã–π –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è.
 decode_one_method method | isFakeMethod method = method
                          | otherwise           = CompressionLib.canonizeCompressionMethod method
 
--- œÂ‚‡˘‡ÂÚ ‰ÎËÌÌÛ˛ ÒÚÓÍÛ, ÓÔËÒ˚‚‡˛˘Û˛ ÏÂÚÓ‰˚ ÒÊ‡ÚËˇ ‰Îˇ ‡ÁÌ˚ı ÚËÔÓ‚ Ù‡ÈÎÓ‚,
--- ‚ Ï‡ÒÒË‚ ‡ÒÒÓˆË‡ˆËÈ (ÚËÔ Ù‡ÈÎ‡, ÏÂÚÓ‰ ÒÊ‡ÚËˇ)
+-- –ü—Ä–µ–≤—Ä–∞—â–∞–µ—Ç –¥–ª–∏–Ω–Ω—É—é —Å—Ç—Ä–æ–∫—É, –æ–ø–∏—Å—ã–≤–∞—é—â—É—é –º–µ—Ç–æ–¥—ã —Å–∂–∞—Ç–∏—è –¥–ª—è —Ä–∞–∑–Ω—ã—Ö —Ç–∏–ø–æ–≤ —Ñ–∞–π–ª–æ–≤,
+-- –≤ –º–∞—Å—Å–∏–≤ –∞—Å—Å–æ—Ü–∏–∞—Ü–∏–π (—Ç–∏–ø —Ñ–∞–π–ª–∞, –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è)
 split_to_methods method = case (split '/' method) of
-    [_]                 ->  [("",method)]   -- Ó‰ËÌ ÏÂÚÓ‰ ‰Îˇ Ù‡ÈÎÓ‚ ‚ÒÂı ÚËÔÓ‚
+    [_]                 ->  [("",method)]   -- –æ–¥–∏–Ω –º–µ—Ç–æ–¥ –¥–ª—è —Ñ–∞–π–ª–æ–≤ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤
     x : xs@ (('$':_):_) ->  ("",x) : map (split2 '=') xs   -- m1/$type=m2...
     b : t : xs          ->  [("","exe+"++b), ("$obj",b), ("$text",t)] ++ map (split2 '=') xs   -- m1/m2/$type=m3...
 
--- œÓ‰„ÓÚÓ‚ËÚ¸ ÒÔËÒÓÍ Á‡ÏÂÌ Í ËÒÔÓÎ¸ÁÓ‚‡ÌË˛ ‚ lookup
+-- –ü–æ–¥–≥–æ—Ç–æ–≤–∏—Ç—å —Å–ø–∏—Å–æ–∫ –∑–∞–º–µ–Ω –∫ –∏—Å–ø–æ–ª—å–∑–æ–≤–∞–Ω–∏—é –≤ lookup
 prepareSubsts x = x
-    -- ”‰‡ÎËÚ¸ ÔÛÒÚ˚Â ÒÚÓÍË, ÔÓ·ÂÎ˚ Ë ÍÓÏÏÂÌÚ‡ËË
+    -- –£–¥–∞–ª–∏—Ç—å –ø—É—Å—Ç—ã–µ —Å—Ç—Ä–æ–∫–∏, –ø—Ä–æ–±–µ–ª—ã –∏ –∫–æ–º–º–µ–Ω—Ç–∞—Ä–∏–∏
     .$ map (filter (not.isSpace) . fst . split2 ';') .$ filter (not.null)
-    -- «‡ÏÂÌËÚ¸ Í‡Ê‰Û˛ ÒÚÓÍÛ Ò ÒËÏ‚ÓÎÓÏ # Ì‡ 9 ÒÚÓÍ, „‰Â # ÔÓ·Â„‡ÂÚ ÁÌ‡˜ÂÌËˇ ÓÚ 1 ‰Ó 9
+    -- –ó–∞–º–µ–Ω–∏—Ç—å –∫–∞–∂–¥—É—é —Å—Ç—Ä–æ–∫—É —Å —Å–∏–º–≤–æ–ª–æ–º # –Ω–∞ 9 —Å—Ç—Ä–æ–∫, –≥–¥–µ # –ø—Ä–æ–±–µ–≥–∞–µ—Ç –∑–Ω–∞—á–µ–Ω–∏—è –æ—Ç 1 –¥–æ 9
     .$ concatMap (\s -> if s `contains` '#'  then map (\d->replace '#' d s) ['1'..'9']  else [s])
-    -- œÂÓ·‡ÁÓ‚‡Ú¸ ÒÔËÒÓÍ ÒÚÓÍ ‚Ë‰‡ "a=b" ‚ ÒÔËÒÓÍ ‰Îˇ lookup
+    -- –ü—Ä–µ–æ–±—Ä–∞–∑–æ–≤–∞—Ç—å —Å–ø–∏—Å–æ–∫ —Å—Ç—Ä–æ–∫ –≤–∏–¥–∞ "a=b" –≤ —Å–ø–∏—Å–æ–∫ –¥–ª—è lookup
     .$ map (split2 '=')
 
--- ¬ÒÚÓÂÌÌ˚Â ÓÔËÒ‡ÌËˇ ÏÂÚÓ‰Ó‚ ÒÊ‡ÚËˇ ‚ ÙÓÏ‡ÚÂ, ‡Ì‡ÎÓ„Ë˜ÌÓÏ ËÒÔÓÎ¸ÁÛÂÏÓÏÛ ‚ arc.ini
+-- –í—Å—Ç—Ä–æ–µ–Ω–Ω—ã–µ –æ–ø–∏—Å–∞–Ω–∏—è –º–µ—Ç–æ–¥–æ–≤ —Å–∂–∞—Ç–∏—è –≤ —Ñ–æ—Ä–º–∞—Ç–µ, –∞–Ω–∞–ª–æ–≥–∏—á–Ω–æ–º –∏—Å–ø–æ–ª—å–∑—É–µ–º–æ–º—É –≤ arc.ini
 builtinMethodSubsts = [
       ";High-level method definitions"
     , "x  = 9            ;highest compression mode using only internal algorithms"
@@ -409,7 +409,7 @@ builtinMethodSubsts = [
     , "bcj = exe"
     , "#bx = #xb"
     , "#tx = #xt"
-    , "x#  = #x"    -- ÔËÌËÏ‡ÂÏ ÓÔˆËË ÚËÔ‡ "-mx7" ‰Îˇ ÏËÏËÍËË ÔÓ‰ 7-zip
+    , "x#  = #x"    -- –ø—Ä–∏–Ω–∏–º–∞–µ–º –æ–ø—Ü–∏–∏ —Ç–∏–ø–∞ "-mx7" –¥–ª—è –º–∏–º–∏–∫—Ä–∏–∏ –ø–æ–¥ 7-zip
     , ""
     , ";Compression modes involving external PPMONSTR.EXE"
     , "#p  = #rep+exe+#xb / $obj=#pb / $text=#pt"
@@ -462,10 +462,10 @@ builtinMethodSubsts = [
     , "2x$compressed  = rep:8m  + tor:3"
     ]
 
--- |ÃÛÎ¸ÚËÏÂ‰ËÈÌ˚È ÚËÔ Ù‡ÈÎÓ‚?
+-- |–ú—É–ª—å—Ç–∏–º–µ–¥–∏–π–Ω—ã–π —Ç–∏–ø —Ñ–∞–π–ª–æ–≤?
 isMMType x  =  x `elem` words "$wav $bmp"
 
--- |¬ ÌÂÍÓÚÓÓÏ ÒÏ˚ÒÎÂ Ó·‡ÚÌ‡ˇ ÓÔÂ‡ˆËˇ - Û„‡‰˚‚‡ÌËÂ ÚËÔ‡ Ù‡ÈÎ‡ ÔÓ Â„Ó ÍÓÏÔÂÒÒÓÛ
+-- |–í –Ω–µ–∫–æ—Ç–æ—Ä–æ–º —Å–º—ã—Å–ª–µ –æ–±—Ä–∞—Ç–Ω–∞—è –æ–ø–µ—Ä–∞—Ü–∏—è - —É–≥–∞–¥—ã–≤–∞–Ω–∏–µ —Ç–∏–ø–∞ —Ñ–∞–π–ª–∞ –ø–æ –µ–≥–æ –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä—É
 typeByCompressor c  =  case (map method_name c) of
   xs | xs `contains` "tta"        -> "$wav"
      | xs `contains` "mm"         -> "$bmp"
@@ -484,7 +484,7 @@ typeByCompressor c  =  case (map method_name c) of
      | xs `contains` "tor"        -> "$obj"
      | otherwise                  -> "default"
 
--- |—ÔËÒÓÍ ‚ÒÂı ÚËÔÓ‚ Ù‡ÈÎÓ‚, Ó·Ì‡ÛÊË‚‡ÂÏ˚ı ÔÓ‰Ó·Ì˚Ï Ó·‡ÁÓÏ
+-- |–°–ø–∏—Å–æ–∫ –≤—Å–µ—Ö —Ç–∏–ø–æ–≤ —Ñ–∞–π–ª–æ–≤, –æ–±–Ω–∞—Ä—É–∂–∏–≤–∞–µ–º—ã—Ö –ø–æ–¥–æ–±–Ω—ã–º –æ–±—Ä–∞–∑–æ–º
 typesByCompressor = words "$wav $bmp $text $compressed $iso $precomp $jpgsolid $jpg $obj $binary $exe"
 
 
@@ -496,19 +496,19 @@ join_compressor   =  joinWith "+"
 -- |Opposite to join_compressor (used to read compression method from archive file)
 split_compressor  =  split '+'
 
--- |Œ·‡·ÓÚ‡Ú¸ ‡Î„ÓËÚÏ˚ ‚ ÍÓÏÔÂÒÒÓÂ ËÏÔÂ‡ÚË‚ÌÓÈ ÓÔÂ‡ˆËÂÈ process
+-- |–û–±—Ä–∞–±–æ—Ç–∞—Ç—å –∞–ª–≥–æ—Ä–∏—Ç–º—ã –≤ –∫–æ–º–ø—Ä–µ—Å—Å–æ—Ä–µ –∏–º–ø–µ—Ä–∞—Ç–∏–≤–Ω–æ–π –æ–ø–µ—Ä–∞—Ü–∏–µ–π process
 process_algorithms process compressor = do
     return (split_compressor compressor)
        >>=  mapM process
        >>== join_compressor
 
--- |–‡Á·ËÚ¸ ÏÂÚÓ‰ ÒÊ‡ÚËˇ Ì‡ Á‡„ÓÎÓ‚ÓÍ Ë ÓÚ‰ÂÎ¸Ì˚Â Ô‡‡ÏÂÚ˚
+-- |–†–∞–∑–±–∏—Ç—å –º–µ—Ç–æ–¥ —Å–∂–∞—Ç–∏—è –Ω–∞ –∑–∞–≥–æ–ª–æ–≤–æ–∫ –∏ –æ—Ç–¥–µ–ª—å–Ω—ã–µ –ø–∞—Ä–∞–º–µ—Ç—Ä—ã
 split_method = split ':'
 
--- |»Ïˇ ÏÂÚÓ‰‡ ÒÊ‡ÚËˇ.
+-- |–ò–º—è –º–µ—Ç–æ–¥–∞ —Å–∂–∞—Ç–∏—è.
 method_name = head . split_method
 
--- |—ÚÓÍ‡, ËÌÙÓÏËÛ˛˘‡ˇ ÔÓÎ¸ÁÓ‚‡ÚÂÎˇ Ó· ËÒÔÓÎ¸ÁÛÂÏÓÏ Ó·˙∏ÏÂ Ô‡ÏˇÚË
+-- |–°—Ç—Ä–æ–∫–∞, –∏–Ω—Ñ–æ—Ä–º–∏—Ä—É—é—â–∞—è –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª—è –æ–± –∏—Å–ø–æ–ª—å–∑—É–µ–º–æ–º –æ–±—ä—ë–º–µ –ø–∞–º—è—Ç–∏
 showMem 0      = "0b"
 showMem mem    = showM [(gb,"gb"),(mb,"mb"),(kb,"kb"),(b,"b"),error"showMem"] mem
 
@@ -520,7 +520,7 @@ showM xs@( (val,str) : ~(nextval,_) : _) mem =
     then show((mem+val`div` 2) `div` val)++str
     else showM (tail xs) mem
 
--- |ŒÍÛ„ÎËÚ¸ Ó·˙∏Ï Ô‡ÏˇÚË ‚‚Âı Ú‡Í, ˜ÚÓ·˚ ÓÌ ÔËÓ·∏Î ˜ËÚ‡·ÂÎ¸ÌÓÒÚ¸
+-- |–û–∫—Ä—É–≥–ª–∏—Ç—å –æ–±—ä—ë–º –ø–∞–º—è—Ç–∏ –≤–≤–µ—Ä—Ö —Ç–∞–∫, —á—Ç–æ–±—ã –æ–Ω –ø—Ä–∏–æ–±—Ä—ë–ª —á–∏—Ç–∞–±–µ–ª—å–Ω–æ—Å—Ç—å
 roundMemUp mem | mem>=4096*kb = mem `roundUp` mb
                | otherwise    = mem `roundUp` kb
 

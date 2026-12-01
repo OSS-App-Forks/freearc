@@ -1,6 +1,6 @@
 {-# OPTIONS_GHC -cpp #-}
 ----------------------------------------------------------------------------------------------------
----- Информирование пользователя о ходе выполнения программы.                                 ------
+---- РРЅС„РѕСЂРјРёСЂРѕРІР°РЅРёРµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ Рѕ С…РѕРґРµ РІС‹РїРѕР»РЅРµРЅРёСЏ РїСЂРѕРіСЂР°РјРјС‹.                                 ------
 ----------------------------------------------------------------------------------------------------
 module GUI where
 
@@ -31,96 +31,96 @@ import FileInfo
 import Options
 import UIBase
 
--- |Файл настроек программы
+-- |Р¤Р°Р№Р» РЅР°СЃС‚СЂРѕРµРє РїСЂРѕРіСЂР°РјРјС‹
 aINI_FILE = "freearc.ini"
 
--- |Файл с описанием меню и тулбара
+-- |Р¤Р°Р№Р» СЃ РѕРїРёСЃР°РЅРёРµРј РјРµРЅСЋ Рё С‚СѓР»Р±Р°СЂР°
 aMENU_FILE = "freearc.menu"
 
--- Теги в INI-файле
+-- РўРµРіРё РІ INI-С„Р°Р№Р»Рµ
 aINITAG_LANGUAGE = "language"
 
--- |Каталог локализаций
+-- |РљР°С‚Р°Р»РѕРі Р»РѕРєР°Р»РёР·Р°С†РёР№
 aLANG_DIR = "arc.languages"
 
--- |Имя файла с иконкой программы
+-- |РРјСЏ С„Р°Р№Р»Р° СЃ РёРєРѕРЅРєРѕР№ РїСЂРѕРіСЂР°РјРјС‹
 aICON_FILE = "FreeArc.ico"
 
--- |Фильтры для выбора архива
+-- |Р¤РёР»СЊС‚СЂС‹ РґР»СЏ РІС‹Р±РѕСЂР° Р°СЂС…РёРІР°
 aARCFILE_FILTER = ["0307 FreeArc archives (*.arc)", "0308 Archives and SFXes (*.arc;*.exe)"]
 
--- |Фильтр для выбора любого файла
+-- |Р¤РёР»СЊС‚СЂ РґР»СЏ РІС‹Р±РѕСЂР° Р»СЋР±РѕРіРѕ С„Р°Р№Р»Р°
 aANYFILE_FILTER = []
 
--- |Путь к all2arc
+-- |РџСѓС‚СЊ Рє all2arc
 all2arc_path = do
   exe <- getExeName                              -- Name of FreeArc.exe file
   let dir  = exe.$takeDirectory                  -- FreeArc.exe directory
   return$ windosifyPath(dir </> "all2arc.exe")
 
--- |Локализация
+-- |Р›РѕРєР°Р»РёР·Р°С†РёСЏ
 loadTranslation = do
   langDir  <- findDir libraryFilePlaces aLANG_DIR
   settings <- readIniFile
   setLocale$ langDir </> (settings.$lookup aINITAG_LANGUAGE `defaultVal` aLANG_FILE)
 
--- |Прочитать настройки программы из ini-файла
+-- |РџСЂРѕС‡РёС‚Р°С‚СЊ РЅР°СЃС‚СЂРѕР№РєРё РїСЂРѕРіСЂР°РјРјС‹ РёР· ini-С„Р°Р№Р»Р°
 readIniFile = do
   inifile  <- findFile configFilePlaces aINI_FILE
   inifile  &&&  readConfigFile inifile >>== map (split2 '=')
 
 
 ----------------------------------------------------------------------------------------------------
----- Отображение индикатора прогресса --------------------------------------------------------------
+---- РћС‚РѕР±СЂР°Р¶РµРЅРёРµ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР° --------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Переменная, хранящая номер GUI-треда
+-- |РџРµСЂРµРјРµРЅРЅР°СЏ, С…СЂР°РЅСЏС‰Р°СЏ РЅРѕРјРµСЂ GUI-С‚СЂРµРґР°
 guiThread  =  unsafePerformIO$ newIORef$ error "undefined GUI::guiThread"
 
--- |Инициализация Gtk для интерактивной работы (режим FileManager)
+-- |РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ Gtk РґР»СЏ РёРЅС‚РµСЂР°РєС‚РёРІРЅРѕР№ СЂР°Р±РѕС‚С‹ (СЂРµР¶РёРј FileManager)
 runGUI action = do
   unsafeInitGUIForThreadedRTS
   guiThread =:: getOsThreadId
   action
   mainGUI
 
--- |Инициализация Gtk для выполнения cmdline
+-- |РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ Gtk РґР»СЏ РІС‹РїРѕР»РЅРµРЅРёСЏ cmdline
 startGUI = do
   x <- newEmptyMVar
   forkIO$ runInBoundThread $ do
     runGUI$ putMVar x ()
   takeMVar x
 
--- |Инициализация GUI-части программы (индикатора прогресса) для выполнения cmdline
+-- |РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ GUI-С‡Р°СЃС‚Рё РїСЂРѕРіСЂР°РјРјС‹ (РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР°) РґР»СЏ РІС‹РїРѕР»РЅРµРЅРёСЏ cmdline
 guiStartProgram = gui $ do
   (windowProgress, msgbActions) <- runIndicators
   widgetShowAll windowProgress
 
--- |Задержать завершение программы
+-- |Р—Р°РґРµСЂР¶Р°С‚СЊ Р·Р°РІРµСЂС€РµРЅРёРµ РїСЂРѕРіСЂР°РјРјС‹
 guiPauseAtEnd = do
   uiMessage =: ""
   updateAllIndicators
   foreverM $ do
     sleepSeconds 1
 
--- |Завершить выполнение программы
+-- |Р—Р°РІРµСЂС€РёС‚СЊ РІС‹РїРѕР»РЅРµРЅРёРµ РїСЂРѕРіСЂР°РјРјС‹
 guiDoneProgram = do
   return ()
 
 
 {-# NOINLINE runIndicators #-}
--- |Создаёт окно индикатора прогресса и запускает тред для его периодического обновления.
+-- |РЎРѕР·РґР°С‘С‚ РѕРєРЅРѕ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР° Рё Р·Р°РїСѓСЃРєР°РµС‚ С‚СЂРµРґ РґР»СЏ РµРіРѕ РїРµСЂРёРѕРґРёС‡РµСЃРєРѕРіРѕ РѕР±РЅРѕРІР»РµРЅРёСЏ.
 runIndicators = do
   hf' <- openHistoryFile
 
-  -- Собственно окно индикатора прогресса
+  -- РЎРѕР±СЃС‚РІРµРЅРЅРѕ РѕРєРЅРѕ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР°
   window <- windowNew
   vbox   <- vBoxNew False 0
   set window [windowWindowPosition := WinPosCenter,
               containerBorderWidth := 10, containerChild := vbox]
   hfRestoreSizePos hf' window "ProgressWindow" "-10000 -10000 350 200"
 
-  -- Разделим окно по вертикали
+  -- Р Р°Р·РґРµР»РёРј РѕРєРЅРѕ РїРѕ РІРµСЂС‚РёРєР°Р»Рё
   (statsBox, updateStats, clearStats) <- createStats
   curFileLabel <- labelNew Nothing
   curFileBox   <- hBoxNew True 0
@@ -136,15 +136,15 @@ runIndicators = do
   boxPackStart vbox expanderBox  PackNatural 0
   boxPackStart vbox messageBox   PackGrow    0
   boxPackStart vbox buttonBox    PackNatural 0
-  miscSetAlignment curFileLabel 0 0    -- выровняем влево имя текущего файла
-  progressBarSetText progressBar " "   -- нужен непустой текст чтобы установить правильную высоту progressBar
+  miscSetAlignment curFileLabel 0 0    -- РІС‹СЂРѕРІРЅСЏРµРј РІР»РµРІРѕ РёРјСЏ С‚РµРєСѓС‰РµРіРѕ С„Р°Р№Р»Р°
+  progressBarSetText progressBar " "   -- РЅСѓР¶РµРЅ РЅРµРїСѓСЃС‚РѕР№ С‚РµРєСЃС‚ С‡С‚РѕР±С‹ СѓСЃС‚Р°РЅРѕРІРёС‚СЊ РїСЂР°РІРёР»СЊРЅСѓСЋ РІС‹СЃРѕС‚Сѓ progressBar
 
   hbox <- hBoxNew False 0;                            containerAdd expanderBox hbox
   onTop <- checkBox "0446 Keep window on top";        boxPackStart hbox (widget onTop) PackNatural 1
 --  let onTopSetting = settings.$lookup "OnTop" `defaultVal` "350 200"
   setOnUpdate onTop $   do windowSetKeepAbove window =<< val onTop
 
-  -- Заполним кнопками нижнюю часть окна
+  -- Р—Р°РїРѕР»РЅРёРј РєРЅРѕРїРєР°РјРё РЅРёР¶РЅСЋСЋ С‡Р°СЃС‚СЊ РѕРєРЅР°
   --buttonNew window stockClose ResponseClose
   backgroundButton <- buttonNewWithMnemonic       =<< i18n"0052   _Background  "
   pauseButton      <- toggleButtonNewWithMnemonic =<< i18n"0053   _Pause  "
@@ -153,7 +153,7 @@ runIndicators = do
   boxPackStart buttonBox pauseButton      PackNatural 0
   boxPackEnd   buttonBox cancelButton     PackNatural 0
 
-  -- Обработчики событий (закрытие окна/нажатие кнопок)
+  -- РћР±СЂР°Р±РѕС‚С‡РёРєРё СЃРѕР±С‹С‚РёР№ (Р·Р°РєСЂС‹С‚РёРµ РѕРєРЅР°/РЅР°Р¶Р°С‚РёРµ РєРЅРѕРїРѕРє)
   let askProgramClose = do
         active <- val pauseButton
         terminationRequested <- do
@@ -170,7 +170,7 @@ runIndicators = do
           pauseButton =: False
           ignoreErrors$ terminateOperation
 
-  -- Обработка нажатия клавиш
+  -- РћР±СЂР°Р±РѕС‚РєР° РЅР°Р¶Р°С‚РёСЏ РєР»Р°РІРёС€
   window `onKeyPress` \event -> do
     case (eventKey event) of
       "Escape" -> do askProgramClose; return True
@@ -195,24 +195,24 @@ runIndicators = do
   backgroundButton `onClicked` do
     windowIconify window
 
-  -- Обновляем заголовок окна, статистику и надпись индикатора прогресса раз в 0.5 секунды
-  i' <- ref 0   -- а сам индикатор прогресса раз в 0.1 секунды
+  -- РћР±РЅРѕРІР»СЏРµРј Р·Р°РіРѕР»РѕРІРѕРє РѕРєРЅР°, СЃС‚Р°С‚РёСЃС‚РёРєСѓ Рё РЅР°РґРїРёСЃСЊ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР° СЂР°Р· РІ 0.5 СЃРµРєСѓРЅРґС‹
+  i' <- ref 0   -- Р° СЃР°Рј РёРЅРґРёРєР°С‚РѕСЂ РїСЂРѕРіСЂРµСЃСЃР° СЂР°Р· РІ 0.1 СЃРµРєСѓРЅРґС‹
   indicatorThread 0.1 $ \updateMode indicator indType title b bytes total processed p -> postGUIAsync$ do
     i <- val i'; i' += 1; let once_a_halfsecond  =  (updateMode==ForceUpdate)  ||  (i `mod` 5 == 0)
-    -- Заголовок окна
+    -- Р—Р°РіРѕР»РѕРІРѕРє РѕРєРЅР°
     set window [windowTitle := title]                              `on` once_a_halfsecond
-    -- Статистика
+    -- РЎС‚Р°С‚РёСЃС‚РёРєР°
     updateStats indType b total processed                          `on` once_a_halfsecond
-    -- Прогресс-бар и надпись на нём
+    -- РџСЂРѕРіСЂРµСЃСЃ-Р±Р°СЂ Рё РЅР°РґРїРёСЃСЊ РЅР° РЅС‘Рј
     progressBarSetFraction progressBar processed                   `on` True
     progressBarSetText     progressBar p                           `on` once_a_halfsecond
     widgetGrabFocus cancelButton                                   `on` (updateMode==ForceUpdate)  -- make Cancel button default after operation was finished
 
   backgroundThread 0.5 $ \updateMode -> postGUIAsync$ do
-    -- Имя текущего файла или стадия выполнения команды
+    -- РРјСЏ С‚РµРєСѓС‰РµРіРѕ С„Р°Р№Р»Р° РёР»Рё СЃС‚Р°РґРёСЏ РІС‹РїРѕР»РЅРµРЅРёСЏ РєРѕРјР°РЅРґС‹
     labelSetText curFileLabel =<< val uiMessage
 
-  -- Очищает все поля с информацией о текущем архиве
+  -- РћС‡РёС‰Р°РµС‚ РІСЃРµ РїРѕР»СЏ СЃ РёРЅС„РѕСЂРјР°С†РёРµР№ Рѕ С‚РµРєСѓС‰РµРј Р°СЂС…РёРІРµ
   clearProgressWindow =: do
     set window [windowTitle := " "]
     clearStats
@@ -220,17 +220,17 @@ runIndicators = do
     progressBarSetFraction progressBar 0
     progressBarSetText     progressBar " "
 
-  -- Поехали!
+  -- РџРѕРµС…Р°Р»Рё!
   widgetGrabFocus pauseButton
   return (window, msgbActions)
 
 
--- |Создание полей для вывода статистики
+-- |РЎРѕР·РґР°РЅРёРµ РїРѕР»РµР№ РґР»СЏ РІС‹РІРѕРґР° СЃС‚Р°С‚РёСЃС‚РёРєРё
 createStats = do
   textBox <- tableNew 4 6 False
   labels' <- ref []
 
-  -- Создадим поля для вывода текущей статистики и нарисуем метки к ним
+  -- РЎРѕР·РґР°РґРёРј РїРѕР»СЏ РґР»СЏ РІС‹РІРѕРґР° С‚РµРєСѓС‰РµР№ СЃС‚Р°С‚РёСЃС‚РёРєРё Рё РЅР°СЂРёСЃСѓРµРј РјРµС‚РєРё Рє РЅРёРј
   let newLabel2 x y s = do label1 <- labelNewWithMnemonic =<< i18n s
                            tableAttach textBox label1 (x+0) (x+1) y (y+1) [Expand, Fill] [Expand, Fill] 0 0
                            --set label1 [labelWidthChars := 25]
@@ -242,7 +242,7 @@ createStats = do
                            miscSetAlignment label2 1 0
                            labels' ++= [label2]
                            return [label1,label2]
-      -- Возвращает только поле значения
+      -- Р’РѕР·РІСЂР°С‰Р°РµС‚ С‚РѕР»СЊРєРѕ РїРѕР»Рµ Р·РЅР°С‡РµРЅРёСЏ
       newLabel x y s  =    newLabel2 x y s >>== (!!1)
 
   newLabel 2 0 "     "        -- make space between left and right columns
@@ -259,7 +259,7 @@ createStats = do
   totalCompressed @ [_, totalCompressedLabel] <- newLabel2 3 2 "0253 Total compressed"
   last_cmd' <- ref ""
 
-  -- Процедура, выводящая текущую статистику (indType==INDICATOR_FULL - полноценный индикатор, иначе - только проценты, например операции с RR)
+  -- РџСЂРѕС†РµРґСѓСЂР°, РІС‹РІРѕРґСЏС‰Р°СЏ С‚РµРєСѓС‰СѓСЋ СЃС‚Р°С‚РёСЃС‚РёРєСѓ (indType==INDICATOR_FULL - РїРѕР»РЅРѕС†РµРЅРЅС‹Р№ РёРЅРґРёРєР°С‚РѕСЂ, РёРЅР°С‡Рµ - С‚РѕР»СЊРєРѕ РїСЂРѕС†РµРЅС‚С‹, РЅР°РїСЂРёРјРµСЂ РѕРїРµСЂР°С†РёРё СЃ RR)
   let updateStats indType b total_b (processed :: Double) = do
         ~UI_State { total_files = total_files
                   , total_bytes = total_bytes
@@ -269,11 +269,11 @@ createStats = do
                   , archive_total_compressed = archive_total_compressed
                   }  <-  val ref_ui_state
         total_bytes <- return (if indType==INDICATOR_FULL  then total_bytes  else total_b)
-        -- Общее время с начала операции и момент когда начался показ текущего индикатора прогресса
+        -- РћР±С‰РµРµ РІСЂРµРјСЏ СЃ РЅР°С‡Р°Р»Р° РѕРїРµСЂР°С†РёРё Рё РјРѕРјРµРЅС‚ РєРѕРіРґР° РЅР°С‡Р°Р»СЃСЏ РїРѕРєР°Р· С‚РµРєСѓС‰РµРіРѕ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР°
         secs <- return_real_secs
         sec0 <- val indicator_start_real_secs
 
-        -- Если операция завершена - показываем точные результаты
+        -- Р•СЃР»Рё РѕРїРµСЂР°С†РёСЏ Р·Р°РІРµСЂС€РµРЅР° - РїРѕРєР°Р·С‹РІР°РµРј С‚РѕС‡РЅС‹Рµ СЂРµР·СѓР»СЊС‚Р°С‚С‹
         if b==total_bytes
           then do (labelSetMarkup filesLabel$           ""                           )
                   (labelSetMarkup bytesLabel$           ""                           )
@@ -283,14 +283,14 @@ createStats = do
                   (labelSetMarkup totalBytesLabel$      bold$ show3 total_bytes      )
                   (labelSetMarkup totalCompressedLabel$ bold$ show3 (cbytes)         )                      `on` indType==INDICATOR_FULL
                   (labelSetMarkup totalTimesLabel$      bold$ showHMS (secs)         )
-                  when (b>0) $ do                      -- Поля скорости/коэф. сжатия бессмысленно показывать пока не накоплена хоть какая-то статистика
+                  when (b>0) $ do                      -- РџРѕР»СЏ СЃРєРѕСЂРѕСЃС‚Рё/РєРѕСЌС„. СЃР¶Р°С‚РёСЏ Р±РµСЃСЃРјС‹СЃР»РµРЅРЅРѕ РїРѕРєР°Р·С‹РІР°С‚СЊ РїРѕРєР° РЅРµ РЅР°РєРѕРїР»РµРЅР° С…РѕС‚СЊ РєР°РєР°СЏ-С‚Рѕ СЃС‚Р°С‚РёСЃС‚РёРєР°
                     (labelSetMarkup ratioLabel$         bold$ ratio2 cbytes b++"%"   )                      `on` indType==INDICATOR_FULL
                   when (secs-sec0>0.001) $ do
                     (labelSetMarkup speedLabel$         bold$ showSpeed b (secs-sec0))
 
           else do
 
-        -- Определение Total compressed (точное только при распаковке архива целиком, иначе - оценка)
+        -- РћРїСЂРµРґРµР»РµРЅРёРµ Total compressed (С‚РѕС‡РЅРѕРµ С‚РѕР»СЊРєРѕ РїСЂРё СЂР°СЃРїР°РєРѕРІРєРµ Р°СЂС…РёРІР° С†РµР»РёРєРѕРј, РёРЅР°С‡Рµ - РѕС†РµРЅРєР°)
         cmd <- val ref_command >>== cmd_name
         let total_compressed
               | cmdType cmd == ADD_CMD              =  if b==total_bytes then show3 (cbytes)
@@ -305,32 +305,32 @@ createStats = do
         (labelSetMarkup timesLabel$           bold$ showHMS secs                               )
         (labelSetMarkup totalFilesLabel$      bold$ show3 total_files                          )  `on` indType==INDICATOR_FULL
         (labelSetMarkup totalBytesLabel$      bold$ show3 total_bytes                          )
-        when (b>0 && secs-sec0>0.001) $ do   -- Поля скорости/коэф. сжатия бессмысленно показывать пока не накоплена хоть какая-то статистика
+        when (b>0 && secs-sec0>0.001) $ do   -- РџРѕР»СЏ СЃРєРѕСЂРѕСЃС‚Рё/РєРѕСЌС„. СЃР¶Р°С‚РёСЏ Р±РµСЃСЃРјС‹СЃР»РµРЅРЅРѕ РїРѕРєР°Р·С‹РІР°С‚СЊ РїРѕРєР° РЅРµ РЅР°РєРѕРїР»РµРЅР° С…РѕС‚СЊ РєР°РєР°СЏ-С‚Рѕ СЃС‚Р°С‚РёСЃС‚РёРєР°
         (labelSetMarkup ratioLabel$           bold$ ratio2 cbytes b++"%"                       )  `on` indType==INDICATOR_FULL
         (labelSetMarkup speedLabel$           bold$ showSpeed b (secs-sec0)                    )
-        when (processed>0.001) $ do          -- Поля оценки времени/результата сжатия показываются только после сжатия 0.1% всей информации
+        when (processed>0.001) $ do          -- РџРѕР»СЏ РѕС†РµРЅРєРё РІСЂРµРјРµРЅРё/СЂРµР·СѓР»СЊС‚Р°С‚Р° СЃР¶Р°С‚РёСЏ РїРѕРєР°Р·С‹РІР°СЋС‚СЃСЏ С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ СЃР¶Р°С‚РёСЏ 0.1% РІСЃРµР№ РёРЅС„РѕСЂРјР°С†РёРё
         (labelSetMarkup totalCompressedLabel$ bold$ total_compressed                           )  `on` indType==INDICATOR_FULL
         (labelSetMarkup totalTimesLabel$      bold$ "~"++showHMS (sec0 + (secs-sec0)/processed))
 
-  -- Процедура, очищающая текущую статистику
+  -- РџСЂРѕС†РµРґСѓСЂР°, РѕС‡РёС‰Р°СЋС‰Р°СЏ С‚РµРєСѓС‰СѓСЋ СЃС‚Р°С‚РёСЃС‚РёРєСѓ
   let clearStats  =  val labels' >>= mapM_ (`labelSetMarkup` "     ")
   --
   return (textBox, updateStats, clearStats)
 
 
--- |Создадим подокно для сообщений об ошибках
+-- |РЎРѕР·РґР°РґРёРј РїРѕРґРѕРєРЅРѕ РґР»СЏ СЃРѕРѕР±С‰РµРЅРёР№ РѕР± РѕС€РёР±РєР°С…
 makeBoxForMessages = do
   comment <- scrollableTextView "" []
   widgetSetSizeRequest (widget comment) 0 0
   saved <- ref ""
-  -- Выводить errors/warnings в этот TextView
+  -- Р’С‹РІРѕРґРёС‚СЊ errors/warnings РІ СЌС‚РѕС‚ TextView
   let log msg = postGUIAsync$ do
                   fm <- val fileManagerMode
                   if fm
                     then do saved ++= (msg++"\n")
                     else do widgetSetSizeRequest (widget comment) (-1) (-1)
                             comment ++= (msg++"\n")
-  -- После закрытия FM перенести все сообщения в этот widget
+  -- РџРѕСЃР»Рµ Р·Р°РєСЂС‹С‚РёСЏ FM РїРµСЂРµРЅРµСЃС‚Рё РІСЃРµ СЃРѕРѕР±С‰РµРЅРёСЏ РІ СЌС‚РѕС‚ widget
   let afterFMClose = postGUIAsync$ do
                        msg <- val saved
                        saved =: ""
@@ -343,24 +343,24 @@ makeBoxForMessages = do
 
 
 {-# NOINLINE clearProgressWindow #-}
--- |Операция, очищающая окно индикатора прогресса
+-- |РћРїРµСЂР°С†РёСЏ, РѕС‡РёС‰Р°СЋС‰Р°СЏ РѕРєРЅРѕ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР°
 clearProgressWindow = unsafePerformIO$ newIORef$ return () :: IORef (IO ())
 
--- |Вызывается в начале обработки архива
+-- |Р’С‹Р·С‹РІР°РµС‚СЃСЏ РІ РЅР°С‡Р°Р»Рµ РѕР±СЂР°Р±РѕС‚РєРё Р°СЂС…РёРІР°
 guiStartArchive = gui$ val clearProgressWindow >>= id
 
--- |Вызывается в начале обработки файла
+-- |Р’С‹Р·С‹РІР°РµС‚СЃСЏ РІ РЅР°С‡Р°Р»Рµ РѕР±СЂР°Р±РѕС‚РєРё С„Р°Р№Р»Р°
 guiStartFile = doNothing0
 
--- |Приостановить вывод индикатора прогресса и стереть его следы
+-- |РџСЂРёРѕСЃС‚Р°РЅРѕРІРёС‚СЊ РІС‹РІРѕРґ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР° Рё СЃС‚РµСЂРµС‚СЊ РµРіРѕ СЃР»РµРґС‹
 uiSuspendProgressIndicator = do
   aProgressIndicatorEnabled =: False
 
--- |Возобновить вывод индикатора прогресса и вывести его текущее значение
+-- |Р’РѕР·РѕР±РЅРѕРІРёС‚СЊ РІС‹РІРѕРґ РёРЅРґРёРєР°С‚РѕСЂР° РїСЂРѕРіСЂРµСЃСЃР° Рё РІС‹РІРµСЃС‚Рё РµРіРѕ С‚РµРєСѓС‰РµРµ Р·РЅР°С‡РµРЅРёРµ
 uiResumeProgressIndicator = do
   aProgressIndicatorEnabled =: True
 
--- |Приостановить индикатор (если он запущен) на время выполнения операции
+-- |РџСЂРёРѕСЃС‚Р°РЅРѕРІРёС‚СЊ РёРЅРґРёРєР°С‚РѕСЂ (РµСЃР»Рё РѕРЅ Р·Р°РїСѓС‰РµРЅ) РЅР° РІСЂРµРјСЏ РІС‹РїРѕР»РЅРµРЅРёСЏ РѕРїРµСЂР°С†РёРё
 uiPauseProgressIndicator action =
   bracket (do x <- val aProgressIndicatorEnabled
               aProgressIndicatorEnabled =: False
@@ -376,23 +376,23 @@ myDialogRun dialog  =  uiPauseProgressIndicator$ pauseTiming$ dialogRun dialog
 
 
 ----------------------------------------------------------------------------------------------------
----- GUI-специфичные операции с файлом истории -----------------------------------------------------
+---- GUI-СЃРїРµС†РёС„РёС‡РЅС‹Рµ РѕРїРµСЂР°С†РёРё СЃ С„Р°Р№Р»РѕРј РёСЃС‚РѕСЂРёРё -----------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Сохранить размеры и положение окна в истории
+-- |РЎРѕС…СЂР°РЅРёС‚СЊ СЂР°Р·РјРµСЂС‹ Рё РїРѕР»РѕР¶РµРЅРёРµ РѕРєРЅР° РІ РёСЃС‚РѕСЂРёРё
 hfSaveSizePos hf' window name = do
     (x,y) <- windowGetPosition window
     (w,h) <- widgetGetSize     window
     hfReplaceHistory hf' (name++"Coord") (unwords$ map show [x,y,w,h])
 
--- |Запомним, было ли окно максимизировано
+-- |Р—Р°РїРѕРјРЅРёРј, Р±С‹Р»Рѕ Р»Рё РѕРєРЅРѕ РјР°РєСЃРёРјРёР·РёСЂРѕРІР°РЅРѕ
 hfSaveMaximized hf' name = hfReplaceHistoryBool hf' (name++"Maximized")
 
--- |Восстановить размеры и положение окна из истории
+-- |Р’РѕСЃСЃС‚Р°РЅРѕРІРёС‚СЊ СЂР°Р·РјРµСЂС‹ Рё РїРѕР»РѕР¶РµРЅРёРµ РѕРєРЅР° РёР· РёСЃС‚РѕСЂРёРё
 hfRestoreSizePos hf' window name deflt = do
     coord <- hfGetHistory1 hf' (name++"Coord") deflt
     let a  = coord.$split ' '
-    when (length(a)==4  &&  all isSignedInt a) $ do  -- проверим что a состоит ровно из 4 чисел
+    when (length(a)==4  &&  all isSignedInt a) $ do  -- РїСЂРѕРІРµСЂРёРј С‡С‚Рѕ a СЃРѕСЃС‚РѕРёС‚ СЂРѕРІРЅРѕ РёР· 4 С‡РёСЃРµР»
       let [x,y,w,h] = map readSignedInt a
       windowMove   window x y  `on` x/= -10000
       windowResize window w h  `on` w/= -10000
@@ -401,11 +401,11 @@ hfRestoreSizePos hf' window name deflt = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Запросы к пользователю ("Перезаписать файл?" и т.п.) ------------------------------------------
+---- Р—Р°РїСЂРѕСЃС‹ Рє РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ ("РџРµСЂРµР·Р°РїРёСЃР°С‚СЊ С„Р°Р№Р»?" Рё С‚.Рї.) ------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 {-# NOINLINE askOverwrite #-}
--- |Запрос о перезаписи файла
+-- |Р—Р°РїСЂРѕСЃ Рѕ РїРµСЂРµР·Р°РїРёСЃРё С„Р°Р№Р»Р°
 askOverwrite filename diskFileSize diskFileTime arcfile ref_answer answer_on_u = do
   (title:file:question) <- i18ns ["0078 Confirm File Replace",
                                   "0165 %1\n%2 bytes\nmodified on %3",
@@ -425,7 +425,7 @@ askOverwrite filename diskFileSize diskFileTime arcfile ref_answer answer_on_u =
       f2 = formatn file [storedName arcfile, show3$ fiSize arcfile, formatDateTime$ fiTime arcfile]
   ask (format title filename) (formatn (joinWith "\n" question) [f1,f2]) ref_answer answer_on_u
 
--- |Общий механизм для выдачи запросов к пользователю
+-- |РћР±С‰РёР№ РјРµС…Р°РЅРёР·Рј РґР»СЏ РІС‹РґР°С‡Рё Р·Р°РїСЂРѕСЃРѕРІ Рє РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ
 ask title question ref_answer answer_on_u =  do
   old_answer <- val ref_answer
   new_answer <- case old_answer of
@@ -438,20 +438,20 @@ ask title question ref_answer answer_on_u =  do
     "u" -> return answer_on_u
     _   -> return (new_answer `elem` ["y","a"])
 
--- |Собственно общение с пользователем происходит здесь
+-- |РЎРѕР±СЃС‚РІРµРЅРЅРѕ РѕР±С‰РµРЅРёРµ СЃ РїРѕР»СЊР·РѕРІР°С‚РµР»РµРј РїСЂРѕРёСЃС…РѕРґРёС‚ Р·РґРµСЃСЊ
 ask_user title question  =  gui $ do
-  -- Создадим диалог
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі
   bracketCtrlBreak "ask_user" (messageDialogNew Nothing [] MessageQuestion ButtonsNone question) widgetDestroy $ \dialog -> do
   set dialog [windowTitle          := title,
               windowWindowPosition := WinPosCenter]
 {-
-  -- Запрос к пользователю
+  -- Р—Р°РїСЂРѕСЃ Рє РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ
   upbox <- dialogGetUpper dialog
   label <- labelNew$ Just$ question++"?"
   boxPackStart  upbox label PackGrow 0
   widgetShowAll upbox
 -}
-  -- Кнопки для всех возможных ответов
+  -- РљРЅРѕРїРєРё РґР»СЏ РІСЃРµС… РІРѕР·РјРѕР¶РЅС‹С… РѕС‚РІРµС‚РѕРІ
   hbox <- dialogGetActionArea dialog
   buttonBox <- tableNew 3 3 True
   boxPackStart hbox buttonBox PackGrow 0
@@ -466,7 +466,7 @@ ask_user title question  =  gui $ do
       dialogAddActionWidget dialog button (ResponseUser id)
   widgetShowAll hbox
 
-  -- Получить ответ в виде буквы: y/n/a/...
+  -- РџРѕР»СѓС‡РёС‚СЊ РѕС‚РІРµС‚ РІ РІРёРґРµ Р±СѓРєРІС‹: y/n/a/...
   (ResponseUser id) <- myDialogRun dialog
   let answer = (split '/' valid_answers) !! (id-1)
   when (answer=="q") $ do
@@ -474,26 +474,26 @@ ask_user title question  =  gui $ do
   return answer
 
 
--- Ответы, возвращаемые ask_user, и соответствующие им надписи на кнопках, построчно
+-- РћС‚РІРµС‚С‹, РІРѕР·РІСЂР°С‰Р°РµРјС‹Рµ ask_user, Рё СЃРѕРѕС‚РІРµС‚СЃС‚РІСѓСЋС‰РёРµ РёРј РЅР°РґРїРёСЃРё РЅР° РєРЅРѕРїРєР°С…, РїРѕСЃС‚СЂРѕС‡РЅРѕ
 valid_answers = "y/n/q/a/s/u"
 buttons       = ["0079 _Yes/0080 _No/0081 _Cancel"
                 ,"0082 Yes to _All/0083 No to A_ll/0084 _Update all"]
 
 
 ----------------------------------------------------------------------------------------------------
----- Запрос паролей --------------------------------------------------------------------------------
+---- Р—Р°РїСЂРѕСЃ РїР°СЂРѕР»РµР№ --------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Запрос пароля при шифровании/дешифровании. Используется невидимый ввод.
--- При шифровании пароль надо ввести дважды - для защиты от ошибок при вводе
+-- |Р—Р°РїСЂРѕСЃ РїР°СЂРѕР»СЏ РїСЂРё С€РёС„СЂРѕРІР°РЅРёРё/РґРµС€РёС„СЂРѕРІР°РЅРёРё. РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ РЅРµРІРёРґРёРјС‹Р№ РІРІРѕРґ.
+-- РџСЂРё С€РёС„СЂРѕРІР°РЅРёРё РїР°СЂРѕР»СЊ РЅР°РґРѕ РІРІРµСЃС‚Рё РґРІР°Р¶РґС‹ - РґР»СЏ Р·Р°С‰РёС‚С‹ РѕС‚ РѕС€РёР±РѕРє РїСЂРё РІРІРѕРґРµ
 ask_passwords = ( ask_password_dialog "0076 Enter encryption password" 2
                 , ask_password_dialog "0077 Enter decryption password" 1
-                , doNothing0   -- вызывается при неправильном пароле
+                , doNothing0   -- РІС‹Р·С‹РІР°РµС‚СЃСЏ РїСЂРё РЅРµРїСЂР°РІРёР»СЊРЅРѕРј РїР°СЂРѕР»Рµ
                 )
 
--- |Диалог запроса пароля.
+-- |Р”РёР°Р»РѕРі Р·Р°РїСЂРѕСЃР° РїР°СЂРѕР»СЏ.
 ask_password_dialog title' amount opt_parseData = gui $ do
-  -- Создадим диалог со стандартными кнопками OK/Cancel
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
   bracketCtrlBreak "ask_password_dialog" dialogNew widgetDestroy $ \dialog -> do
   title <- i18n title'
   set dialog [windowTitle          := title,
@@ -501,9 +501,9 @@ ask_password_dialog title' amount opt_parseData = gui $ do
   okButton <- addStdButton dialog ResponseOk
   addStdButton dialog ResponseCancel
 
-  -- Создаёт таблицу с полями для ввода одного или двух паролей
+  -- РЎРѕР·РґР°С‘С‚ С‚Р°Р±Р»РёС†Сѓ СЃ РїРѕР»СЏРјРё РґР»СЏ РІРІРѕРґР° РѕРґРЅРѕРіРѕ РёР»Рё РґРІСѓС… РїР°СЂРѕР»РµР№
   (pwdTable, pwds@[pwd1,pwd2]) <- pwdBox amount
-  -- Процедура прверки правильности введённых паролей
+  -- РџСЂРѕС†РµРґСѓСЂР° РїСЂРІРµСЂРєРё РїСЂР°РІРёР»СЊРЅРѕСЃС‚Рё РІРІРµРґС‘РЅРЅС‹С… РїР°СЂРѕР»РµР№
   let validate = do [pwd1', pwd2'] <- mapM val pwds
                     return (pwd1'>"" && pwd1'==pwd2')
   for pwds (`onEntryActivate` whenM validate (buttonClicked okButton))
@@ -512,7 +512,7 @@ ask_password_dialog title' amount opt_parseData = gui $ do
     return False
   okButton `widgetSetSensitivity` False
 
-  -- Добавим пробелы вокруг таблицы и кинем её на форму
+  -- Р”РѕР±Р°РІРёРј РїСЂРѕР±РµР»С‹ РІРѕРєСЂСѓРі С‚Р°Р±Р»РёС†С‹ Рё РєРёРЅРµРј РµС‘ РЅР° С„РѕСЂРјСѓ
   set pwdTable [containerBorderWidth := 10]
   upbox <- dialogGetUpper dialog
   boxPackStart  upbox pwdTable PackGrow 0
@@ -528,15 +528,15 @@ ask_password_dialog title' amount opt_parseData = gui $ do
 
 {-# NOINLINE ask_passwords #-}
 
--- |Создаёт таблицу с полями для ввода одного или двух паролей
+-- |РЎРѕР·РґР°С‘С‚ С‚Р°Р±Р»РёС†Сѓ СЃ РїРѕР»СЏРјРё РґР»СЏ РІРІРѕРґР° РѕРґРЅРѕРіРѕ РёР»Рё РґРІСѓС… РїР°СЂРѕР»РµР№
 pwdBox amount = do
   pwdTable <- tableNew 2 amount False
   tableSetColSpacings pwdTable 0
-  let newField y s = do -- Надписи в левом столбце
+  let newField y s = do -- РќР°РґРїРёСЃРё РІ Р»РµРІРѕРј СЃС‚РѕР»Р±С†Рµ
                         label <- labelNewWithMnemonic =<< i18n s
                         tableAttach pwdTable label 0 1 (y-1) y [Fill] [Expand, Fill] 5 0
                         miscSetAlignment label 0 0.5
-                        -- Поля ввода пароля в правом столбце
+                        -- РџРѕР»СЏ РІРІРѕРґР° РїР°СЂРѕР»СЏ РІ РїСЂР°РІРѕРј СЃС‚РѕР»Р±С†Рµ
                         pwd <- entryNew
                         set pwd [entryVisibility := False, entryActivatesDefault := True]
                         tableAttach pwdTable pwd 1 2 (y-1) y [Expand, Shrink, Fill] [Expand, Fill] 5 0
@@ -547,7 +547,7 @@ pwdBox amount = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Ввод/вывод комментариев к архиву  -------------------------------------------------------------
+---- Р’РІРѕРґ/РІС‹РІРѕРґ РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ Рє Р°СЂС…РёРІСѓ  -------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 {-# NOINLINE uiPrintArcComment #-}
@@ -575,10 +575,10 @@ uiInputArcComment old_comment = gui$ do
 
 
 ----------------------------------------------------------------------------------------------------
----- Библиотека ------------------------------------------------------------------------------------
+---- Р‘РёР±Р»РёРѕС‚РµРєР° ------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
--- |Выполнить операцию в GUI-треде
+-- |Р’С‹РїРѕР»РЅРёС‚СЊ РѕРїРµСЂР°С†РёСЋ РІ GUI-С‚СЂРµРґРµ
 gui action = do
   gui <- val guiThread
   my  <- getOsThreadId
@@ -588,11 +588,11 @@ gui action = do
   whenJustM (val x) throwIO
   return y
 
--- |Глобальная переменная, хранящая тултипы контролов на текущей форме
+-- |Р“Р»РѕР±Р°Р»СЊРЅР°СЏ РїРµСЂРµРјРµРЅРЅР°СЏ, С…СЂР°РЅСЏС‰Р°СЏ С‚СѓР»С‚РёРїС‹ РєРѕРЅС‚СЂРѕР»РѕРІ РЅР° С‚РµРєСѓС‰РµР№ С„РѕСЂРјРµ
 tooltips :: IORef Tooltips = unsafePerformIO$ ref$ error "undefined GUI::tooltips"
 tooltip w s = do s <- i18n s; t <- val tooltips; tooltipsSetTip t w s ""
 
--- |Создать контрол, дав ему локализованную надпись и тултип
+-- |РЎРѕР·РґР°С‚СЊ РєРѕРЅС‚СЂРѕР», РґР°РІ РµРјСѓ Р»РѕРєР°Р»РёР·РѕРІР°РЅРЅСѓСЋ РЅР°РґРїРёСЃСЊ Рё С‚СѓР»С‚РёРї
 i18t title create = do
   (label, t) <- i18n' title
   control <- create label
@@ -676,7 +676,7 @@ instance GtkWidgetClass (GtkWidget gw a) gw a where
   saveHistory   = gwSaveHistory
   rereadHistory = gwRereadHistory
 
--- |Пустой GtkWidget
+-- |РџСѓСЃС‚РѕР№ GtkWidget
 gtkWidget = GtkWidget { gwWidget        = undefined
                       , gwGetTitle      = undefined
                       , gwSetTitle      = undefined
@@ -688,12 +688,12 @@ gtkWidget = GtkWidget { gwWidget        = undefined
                       , gwRereadHistory = undefined
                       }
 
--- Использовать жирный Pango Markup для переданного текста
+-- РСЃРїРѕР»СЊР·РѕРІР°С‚СЊ Р¶РёСЂРЅС‹Р№ Pango Markup РґР»СЏ РїРµСЂРµРґР°РЅРЅРѕРіРѕ С‚РµРєСЃС‚Р°
 bold text = "<b>"++text++"</b>"
 
 
 {-# NOINLINE eventKey #-}
--- |Возвращает полное имя клавиши, например <Alt><Ctrl>M
+-- |Р’РѕР·РІСЂР°С‰Р°РµС‚ РїРѕР»РЅРѕРµ РёРјСЏ РєР»Р°РІРёС€Рё, РЅР°РїСЂРёРјРµСЂ <Alt><Ctrl>M
 eventKey (Key {eventKeyName = name, eventModifier = modifier}) =
   let mshow Shift   = "<Shift>"
       mshow Control = "<Ctrl>"
@@ -704,7 +704,7 @@ eventKey (Key {eventKeyName = name, eventModifier = modifier}) =
 
 
 {-# NOINLINE addStdButton #-}
--- |Добавить к диалогу стандартную кнопку со стандартной иконкой
+-- |Р”РѕР±Р°РІРёС‚СЊ Рє РґРёР°Р»РѕРіСѓ СЃС‚Р°РЅРґР°СЂС‚РЅСѓСЋ РєРЅРѕРїРєСѓ СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅРѕР№ РёРєРѕРЅРєРѕР№
 addStdButton dialog responseId = do
   let (emsg,item) = case responseId of
                       ResponseYes            -> ("0079 _Yes",    stockYes         )
@@ -724,44 +724,44 @@ addStdButton dialog responseId = do
 
 aResponseMyYes  = ResponseUser 1
 aResponseMyOk   = ResponseUser 2
--- |Кнопка фонового выполнения команды
+-- |РљРЅРѕРїРєР° С„РѕРЅРѕРІРѕРіРѕ РІС‹РїРѕР»РЅРµРЅРёСЏ РєРѕРјР°РЅРґС‹
 aResponseDetach = ResponseUser 3
 
 
 {-# NOINLINE debugMsg #-}
--- |Диалог с отладочным сообщением
+-- |Р”РёР°Р»РѕРі СЃ РѕС‚Р»Р°РґРѕС‡РЅС‹Рј СЃРѕРѕР±С‰РµРЅРёРµРј
 debugMsg msg = do
   bracketCtrlBreak "debugMsg" (messageDialogNew (Nothing) [] MessageError ButtonsClose msg) widgetDestroy $ \dialog -> do
   dialogRun dialog
   return ()
 
--- |Диалог с информационным сообщением
+-- |Р”РёР°Р»РѕРі СЃ РёРЅС„РѕСЂРјР°С†РёРѕРЅРЅС‹Рј СЃРѕРѕР±С‰РµРЅРёРµРј
 msgBox window dialogType msg  =  askConfirmation [ResponseClose] window msg  >>  return ()
 
--- |Запросить у пользователя подтверждение операции
+-- |Р—Р°РїСЂРѕСЃРёС‚СЊ Сѓ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ РѕРїРµСЂР°С†РёРё
 askOkCancel = askConfirmation [ResponseOk,  ResponseCancel]
 askYesNo    = askConfirmation [ResponseYes, ResponseNo]
 {-# NOINLINE askConfirmation #-}
 askConfirmation buttons window msg = do
-  -- Создадим диалог с единственной кнопкой Close
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃ РµРґРёРЅСЃС‚РІРµРЅРЅРѕР№ РєРЅРѕРїРєРѕР№ Close
   bracketCtrlBreak "askConfirmation" dialogNew widgetDestroy $ \dialog -> do
     set dialog [windowTitle        := aARC_NAME,
                 windowTransientFor := window,
                 containerBorderWidth := 10]
     mapM_ (addStdButton dialog) buttons
-    -- Напечатаем в нём сообщение
+    -- РќР°РїРµС‡Р°С‚Р°РµРј РІ РЅС‘Рј СЃРѕРѕР±С‰РµРЅРёРµ
     label <- labelNew.Just =<< i18n msg
     upbox <- dialogGetUpper dialog
     label `set` [labelWrap := True]
     boxPackStart  upbox label PackGrow 20
     widgetShowAll upbox
-    -- И запустим
+    -- Р Р·Р°РїСѓСЃС‚РёРј
     dialogRun dialog >>== (==buttons!!0)
 
 {-# NOINLINE inputString #-}
--- |Запросить у пользователя строку
+-- |Р—Р°РїСЂРѕСЃРёС‚СЊ Сѓ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃС‚СЂРѕРєСѓ
 inputString window msg = do
-  -- Создадим диалог со стандартными кнопками OK/Cancel
+  -- РЎРѕР·РґР°РґРёРј РґРёР°Р»РѕРі СЃРѕ СЃС‚Р°РЅРґР°СЂС‚РЅС‹РјРё РєРЅРѕРїРєР°РјРё OK/Cancel
   bracketCtrlBreak "inputString" dialogNew widgetDestroy $ \dialog -> do
     set dialog [windowTitle        := msg,
                 windowTransientFor := window]
@@ -784,7 +784,7 @@ inputString window msg = do
 
 
 {-# NOINLINE boxed #-}
--- |Создать control и поместить его в hbox
+-- |РЎРѕР·РґР°С‚СЊ control Рё РїРѕРјРµСЃС‚РёС‚СЊ РµРіРѕ РІ hbox
 boxed makeControl title = do
   hbox    <- hBoxNew False 0
   control <- makeControl .$i18t title
@@ -793,13 +793,13 @@ boxed makeControl title = do
 
 
 {-# NOINLINE label #-}
--- |Метка
+-- |РњРµС‚РєР°
 label title   =  do (hbox, _) <- boxed labelNewWithMnemonic title
                     return gtkWidget {gwWidget = hbox}
 
 
 {-# NOINLINE button #-}
--- |Кнопка
+-- |РљРЅРѕРїРєР°
 button title  =  do
   (hbox, control) <- boxed buttonNewWithMnemonic title
   return gtkWidget { gwWidget   = hbox
@@ -810,7 +810,7 @@ button title  =  do
 
 
 {-# NOINLINE checkBox #-}
--- |Чекбокс
+-- |Р§РµРєР±РѕРєСЃ
 checkBox title = do
   (hbox, control) <- boxed checkButtonNewWithMnemonic title
   return gtkWidget { gwWidget      = hbox
@@ -821,7 +821,7 @@ checkBox title = do
 
 
 {-# NOINLINE expander #-}
--- |Экспандер
+-- |Р­РєСЃРїР°РЅРґРµСЂ
 expander title = do
   (hbox, control) <- boxed expanderNewWithMnemonic title
   inner_hbox <- hBoxNew False 0    -- We should return it too in order to allow inserting controls inside Expander!!!
@@ -834,7 +834,7 @@ expander title = do
 
 
 {-# NOINLINE comboBox #-}
--- |Создаёт комбобокс, содержащий заданный набор альтернатив
+-- |РЎРѕР·РґР°С‘С‚ РєРѕРјР±РѕР±РѕРєСЃ, СЃРѕРґРµСЂР¶Р°С‰РёР№ Р·Р°РґР°РЅРЅС‹Р№ РЅР°Р±РѕСЂ Р°Р»СЊС‚РµСЂРЅР°С‚РёРІ
 comboBox title labels = do
   hbox  <- hBoxNew False 0
   label <- labelNewWithMnemonic .$i18t title
@@ -842,7 +842,7 @@ comboBox title labels = do
   for labels (\l -> New.comboBoxAppendText combo =<< i18n l)
   boxPackStart  hbox  label  PackNatural 5
   boxPackStart  hbox  combo  PackGrow    5
-  widgetSetSizeRequest combo 10 (-1)           -- уменьшим размер кобо-бокса, посольку иначе диалог сжатия становится слишком широк
+  widgetSetSizeRequest combo 10 (-1)           -- СѓРјРµРЅСЊС€РёРј СЂР°Р·РјРµСЂ РєРѕР±Рѕ-Р±РѕРєСЃР°, РїРѕСЃРѕР»СЊРєСѓ РёРЅР°С‡Рµ РґРёР°Р»РѕРі СЃР¶Р°С‚РёСЏ СЃС‚Р°РЅРѕРІРёС‚СЃСЏ СЃР»РёС€РєРѕРј С€РёСЂРѕРє
   return gtkWidget { gwWidget      = hbox
                    , gwGetValue    = New.comboBoxGetActive combo >>== fromMaybe 0
                    , gwSetValue    = New.comboBoxSetActive combo
@@ -850,14 +850,14 @@ comboBox title labels = do
 
 
 {-# NOINLINE simpleComboBox #-}
--- |Создаёт комбобокс, содержащий заданный набор альтернатив
+-- |РЎРѕР·РґР°С‘С‚ РєРѕРјР±РѕР±РѕРєСЃ, СЃРѕРґРµСЂР¶Р°С‰РёР№ Р·Р°РґР°РЅРЅС‹Р№ РЅР°Р±РѕСЂ Р°Р»СЊС‚РµСЂРЅР°С‚РёРІ
 simpleComboBox labels = do
   combo <- New.comboBoxNewText
   for labels (New.comboBoxAppendText combo)
   return combo
 
 {-# NOINLINE makePopupMenu #-}
--- |Создаёт popup menu
+-- |РЎРѕР·РґР°С‘С‚ popup menu
 makePopupMenu action labels = do
   m <- menuNew
   mapM_ (mkitem m) labels
@@ -871,21 +871,21 @@ makePopupMenu action labels = do
 
 
 {-# NOINLINE radioFrame #-}
--- |Создаёт фрейм, содержащий набор радиокнопок и возвращает этот фрейм
---  плюс процедуру для чтения текущей выбранной кнопки
+-- |РЎРѕР·РґР°С‘С‚ С„СЂРµР№Рј, СЃРѕРґРµСЂР¶Р°С‰РёР№ РЅР°Р±РѕСЂ СЂР°РґРёРѕРєРЅРѕРїРѕРє Рё РІРѕР·РІСЂР°С‰Р°РµС‚ СЌС‚РѕС‚ С„СЂРµР№Рј
+--  РїР»СЋСЃ РїСЂРѕС†РµРґСѓСЂСѓ РґР»СЏ С‡С‚РµРЅРёСЏ С‚РµРєСѓС‰РµР№ РІС‹Р±СЂР°РЅРЅРѕР№ РєРЅРѕРїРєРё
 radioFrame title (label1:labels) = do
-  -- Создать радио-кнопки, объединив их в одну группу
+  -- РЎРѕР·РґР°С‚СЊ СЂР°РґРёРѕ-РєРЅРѕРїРєРё, РѕР±СЉРµРґРёРЅРёРІ РёС… РІ РѕРґРЅСѓ РіСЂСѓРїРїСѓ
   radio1 <- radioButtonNewWithMnemonic .$i18t label1
   radios <- mapM (\title -> radioButtonNewWithMnemonicFromWidget radio1 .$i18t title) labels
   let buttons = radio1:radios
-  -- Упаковать их вертикально и заставить выполнять событие, запомненное в переменной onChanged
+  -- РЈРїР°РєРѕРІР°С‚СЊ РёС… РІРµСЂС‚РёРєР°Р»СЊРЅРѕ Рё Р·Р°СЃС‚Р°РІРёС‚СЊ РІС‹РїРѕР»РЅСЏС‚СЊ СЃРѕР±С‹С‚РёРµ, Р·Р°РїРѕРјРЅРµРЅРЅРѕРµ РІ РїРµСЂРµРјРµРЅРЅРѕР№ onChanged
   vbox <- vBoxNew False 0
   onChanged <- ref doNothing0
   for buttons $ \button -> do boxPackStart vbox button PackNatural 0
                               button `onToggled` do
                                 whenM (val button) $ do
                                   val onChanged >>= id
-  -- Создать рамочку вокруг кнопок
+  -- РЎРѕР·РґР°С‚СЊ СЂР°РјРѕС‡РєСѓ РІРѕРєСЂСѓРі РєРЅРѕРїРѕРє
   frame <- i18t title $ \title -> do
              frame <- frameNew
              set frame [frameLabel := title.$ deleteIf (=='_'), containerChild := vbox]
@@ -898,34 +898,34 @@ radioFrame title (label1:labels) = do
 
 
 {-# NOINLINE twoColumnTable #-}
--- |Двухколоночная таблица, отображающая заданные метки+данные
+-- |Р”РІСѓС…РєРѕР»РѕРЅРѕС‡РЅР°СЏ С‚Р°Р±Р»РёС†Р°, РѕС‚РѕР±СЂР°Р¶Р°СЋС‰Р°СЏ Р·Р°РґР°РЅРЅС‹Рµ РјРµС‚РєРё+РґР°РЅРЅС‹Рµ
 twoColumnTable dataset = do
   (table, setLabels) <- emptyTwoColumnTable$ map fst dataset
   zipWithM_ ($) setLabels (map snd dataset)
   return table
 
 {-# NOINLINE emptyTwoColumnTable #-}
--- |Двухколоночная таблица: принимает список меток для левой колонки
--- и возвращает список операций setLabels для помещения данных во вторую колонку
+-- |Р”РІСѓС…РєРѕР»РѕРЅРѕС‡РЅР°СЏ С‚Р°Р±Р»РёС†Р°: РїСЂРёРЅРёРјР°РµС‚ СЃРїРёСЃРѕРє РјРµС‚РѕРє РґР»СЏ Р»РµРІРѕР№ РєРѕР»РѕРЅРєРё
+-- Рё РІРѕР·РІСЂР°С‰Р°РµС‚ СЃРїРёСЃРѕРє РѕРїРµСЂР°С†РёР№ setLabels РґР»СЏ РїРѕРјРµС‰РµРЅРёСЏ РґР°РЅРЅС‹С… РІРѕ РІС‚РѕСЂСѓСЋ РєРѕР»РѕРЅРєСѓ
 emptyTwoColumnTable dataset = do
   table <- tableNew (length dataset) 2 False
-  -- Создадим поля для вывода текущей статистики и нарисуем метки к ним
+  -- РЎРѕР·РґР°РґРёРј РїРѕР»СЏ РґР»СЏ РІС‹РІРѕРґР° С‚РµРєСѓС‰РµР№ СЃС‚Р°С‚РёСЃС‚РёРєРё Рё РЅР°СЂРёСЃСѓРµРј РјРµС‚РєРё Рє РЅРёРј
   setLabels <- foreach (zip [0..] dataset) $ \(y,s) -> do
-      -- Первая колонка
+      -- РџРµСЂРІР°СЏ РєРѕР»РѕРЅРєР°
       label <- labelNewWithMnemonic =<< i18n s;  let x=0
       tableAttach table label (x+0) (x+1) y (y+1) [Expand, Fill] [Expand, Fill] 0 0
       miscSetAlignment label 0 0     --set label [labelWidthChars := 25]
-      -- Вторая колонка
+      -- Р’С‚РѕСЂР°СЏ РєРѕР»РѕРЅРєР°
       label <- labelNew Nothing
       tableAttach table label (x+1) (x+2) y (y+1) [Expand, Fill] [Expand, Fill] 10 0
       set label [labelSelectable := True]
       miscSetAlignment label 1 0
-      -- Возвратим операцию, устанавливающую текст второй метки (предназначенной для вывода данных)
+      -- Р’РѕР·РІСЂР°С‚РёРј РѕРїРµСЂР°С†РёСЋ, СѓСЃС‚Р°РЅР°РІР»РёРІР°СЋС‰СѓСЋ С‚РµРєСЃС‚ РІС‚РѕСЂРѕР№ РјРµС‚РєРё (РїСЂРµРґРЅР°Р·РЅР°С‡РµРЅРЅРѕР№ РґР»СЏ РІС‹РІРѕРґР° РґР°РЅРЅС‹С…)
       return$ \text -> labelSetMarkup label$ bold$ text
   return (table, setLabels)
 
 {-# NOINLINE scrollableTextView #-}
--- |Прокручиваемый TextView
+-- |РџСЂРѕРєСЂСѓС‡РёРІР°РµРјС‹Р№ TextView
 scrollableTextView s attributes = do
   control <- newTextViewWithText s
   set control attributes
@@ -938,18 +938,18 @@ scrollableTextView s attributes = do
                    , gwSetValue = (control=:)
                    }
 
--- |Создаёт новый объект TextView с заданным текстом
+-- |РЎРѕР·РґР°С‘С‚ РЅРѕРІС‹Р№ РѕР±СЉРµРєС‚ TextView СЃ Р·Р°РґР°РЅРЅС‹Рј С‚РµРєСЃС‚РѕРј
 newTextViewWithText s = do
   textView <- textViewNew
   textViewSetText textView s
   return textView
 
--- |Задаёт текст, отображаемый в TextView
+-- |Р—Р°РґР°С‘С‚ С‚РµРєСЃС‚, РѕС‚РѕР±СЂР°Р¶Р°РµРјС‹Р№ РІ TextView
 textViewSetText textView s = do
   buffer <- textViewGetBuffer textView
   textBufferSetText buffer s
 
--- |Считывает текст, отображаемый в TextView
+-- |РЎС‡РёС‚С‹РІР°РµС‚ С‚РµРєСЃС‚, РѕС‚РѕР±СЂР°Р¶Р°РµРјС‹Р№ РІ TextView
 textViewGetText textView = do
   buffer <- textViewGetBuffer      textView
   start  <- textBufferGetStartIter buffer
@@ -958,17 +958,17 @@ textViewGetText textView = do
 
 
 ----------------------------------------------------------------------------------------------------
----- Выбор файла -----------------------------------------------------------------------------------
+---- Р’С‹Р±РѕСЂ С„Р°Р№Р»Р° -----------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------------
 
 #if defined(FREEARC_WIN)
 
 {-# NOINLINE chooseFile #-}
--- |Выбор файла через диалог
+-- |Р’С‹Р±РѕСЂ С„Р°Р№Р»Р° С‡РµСЂРµР· РґРёР°Р»РѕРі
 chooseFile parentWindow dialogType dialogTitle filters getFilename setFilename = do
   title <- i18n dialogTitle
   filename <- getFilename >>== windosifyPath
-  -- Строка фильтров состоит из пар (название,шаблоны), разделённых NULL char, плюс дополнительный NULL char в конце
+  -- РЎС‚СЂРѕРєР° С„РёР»СЊС‚СЂРѕРІ СЃРѕСЃС‚РѕРёС‚ РёР· РїР°СЂ (РЅР°Р·РІР°РЅРёРµ,С€Р°Р±Р»РѕРЅС‹), СЂР°Р·РґРµР»С‘РЅРЅС‹С… NULL char, РїР»СЋСЃ РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ NULL char РІ РєРѕРЅС†Рµ
   filterStr <- prepareFilters filters >>== map (join2 "\0") >>== joinWith "\0" >>== (++"\0")
   withCFilePath title            $ \c_prompt   -> do
   withCFilePath filename         $ \c_filename -> do
@@ -995,7 +995,7 @@ foreign import ccall safe "Environment.h GuiFormatDateTime"
 #else
 
 {-# NOINLINE chooseFile #-}
--- |Выбор файла через диалог
+-- |Р’С‹Р±РѕСЂ С„Р°Р№Р»Р° С‡РµСЂРµР· РґРёР°Р»РѕРі
 chooseFile parentWindow dialogType dialogTitle filters getFilename setFilename = do
   title <- i18n dialogTitle
   filename <- getFilename
@@ -1012,7 +1012,7 @@ chooseFile parentWindow dialogType dialogTitle filters getFilename setFilename =
         setFilename (utf8_to_unicode filename)
 
 {-# NOINLINE addFilters #-}
--- |Установить фильтры для выбора файла
+-- |РЈСЃС‚Р°РЅРѕРІРёС‚СЊ С„РёР»СЊС‚СЂС‹ РґР»СЏ РІС‹Р±РѕСЂР° С„Р°Р№Р»Р°
 addFilters chooserDialog filters = do
   for filters $ \(text, patterns) -> do
     filt <- fileFilterNew
@@ -1025,7 +1025,7 @@ guiFormatDateTime = formatDateTime
 #endif
 
 
--- |Подготовить фильтры к использованию в диалоге
+-- |РџРѕРґРіРѕС‚РѕРІРёС‚СЊ С„РёР»СЊС‚СЂС‹ Рє РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЋ РІ РґРёР°Р»РѕРіРµ
 prepareFilters filters = do
   foreach (filters &&& filters++["0309 All files (*)"]) $ \element -> do
     text <- i18n element

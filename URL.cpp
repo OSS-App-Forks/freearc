@@ -76,7 +76,7 @@ URL *url_open (char *_url)
     url->curpos   = 0;
     url->hURL     = NULL;
 
-    // инициализируем WinInet
+    // РёРЅРёС†РёР°Р»РёР·РёСЂСѓРµРј WinInet
     hInternet = hInternet? hInternet :
            InternetOpenA(
              "FreeArc/0.52",
@@ -85,7 +85,7 @@ URL *url_open (char *_url)
              0);
     if (!hInternet)  {url_close(url); return NULL;}
 
-    // True, если это ftp url
+    // True, РµСЃР»Рё СЌС‚Рѕ ftp url
     url->isFTP = start_with (_url, "ftp://");
 
     if (url->isFTP) {
@@ -109,7 +109,7 @@ URL *url_open (char *_url)
             portnum = atoi(port);
         }
 
-        // Создаём FTP сессию
+        // РЎРѕР·РґР°С‘Рј FTP СЃРµСЃСЃРёСЋ
         url->hConnect = InternetConnectA(
                           hInternet,
                           server,
@@ -236,14 +236,14 @@ int url_readp (URL *url, int64 offset, char *buf, int size)
     }
     if (!url->hURL)  return -1;
 
-    int bytes;  // сколько байт уже прочитано
+    int bytes;  // СЃРєРѕР»СЊРєРѕ Р±Р°Р№С‚ СѓР¶Рµ РїСЂРѕС‡РёС‚Р°РЅРѕ
     for (bytes=0; bytes<size;)
     {
         DWORD dwBytesRead;
-        // читаем данные
+        // С‡РёС‚Р°РµРј РґР°РЅРЅС‹Рµ
         InternetReadFile (url->hURL,  buf, size-bytes,  &dwBytesRead);
 
-        // выход из цикла при ошибке или завершении
+        // РІС‹С…РѕРґ РёР· С†РёРєР»Р° РїСЂРё РѕС€РёР±РєРµ РёР»Рё Р·Р°РІРµСЂС€РµРЅРёРё
         if (dwBytesRead == 0)
             break;
 

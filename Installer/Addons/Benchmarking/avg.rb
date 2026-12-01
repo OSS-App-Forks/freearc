@@ -11,12 +11,12 @@ def abort(a)
   exit 1
 end
 
-# Читаем
+# Р§РёС‚Р°РµРј
 
   for str in ARGF
     str = str.chomp.chomp
 
-    # Определяем заголовок/архиватор/режим/результаты: header, archiver, mode, results
+    # РћРїСЂРµРґРµР»СЏРµРј Р·Р°РіРѕР»РѕРІРѕРє/Р°СЂС…РёРІР°С‚РѕСЂ/СЂРµР¶РёРј/СЂРµР·СѓР»СЊС‚Р°С‚С‹: header, archiver, mode, results
     if str==""               then lines <<= "" unless lines[-1]==""; next; end
     if str.include? "bytes"  then header=str; next; end
     if str[0]!=32            then archiver=str; next; end
@@ -25,16 +25,16 @@ end
     mode = mode.strip
     results = result.split.map{|x|x.to_f}
 
-    # Добавляем архиватор+режим в список, если их там раньше не было
+    # Р”РѕР±Р°РІР»СЏРµРј Р°СЂС…РёРІР°С‚РѕСЂ+СЂРµР¶РёРј РІ СЃРїРёСЃРѕРє, РµСЃР»Рё РёС… С‚Р°Рј СЂР°РЅСЊС€Рµ РЅРµ Р±С‹Р»Рѕ
     line = [archiver, mode]
     lines <<= line  unless lines.include?(line)
     cnt[line] += 1
 
-    # Проверяем, что количество элементов результата не зависит от заголовка
+    # РџСЂРѕРІРµСЂСЏРµРј, С‡С‚Рѕ РєРѕР»РёС‡РµСЃС‚РІРѕ СЌР»РµРјРµРЅС‚РѕРІ СЂРµР·СѓР»СЊС‚Р°С‚Р° РЅРµ Р·Р°РІРёСЃРёС‚ РѕС‚ Р·Р°РіРѕР»РѕРІРєР°
     rescnt[line] ||= results.length
     if rescnt[line] != results.length  then abort ["Different amounts of results for:", line]; end
 
-    # Суммируем данные независимо от заголовка
+    # РЎСѓРјРјРёСЂСѓРµРј РґР°РЅРЅС‹Рµ РЅРµР·Р°РІРёСЃРёРјРѕ РѕС‚ Р·Р°РіРѕР»РѕРІРєР°
     results.each_index  { |i|
       sum[archiver]          ||= {}
       sum[archiver][mode]    ||= []
@@ -43,7 +43,7 @@ end
     }
   end
 
-# Проверяем
+# РџСЂРѕРІРµСЂСЏРµРј
 
   i1 = cnt.keys[0]
   n1 = cnt[i1]
@@ -51,7 +51,7 @@ end
     if n != n1 then abort ["Different amounts of lines:", {i1=>n1}, {i=>n}]; end
   end
 
-# Печатаем
+# РџРµС‡Р°С‚Р°РµРј
 
   last_archiver = ''
   for archiver, mode in lines
