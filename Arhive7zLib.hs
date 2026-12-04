@@ -542,7 +542,7 @@ type SzProperty = Int32
 type SzErrCode  = Int32
 type SzErrMsg   = CString
 
-foreign import ccall   safe ""   c_szCheckType           :: CWString -> IO Int
+foreign import ccall   safe ""   c_szCheckType           :: CWString -> IO CInt
 foreign import ccall   safe ""   c_szDefaultExtension    :: CWString -> CWString -> Int32 -> SzErrMsg -> IO SzErrCode
 foreign import ccall   safe ""   c_szFindFormatForArchiveName :: CWString -> CWString -> Int32 -> SzErrMsg -> IO SzErrCode
 foreign import ccall   safe ""   c_szOpenArchive         :: TABI.C_FUNCTION

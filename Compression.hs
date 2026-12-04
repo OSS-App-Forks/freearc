@@ -265,9 +265,9 @@ calcCRC addr len  =  updateCRC addr len aINIT_CRC  >>==  finishCRC
 -- |Посчитать CRC не-unicode строки (символы с кодами 0..255)
 crc32 str  =  unsafePerformIO$ withCStringLen str (uncurry calcCRC)
 
--- |Fast C routine for CRC-32 calculation
+-- |Fast C routine for CRC-32 calculation: uint32 UpdateCRC (const void *Addr, size_t Size, uint32 StartCRC)
 foreign import ccall safe "Environment.h UpdateCRC"
-   c_UpdateCRC :: Ptr CChar -> CUInt -> CRC -> IO CRC
+   c_UpdateCRC :: Ptr CChar -> CSize -> CRC -> IO CRC
 
 
 -------------------------------------------------------------------------------------------------------------

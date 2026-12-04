@@ -58,7 +58,9 @@ compressMemWithHeader   :: Method -> Ptr CChar -> Int -> Ptr CChar -> Int -> IO 
 compressMemWithHeader   = withMethod c_CompressMemWithHeader
 -- |Decompress memory block compressed with compressMemWithHeader (method name is read from compressed data)
 decompressMemWithHeader ::           Ptr CChar -> Int -> Ptr CChar -> Int -> IO Int
-decompressMemWithHeader a b c d = c_DecompressMemWithHeader a b c d
+decompressMemWithHeader inp insize outp outsize = do
+  res <- c_DecompressMemWithHeader inp (ii insize) outp (ii outsize)
+  return (cint2int res)
 
 -- |Return canonical representation of compression method
 canonizeCompressionMethod :: Method -> Method
@@ -94,9 +96,11 @@ limitDictionary        =  setWithMethod c_LimitDictionary
 limitBlockSize         =  setWithMethod c_LimitBlockSize
 
 -- |Adds new external compresion method to the table
+addExternalCompressor :: String -> IO Int
 addExternalCompressor description =
   withCString description $ \c_description -> do
-    c_AddExternalCompressor c_description
+    res <- c_AddExternalCompressor c_description
+    return (cint2int res)
 
 ----------------------------------------------------------------------------------------------------
 ----- General compression services -----------------------------------------------------------------
@@ -141,16 +145,19 @@ run action callback = do
   let callback2 cwhat buf size auxdata = do what <- peekCString cwhat
                                             callback what buf (ii size) >>=return.ii
   bracket (mkCALL_BACK callback2) (freeHaskellFunPtr)$ \c_callback -> do   -- convert Haskell routine to C-callable routine
-    action c_callback nullPtr
+    res <- action c_callback nullPtr        -- C routine returns `int`
+    return (cint2int res)
 
 withMethod action method inp insize outp outsize = do
   withCString method $ \c_method -> do
-    action c_method inp insize outp outsize
+    res <- action c_method inp (ii insize) outp (ii outsize)   -- C routine takes and returns `int`
+    return (cint2int res)
 
 
-getWithMethod c_get method  =  unsafePerformIO$ withCString method c_get
+-- C functions return MemSize==size_t (64-bit on LP64); Haskell MemSize is 32-bit CUInt (MEMSIZE_MAX==UINT_MAX)
+getWithMethod c_get method  =  fromCMemSize (unsafePerformIO$ withCString method c_get)
 
-setWithMethod c_action bytes = doWithMethod (\x y -> c_action x bytes y)
+setWithMethod c_action bytes = doWithMethod (\x y -> c_action x (toCMemSize bytes) y)
 
 doWithMethod c_action method = do
   unsafePerformIO $ generalDoWithMethod "compression" c_action method
@@ -205,19 +212,19 @@ compressionErrorMessage x
 
 -- |Compress using callbacks
 foreign import ccall threadsafe  "Compression.h Compress"
-   c_compress             :: CMethod -> FunPtr CALLBACK_FUNC -> VoidPtr -> IO Int
+   c_compress             :: CMethod -> FunPtr CALLBACK_FUNC -> VoidPtr -> IO CInt
 
 -- |Decompress using callbacks
 foreign import ccall threadsafe  "Compression.h Decompress"
-   c_decompress           :: CMethod -> FunPtr CALLBACK_FUNC -> VoidPtr -> IO Int
+   c_decompress           :: CMethod -> FunPtr CALLBACK_FUNC -> VoidPtr -> IO CInt
 
 -- |Compress using callbacks and save method name in compressed output
 foreign import ccall threadsafe  "Compression.h CompressWithHeader"
-   c_CompressWithHeader   :: CMethod -> FunPtr CALLBACK_FUNC -> VoidPtr -> IO Int
+   c_CompressWithHeader   :: CMethod -> FunPtr CALLBACK_FUNC -> VoidPtr -> IO CInt
 
 -- |Decompress data compressed with c_CompressWithHeader (method name is read from compressed stream)
 foreign import ccall threadsafe  "Compression.h DecompressWithHeader"
-   c_DecompressWithHeader ::            FunPtr CALLBACK_FUNC -> VoidPtr -> IO Int
+   c_DecompressWithHeader ::            FunPtr CALLBACK_FUNC -> VoidPtr -> IO CInt
 
 
 ----------------------------------------------------------------------------------------------------
@@ -226,19 +233,19 @@ foreign import ccall threadsafe  "Compression.h DecompressWithHeader"
 
 -- |Compress memory block
 foreign import ccall threadsafe  "Compression.h CompressMem"
-   c_CompressMem             :: CMethod -> Ptr CChar -> Int -> Ptr CChar -> Int -> IO Int
+   c_CompressMem             :: CMethod -> Ptr CChar -> CInt -> Ptr CChar -> CInt -> IO CInt
 
 -- |Decompress memory block
 foreign import ccall threadsafe  "Compression.h DecompressMem"
-   c_DecompressMem           :: CMethod -> Ptr CChar -> Int -> Ptr CChar -> Int -> IO Int
+   c_DecompressMem           :: CMethod -> Ptr CChar -> CInt -> Ptr CChar -> CInt -> IO CInt
 
 -- |Compress memory block and save method name in compressed output
 foreign import ccall threadsafe  "Compression.h CompressMemWithHeader"
-   c_CompressMemWithHeader   :: CMethod -> Ptr CChar -> Int -> Ptr CChar -> Int -> IO Int
+   c_CompressMemWithHeader   :: CMethod -> Ptr CChar -> CInt -> Ptr CChar -> CInt -> IO CInt
 
 -- |Decompress memory block compressed with c_CompressMemWithHeader (method name is read from compressed data)
 foreign import ccall threadsafe  "Compression.h DecompressMemWithHeader"
-   c_DecompressMemWithHeader ::            Ptr CChar -> Int -> Ptr CChar -> Int -> IO Int
+   c_DecompressMemWithHeader ::            Ptr CChar -> CInt -> Ptr CChar -> CInt -> IO CInt
 
 
 ----------------------------------------------------------------------------------------------------
@@ -247,13 +254,23 @@ foreign import ccall threadsafe  "Compression.h DecompressMemWithHeader"
 
 -- |Get/set number of threads used for (de)compression
 foreign import ccall unsafe  "Compression.h  GetCompressionThreads"
-   getCompressionThreads :: IO Int
+   c_GetCompressionThreads :: IO CInt
 foreign import ccall unsafe  "Compression.h  SetCompressionThreads"
-   setCompressionThreads :: Int -> IO ()
+   c_SetCompressionThreads :: CInt -> IO ()
+
+getCompressionThreads :: IO Int
+getCompressionThreads = do n <- c_GetCompressionThreads
+                           return (cint2int n)
+
+setCompressionThreads :: Int -> IO ()
+setCompressionThreads n = c_SetCompressionThreads (ii n)
 
 -- |Включить/выключить режим отладочного вывода
 foreign import ccall unsafe  "Compression.h  Set_debug_mode"
-   setDebugMode :: Int -> IO ()
+   c_Set_debug_mode :: CInt -> IO ()
+
+setDebugMode :: Int -> IO ()
+setDebugMode n = c_Set_debug_mode (ii n)
 
 -- |Clear external compressors table
 foreign import ccall unsafe  "Compression.h  ClearExternalCompressorsTable"
@@ -261,11 +278,11 @@ foreign import ccall unsafe  "Compression.h  ClearExternalCompressorsTable"
 
 -- |Adds new external compresion method to the table
 foreign import ccall unsafe  "External/C_External.h  AddExternalCompressor"
-   c_AddExternalCompressor   :: CString -> IO Int
+   c_AddExternalCompressor   :: CString -> IO CInt
 
 -- |Returns canonical representation of compression method or error code
 foreign import ccall unsafe  "Compression.h  CanonizeCompressionMethod"
-   c_CanonizeCompressionMethod   :: CMethod -> CMethod -> Int -> IO Int
+   c_CanonizeCompressionMethod   :: CMethod -> CMethod -> CInt -> IO CInt
 
 foreign import ccall unsafe  "Compression.h CompressionService"
    c_CompressionService :: CMethod -> CString -> CInt -> VoidPtr -> FunPtr CALLBACK_FUNC -> IO CInt
@@ -274,26 +291,27 @@ foreign import ccall unsafe  "Compression.h compressionLib_cleanup"
    compressionLib_cleanup :: IO ()
 
 -- |Returns memory used to compress/decompress, dictionary or block size of method given
-foreign import ccall unsafe  "Compression.h GetCompressionMem"        c_GetCompressionMem        :: CMethod -> IO MemSize
-foreign import ccall unsafe  "Compression.h GetDecompressionMem"      c_GetDecompressionMem      :: CMethod -> IO MemSize
-foreign import ccall unsafe  "Compression.h GetMinCompressionMem"     c_GetMinCompressionMem     :: CMethod -> IO MemSize
-foreign import ccall unsafe  "Compression.h GetMinDecompressionMem"   c_GetMinDecompressionMem   :: CMethod -> IO MemSize
-foreign import ccall unsafe  "Compression.h GetDictionary"            c_GetDictionary            :: CMethod -> IO MemSize
-foreign import ccall unsafe  "Compression.h GetBlockSize"             c_GetBlockSize             :: CMethod -> IO MemSize
+-- (C type MemSize is size_t, i.e. CSize; converted to the Haskell MemSize by getWithMethod)
+foreign import ccall unsafe  "Compression.h GetCompressionMem"        c_GetCompressionMem        :: CMethod -> IO CSize
+foreign import ccall unsafe  "Compression.h GetDecompressionMem"      c_GetDecompressionMem      :: CMethod -> IO CSize
+foreign import ccall unsafe  "Compression.h GetMinCompressionMem"     c_GetMinCompressionMem     :: CMethod -> IO CSize
+foreign import ccall unsafe  "Compression.h GetMinDecompressionMem"   c_GetMinDecompressionMem   :: CMethod -> IO CSize
+foreign import ccall unsafe  "Compression.h GetDictionary"            c_GetDictionary            :: CMethod -> IO CSize
+foreign import ccall unsafe  "Compression.h GetBlockSize"             c_GetBlockSize             :: CMethod -> IO CSize
 
 -- |Set memory used to compress/decompress, dictionary or block size of method given
-foreign import ccall unsafe  "Compression.h SetCompressionMem"        c_SetCompressionMem        :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h SetDecompressionMem"      c_SetDecompressionMem      :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h SetMinDecompressionMem"   c_SetMinDecompressionMem   :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h SetDictionary"            c_SetDictionary            :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h SetBlockSize"             c_SetBlockSize             :: CMethod -> MemSize -> CMethod -> IO Int
+foreign import ccall unsafe  "Compression.h SetCompressionMem"        c_SetCompressionMem        :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h SetDecompressionMem"      c_SetDecompressionMem      :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h SetMinDecompressionMem"   c_SetMinDecompressionMem   :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h SetDictionary"            c_SetDictionary            :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h SetBlockSize"             c_SetBlockSize             :: CMethod -> CSize -> CMethod -> IO CInt
 
 -- |Put upper limit to memory used to compress/decompress, dictionary or block size of method given
-foreign import ccall unsafe  "Compression.h LimitCompressionMem"      c_LimitCompressionMem      :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h LimitDecompressionMem"    c_LimitDecompressionMem    :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h LimitMinDecompressionMem" c_LimitMinDecompressionMem :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h LimitDictionary"          c_LimitDictionary          :: CMethod -> MemSize -> CMethod -> IO Int
-foreign import ccall unsafe  "Compression.h LimitBlockSize"           c_LimitBlockSize           :: CMethod -> MemSize -> CMethod -> IO Int
+foreign import ccall unsafe  "Compression.h LimitCompressionMem"      c_LimitCompressionMem      :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h LimitDecompressionMem"    c_LimitDecompressionMem    :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h LimitMinDecompressionMem" c_LimitMinDecompressionMem :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h LimitDictionary"          c_LimitDictionary          :: CMethod -> CSize -> CMethod -> IO CInt
+foreign import ccall unsafe  "Compression.h LimitBlockSize"           c_LimitBlockSize           :: CMethod -> CSize -> CMethod -> IO CInt
 
 
 ----------------------------------------------------------------------------------------------------
@@ -359,11 +377,24 @@ type CMethod = CString
 -- |Compression method parameter
 type Parameter = String
 
--- |Memory sizes
+-- |Memory sizes (kept 32-bit to match MEMSIZE_MAX==UINT_MAX in Common.h;
+-- the C type MemSize is size_t, so convert with toCMemSize/fromCMemSize at the FFI boundary)
 type MemSize = CUInt
 
 -- |Unlimited memory usage
 aUNLIMITED_MEMORY = 0::MemSize
+
+-- |Convert Haskell MemSize to C MemSize (size_t)
+toCMemSize :: MemSize -> CSize
+toCMemSize x = fromIntegral x
+
+-- |Convert C MemSize (size_t) to Haskell MemSize, saturating at maxBound instead of wrapping around
+fromCMemSize :: CSize -> MemSize
+fromCMemSize x  =  if x > fromIntegral (maxBound::MemSize)  then maxBound  else fromIntegral x
+
+-- |Convert C `int` result to Haskell Int (sign-extending it)
+cint2int :: CInt -> Int
+cint2int x = fromIntegral x
 
 -- |Typeless pointer
 type VoidPtr = Ptr ()

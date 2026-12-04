@@ -171,7 +171,7 @@ archiveWriteDir dirdata     -- список пар (block :: ArchiveBlock, direc
   writeList$ map (fpBasename.fiStoredName)  filelist     -- имена файлов
   writeIntegers                             dir_numbers  -- номера каталогов
   writeList$ map fiSize                     filelist     -- размеры файлов
-  writeList$ map fiTimeInternal             filelist     -- времена модификации
+  writeList$ map (fileTimeToInt32.fiTimeInternal) filelist  -- времена модификации (32-bit values even if time_t is 64-bit)
   writeList$ map fiIsDir                    filelist     -- признаки каталога
   -- cfArcBlock и cfPos кодируются неявно, путём сортировки по этим двум полям
   writeList$ map fwCRC                      crcfilelist  -- CRC
@@ -259,7 +259,7 @@ archiveReadDir arc_basedir   -- базовый каталог в архиве
   names         <- readList     total_files       -- Имена файлов (без имени каталога)
   dir_numbers   <- readIntegers total_files       -- Номер каталога для каждого из файлов
   sizes         <- readList     total_files       -- Размеры файлов
-  times         <- readList     total_files       -- Время модификации файлов
+  times         <- readList     total_files >>== map int32ToFileTime  -- Время модификации файлов (32-bit values even if time_t is 64-bit)
   dir_flags     <- readList     total_files       -- Булевские флаги "это каталог?"
   crcs          <- readList     total_files       -- CRC файлов
 

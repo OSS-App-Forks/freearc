@@ -14,6 +14,7 @@ import Data.IORef
 import System.Exit
 import System.IO
 import System.IO.Unsafe
+import Foreign.C.Types (CInt)
 #if defined(FREEARC_WIN)
 import GHC.ConsoleHandler
 #else
@@ -545,7 +546,10 @@ fileCopy srcname dstname = do
 
 -- |Stop program execution
 foreign import ccall unsafe "stdlib.h exit"
-  exit :: Int -> IO ()
+  c_exit :: CInt -> IO ()
+
+exit :: Int -> IO ()
+exit code  =  c_exit (fromIntegral code)
 
 -- |Reboot computer (
 foreign import ccall unsafe "PowerOffComputer"

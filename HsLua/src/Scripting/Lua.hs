@@ -193,12 +193,15 @@ import Data.Maybe
 -- | Wrapper for @lua_State *@. See @lua_State@ in Lua Reference Manual.
 newtype LuaState = LuaState (Ptr ())
 -- | Wrapper for @lua_Alloc@. See @lua_Alloc@ in Lua Reference Manual.
-type LuaAlloc = Ptr () -> Ptr () -> CInt -> CInt -> IO (Ptr ())
+-- (sizes are C @size_t@, i.e. 'CSize' - 64-bit on LP64 platforms)
+type LuaAlloc = Ptr () -> Ptr () -> CSize -> CSize -> IO (Ptr ())
 -- | Wrapper for @lua_Reader@. See @lua_Reader@ in Lua Reference Manual.
-type LuaReader = Ptr () -> Ptr () -> Ptr CInt -> IO (Ptr CChar)
+-- (the third argument is C @size_t *@)
+type LuaReader = Ptr () -> Ptr () -> Ptr CSize -> IO (Ptr CChar)
 
 -- | Wrapper for @lua_Writer@. See @lua_Writer@ in Lua Reference Manual.
-type LuaWriter = LuaState -> Ptr CChar -> CInt -> Ptr () -> IO CInt
+-- (the third argument is C @size_t@)
+type LuaWriter = LuaState -> Ptr CChar -> CSize -> Ptr () -> IO CInt
 -- | Wrapper for @lua_CFunction@. See @lua_CFunction@ in Lua Reference Manual.
 type LuaCFunction = LuaState -> IO CInt
 -- | Wrapper for @lua_Integer@. See @lua_Integer@ in Lua Reference Manual.
@@ -299,8 +302,8 @@ foreign import ccall "lua.h lua_lessthan" c_lua_lessthan :: LuaState -> CInt -> 
 foreign import ccall "lua.h lua_tonumber" c_lua_tonumber :: LuaState -> CInt -> IO LuaNumber
 foreign import ccall "lua.h lua_tointeger" c_lua_tointeger :: LuaState -> CInt -> IO LuaInteger
 foreign import ccall "lua.h lua_toboolean" c_lua_toboolean :: LuaState -> CInt -> IO CInt
-foreign import ccall "lua.h lua_tolstring" c_lua_tolstring :: LuaState -> CInt -> Ptr CInt -> IO (Ptr CChar)
-foreign import ccall "lua.h lua_objlen" c_lua_objlen :: LuaState -> CInt -> IO CInt
+foreign import ccall "lua.h lua_tolstring" c_lua_tolstring :: LuaState -> CInt -> Ptr CSize -> IO (Ptr CChar)
+foreign import ccall "lua.h lua_objlen" c_lua_objlen :: LuaState -> CInt -> IO CSize
 foreign import ccall "lua.h lua_tocfunction" c_lua_tocfunction :: LuaState -> CInt -> IO (FunPtr LuaCFunction)
 foreign import ccall "lua.h lua_touserdata" c_lua_touserdata :: LuaState -> CInt -> IO (Ptr a)
 foreign import ccall "lua.h lua_tothread" c_lua_tothread :: LuaState -> CInt -> IO LuaState
@@ -310,7 +313,7 @@ foreign import ccall "lua.h lua_topointer" c_lua_topointer :: LuaState -> CInt -
 foreign import ccall "lua.h lua_pushnil" c_lua_pushnil :: LuaState -> IO ()
 foreign import ccall "lua.h lua_pushnumber" c_lua_pushnumber :: LuaState -> LuaNumber -> IO ()
 foreign import ccall "lua.h lua_pushinteger" c_lua_pushinteger :: LuaState -> LuaInteger -> IO ()
-foreign import ccall "lua.h lua_pushlstring" c_lua_pushlstring :: LuaState -> Ptr CChar -> CInt -> IO ()
+foreign import ccall "lua.h lua_pushlstring" c_lua_pushlstring :: LuaState -> Ptr CChar -> CSize -> IO ()
 foreign import ccall "lua.h lua_pushstring" c_lua_pushstring :: LuaState -> Ptr CChar -> IO ()
 {-
 LUA_API const char *(lua_pushvfstring) (lua_State *L, const char *fmt,
@@ -328,7 +331,7 @@ foreign import ccall "lua.h lua_getfield" c_lua_getfield :: LuaState -> CInt -> 
 foreign import ccall "lua.h lua_rawget" c_lua_rawget :: LuaState -> CInt -> IO ()
 foreign import ccall "lua.h lua_rawgeti" c_lua_rawgeti :: LuaState -> CInt -> CInt -> IO ()
 foreign import ccall "lua.h lua_createtable" c_lua_createtable :: LuaState -> CInt -> CInt -> IO ()
-foreign import ccall "lua.h lua_newuserdata" c_lua_newuserdata :: LuaState -> CInt -> IO (Ptr ())
+foreign import ccall "lua.h lua_newuserdata" c_lua_newuserdata :: LuaState -> CSize -> IO (Ptr ())
 foreign import ccall "lua.h lua_getmetatable" c_lua_getmetatable :: LuaState -> CInt -> IO CInt
 foreign import ccall "lua.h lua_getfenv" c_lua_getfenv :: LuaState -> CInt -> IO ()
 foreign import ccall "lua.h lua_getupvalue" c_lua_getupvalue :: LuaState -> CInt -> CInt -> IO (Ptr CChar)

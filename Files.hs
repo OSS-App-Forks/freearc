@@ -46,6 +46,7 @@ import Win32Files
 import System.Win32 hiding (try)
 #else
 import System.Posix.Files hiding (fileExist)
+import System.Posix.Internals (CStat, c_stat, sizeof_stat, st_mode, st_size, st_mtime)
 #endif
 
 -- |Размер одного буфера, используемый в различных операциях
@@ -144,7 +145,11 @@ updateBaseName f pth  =  dir </> f name <.> ext
 -- Если шаблон не включает имя каталога, то поиск ведётся в каталогах possibleFilePlaces с удалением дубликатов.
 findFiles possibleFilePlaces cfgfilenames = do
   cfgfilenames <- if hasDirectory cfgfilenames   then return [cfgfilenames]   else possibleFilePlaces cfgfilenames
-  found <- foreach cfgfilenames $ \name -> (dirWildcardFullnames name >>= Utils.filterM fileExist)
+  found <- foreach cfgfilenames $ \name -> do
+             -- Skip non-existing directories (on Unix, ~/.FreeArc or /etc/FreeArc may be absent, and dirList fails on them)
+             exists <- dirExist (takeDirectory name)
+             if exists  then dirWildcardFullnames name >>= Utils.filterM fileExist
+                        else return []
   return (concat found.$ keepOnlyFirstOn takeFileName)
 
 -- |Найти конфиг-файл с заданным именем или возвратить ""
@@ -334,8 +339,8 @@ foreign import ccall unsafe "putenv"
 foreign import stdcall unsafe "windows.h GetCurrentThreadId"
   getOsThreadId :: IO DWORD
 #else
-foreign import stdcall unsafe "pthread.h pthread_self"
-  getOsThreadId :: IO Int
+foreign import ccall unsafe "pthread.h pthread_self"
+  getOsThreadId :: IO CULong    -- pthread_t is `unsigned long` in glibc
 #endif
 
 
@@ -641,8 +646,12 @@ foreign import ccall safe "URL.h"  url_exists :: Ptr CChar -> IO CInt
 foreign import ccall safe "URL.h"  url_pos    :: URL -> IO Int64
 foreign import ccall safe "URL.h"  url_size   :: URL -> IO Int64
 foreign import ccall safe "URL.h"  url_seek   :: URL -> Int64 -> IO ()
-foreign import ccall safe "URL.h"  url_read   :: URL -> Ptr a -> Int -> IO Int
+foreign import ccall safe "URL.h url_read"  c_url_read :: URL -> Ptr a -> CInt -> IO CInt
 foreign import ccall safe "URL.h"  url_close  :: URL -> IO ()
+
+-- |int url_read (URL*, char *buf, int size) - convert C `int` to/from Haskell Int (64-bit on x86_64)
+url_read :: URL -> Ptr a -> Int -> IO Int
+url_read url buf size  =  c_url_read url buf (i size)  >>==  i
 
 
 ----------------------------------------------------------------------------------------------------
@@ -778,8 +787,12 @@ str2filesystem s  = val str2filesystem' >>== ($s)
 ---------------------------------------------------------------------------------------------------
 
 foreign import ccall unsafe "string.h"
-    memset :: Ptr a -> Int -> CSize -> IO ()
+    memset :: Ptr a -> CInt -> CSize -> IO ()
 
 foreign import ccall unsafe "Environment.h memxor"
-    memxor :: Ptr a -> Ptr a -> Int -> IO ()
+    c_memxor :: Ptr a -> Ptr a -> CUInt -> IO ()
+
+-- |void memxor (char *dest, char *src, uint size)
+memxor :: Ptr a -> Ptr a -> Int -> IO ()
+memxor dest src size  =  c_memxor dest src (i size)
 

@@ -110,9 +110,11 @@ compressionGet property method  =  case (askMethod property [] method) of
                                      x       -> x
 
 -- |Adds new external compresion method definition
+addExternalCompressor :: String -> IO Int
 addExternalCompressor definition =
   withCString definition $ \c_definition -> do
-    c_AddExternalCompressor c_definition
+    result <- c_AddExternalCompressor c_definition
+    return (ii result)
 
 
 ----------------------------------------------------------------------------------------------------
@@ -141,18 +143,26 @@ foreign import ccall safe "Compression.h CELS_Call"
   server :: TABI.C_FUNCTION
 
 -- |Get/set number of threads used for (de)compression
+-- (C prototypes: int GetCompressionThreads(void); void SetCompressionThreads(int))
 foreign import ccall unsafe  "Compression.h  GetCompressionThreads"
-  getCompressionThreads :: IO Int
+  c_GetCompressionThreads :: IO CInt
 foreign import ccall unsafe  "Compression.h  SetCompressionThreads"
-  setCompressionThreads :: Int -> IO ()
+  c_SetCompressionThreads :: CInt -> IO ()
+
+getCompressionThreads :: IO Int
+getCompressionThreads = do n <- c_GetCompressionThreads
+                           return (ii n)
+
+setCompressionThreads :: Int -> IO ()
+setCompressionThreads n = c_SetCompressionThreads (ii n)
 
 -- |Clear external compressors table
 foreign import ccall unsafe  "Compression.h  ClearExternalCompressorsTable"
   clearExternalCompressorsTable :: IO ()
 
--- |Adds new external compresion method to the table
+-- |Adds new external compresion method to the table (C: int AddExternalCompressor(char*))
 foreign import ccall unsafe  "External/C_External.h  AddExternalCompressor"
-  c_AddExternalCompressor :: CString -> IO Int
+  c_AddExternalCompressor :: CString -> IO CInt
 
 foreign import ccall unsafe  "Compression.h compressionLib_cleanup"
   compressionLib_cleanup :: IO ()

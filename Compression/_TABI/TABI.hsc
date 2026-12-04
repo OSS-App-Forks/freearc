@@ -35,10 +35,11 @@ class Value a where
   peekValue :: Int32 -> Ptr () -> IO (Maybe a)  -- ^Read value from given memory address if its type allows conversion to type `a`
 
 
+-- TABI_VALUE.bool_value has C type `long`: 64 bits on LP64 Unix, 32 bits on Windows, so use CLong
 instance Value Bool where
   typeOf _ = #{const TABI_BOOL}
-  pokeValue ptr a  =  poke (castPtr ptr :: Ptr Int32) (fromIntegral$ fromEnum a) >> return doNothing
-  peekValue t ptr | t == #{const TABI_BOOL}  =  peek (castPtr ptr :: Ptr Int32) >>= return.Just .toEnum.fromIntegral
+  pokeValue ptr a  =  poke (castPtr ptr :: Ptr CLong) (if a then 1 else 0) >> return doNothing
+  peekValue t ptr | t == #{const TABI_BOOL}  =  peek (castPtr ptr :: Ptr CLong) >>= return.Just .(/=0)
                   | otherwise                =  return Nothing
 
 instance Value Int where

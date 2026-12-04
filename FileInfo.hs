@@ -187,8 +187,19 @@ fiSpecialFile = fiIsDir
 fiUndefinedGroup = -1
 
 -- |Заменить код ошибки в определении DateTime максимально возможным значением DateTime (поскольку эта ошибка обычно возникает когда время позже 2038-го года)
+-- (with 64-bit time_t, times after 2038 don't overflow, so they are clipped explicitly - archive directory stores times as 32-bit values)
 fiTimeCorrect t | t<aMINIMUM_POSSIBLE_FILETIME  =  aMAXIMUM_POSSIBLE_FILETIME
+                | t>aMAXIMUM_POSSIBLE_FILETIME  =  aMAXIMUM_POSSIBLE_FILETIME
                 | otherwise                     =  t
+
+-- |Archive directory stores file times as 32-bit signed numbers (time_t of 32-bit systems).
+-- FileTime (CTime) is 64-bit on LP64 systems, so it should be converted explicitly in order to keep the archive format unchanged
+fileTimeToInt32 :: FileTime -> Int32
+fileTimeToInt32 t  =  i (fromEnum ((t `max` i (minBound::Int32)) `min` aMAXIMUM_POSSIBLE_FILETIME))
+
+-- |Convert file time read from archive directory back to FileTime
+int32ToFileTime :: Int32 -> FileTime
+int32ToFileTime t  =  i t
 
 -- |При выходе даты за поддерживаемые диапазон (до 2038 г.) возвращать последнее значение из этого диапазона
 stat_mtime p_stat  =  raw_stat_mtime p_stat  >>==  fiTimeCorrect
