@@ -67,7 +67,10 @@
 #include "myWindows/wine_date_and_time.cpp"
 #endif
 #ifndef FREEARC_WIN
-#include "../C/Threads.c"
+// Thread_*/Event_*/Semaphore_*/CriticalSection_* are already linked in from C_LZMA.o
+// (Compression/LZMA2/C/ThreadsUnix.c is a verbatim copy of p7zip 9.04's C/Threads.c),
+// so compiling ../C/Threads.c here too would produce duplicate symbols
+#include "../C/Threads.h"
 #endif
 #include "7zip/Common/FileStreams.cpp"
 #include "7zip/Common/StreamUtils.cpp"
@@ -178,6 +181,34 @@ void COpenCallbackConsoleZ::Open_ClearPasswordWasAskedFlag()
 static CCodecs *codecs = NULL;
 static CIntVector formatIndices;
 
+#ifndef FREEARC_WIN
+#include <stdlib.h>
+#include <sys/stat.h>
+// p7zip loads 7z.so from $P7ZIP_HOME_DIR or, when that variable is unset, from "./" - it then
+// dlopen()s ./7z.so and every file in ./Codecs/ and ./Formats/, i.e. runs code from whatever directory
+// arc was started in (and szFindFormatForArchiveName() is called before szOpenArchive sets the variable).
+// So look for 7z.so only in the FreeArc library directories (libraryFilePlaces in Files.hs),
+// point P7ZIP_HOME_DIR there and report whether a 7z.so was found
+static bool szFindLibrary()
+{
+  const char *home = getenv("HOME");
+  for (int i = 0; i < 3; i++)
+  {
+    char dir[4096], path[4096+8];
+    int n = i==0?  (home && *home?  snprintf(dir, sizeof(dir), "%s/.FreeArc/", home) : -1)
+          : i==1?  snprintf(dir, sizeof(dir), "%s", "/usr/lib/FreeArc/")
+          :        snprintf(dir, sizeof(dir), "%s", "/usr/local/lib/FreeArc/");
+    if (n < 0  ||  n >= (int)sizeof(dir))
+      continue;
+    snprintf(path, sizeof(path), "%s7z.so", dir);
+    struct stat st;
+    if (stat(path, &st) == 0  &&  S_ISREG(st.st_mode))
+      return setenv("P7ZIP_HOME_DIR", dir, 1) == 0;
+  }
+  return false;
+}
+#endif
+
 // Load archive formats from 7z.dll
 static void szInitLibrary()
 {
@@ -190,9 +221,16 @@ static void szInitLibrary()
 #endif
     codecs = new CCodecs;
     CMyComPtr<ICompressCodecsInfo> *compressCodecsInfo = new CMyComPtr<ICompressCodecsInfo> (codecs);
-    HRESULT result = codecs->Load();
-    if (result != S_OK)
-      throw "CSystemException(result)";
+#ifndef FREEARC_WIN
+    // Without 7z.so there is nothing to load (this build has no built-in 7-Zip formats), so don't call
+    // codecs->Load(), which would print "Can't load './7z.dll'" and probe the current directory
+    if (szFindLibrary())
+#endif
+    {
+      HRESULT result = codecs->Load();
+      if (result != S_OK)
+        throw "CSystemException(result)";
+    }
 
     if (!codecs->FindFormatForArchiveType(ArcType, formatIndices))
       throw "kUnsupportedArcTypeMessage";

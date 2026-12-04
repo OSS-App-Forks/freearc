@@ -243,7 +243,7 @@ size_t LargestMemoryBlock::total()
 void LargestMemoryBlock::test()
 {
   if ((size>>20)>0) {
-    printf("Allocated %4d mb, addr=%p\n", size>>20, p);
+    printf("Allocated %4d mb, addr=%p\n", int(size>>20), p);
     LargestMemoryBlock next;
     next.test();
   } else {
@@ -593,8 +593,7 @@ unsigned GetTotalMemoryToAlloc (void)
 // Инициировать выключение компьютера
 int PowerOffComputer()
 {
-  system ("shutdown now");
-  return TRUE;
+  return system ("shutdown now") == 0;
 }
 
 #endif // Windows/Unix

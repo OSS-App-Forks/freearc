@@ -13,6 +13,16 @@ bool IsMemoryBarrier (char *cmd)
       || (strstr(cmd, " <stdout>")== NULL);
 }
 
+// str_replace() from Common.cpp returns new[] memory if the substring was found but malloc() memory otherwise.
+// This variant always returns new[] memory, so prepare_cmd() strings can be freed with delete[] (ASan: alloc-dealloc-mismatch)
+static char *str_replace_new (char *orig, char *from, char *to)
+{
+    char *p = strstr (orig, from);
+    if (p)  return str_replace_n (orig, p, strlen(from), to);
+    return strcpy (new char [strlen(orig)+1], orig);
+}
+
+// Returns command line allocated with new[]
 char *prepare_cmd (EXTERNAL_METHOD *p, char *cmd, bool *write_stdin, bool *read_stdout)
 {
     // Replace "{options}" or "{-option }" in packcmd with string like "-m48 -r1 " (for "pmm:m48:r1" method string)
@@ -44,8 +54,9 @@ char *prepare_cmd (EXTERNAL_METHOD *p, char *cmd, bool *write_stdin, bool *read_
                 if (*p2==OPTIONS_END && p12)
                 {
                     // Save strings before and after "option" and how many chars in cmd to replace
-                    strncopy (before, p1+1, p12-p1-1 + 1);
-                    strncopy (after,  p12+strlen(OPTION_STR), p2-p12-strlen(OPTION_STR) + 1);
+                    int before_len = p12-p1-1 + 1,  after_len = p2-p12-strlen(OPTION_STR) + 1;   // buffer sizes needed by strncopy
+                    strncopy (before, p1+1, before_len < MAX_METHOD_STRLEN? before_len : MAX_METHOD_STRLEN);
+                    strncopy (after,  p12+strlen(OPTION_STR), after_len < MAX_METHOD_STRLEN? after_len : MAX_METHOD_STRLEN);
                     replaced = p1;
                     how_many = p2-p1+1;
                     break;
@@ -57,8 +68,12 @@ char *prepare_cmd (EXTERNAL_METHOD *p, char *cmd, bool *write_stdin, bool *read_
     // If we've found any option template in cmd
     if (replaced)
     {
-        // Collect in param_str options in cmd format
-        char param_str[MAX_METHOD_STRLEN] = "";
+        // Collect in param_str options in cmd format.
+        // The options come from the method string (i.e. from the archive), so size the buffer to fit all of them
+        size_t param_len = 1;
+        for (char **opt = p->options; *opt; opt++)
+            param_len += strlen(before) + strlen(*opt) + strlen(after);
+        char *param_str = new char[param_len];  *param_str = '\0';
         for (char **opt = p->options; *opt; opt++)
         {
             strcat (param_str, before);
@@ -67,15 +82,16 @@ char *prepare_cmd (EXTERNAL_METHOD *p, char *cmd, bool *write_stdin, bool *read_
         }
         // Finally replace template with collected or default options
         cmd = str_replace_n (cmd, replaced, how_many, *p->options? param_str : p->defaultopt);
+        delete[] param_str;
     } else {
-        cmd = strdup_msg (cmd);
+        cmd = strcpy (new char [strlen(cmd)+1], cmd);   // new[] like the str_replace_n() result above
     }
 
     // Теперь уберём из команд ссылки на stdin/stdout и взведём соответствующие флаги
-    char *cmd1 = str_replace (cmd,  " <stdin>", "");   *write_stdin = strstr(cmd, " <stdin>") != NULL;
-    char *cmd2 = str_replace (cmd1, " <stdout>", "");  *read_stdout = strstr(cmd, " <stdout>")!= NULL;
-    delete cmd;
-    delete cmd1;
+    char *cmd1 = str_replace_new (cmd,  " <stdin>", "");   *write_stdin = strstr(cmd, " <stdin>") != NULL;
+    char *cmd2 = str_replace_new (cmd1, " <stdout>", "");  *read_stdout = strstr(cmd, " <stdout>")!= NULL;
+    delete[] cmd;
+    delete[] cmd1;
     return cmd2;
 }
 
@@ -189,7 +205,9 @@ static THREAD_FUNC_RET_TYPE THREAD_FUNC_CALL_TYPE ReadFromExternalProgram (void 
     if (w->direction==COMPRESS && w->useHeader)   checked_write(compressed,1);
     while ((x = read (w->ReaderPipe.fd, Buf, LARGE_BUFFER_SIZE)) > 0)
     {
-        checked_write (Buf, x);
+        if (w->errcode)  continue;   // After an error keep draining the pipe: otherwise the external program may block forever on a full pipe
+        int len = x;
+        if ((x = callback ("write", Buf, len, auxdata)) != len)   w->errcode = (x<0? x : FREEARC_ERRCODE_WRITE);
     }
 finished:
     FreeAndNil(Buf);
@@ -315,11 +333,12 @@ int EXTERNAL_METHOD::DeCompress (COMPRESSION direction, CALLBACK_FUNC *callback,
     Buf = (BYTE*) malloc_msg(LARGE_BUFFER_SIZE);
     while ((x = read (outfile.handle, Buf, LARGE_BUFFER_SIZE)) > 0)
     {
-        checked_write (Buf, x);
+        int len = x;
+        checked_write (Buf, len);
     }
 finished:
     FreeAndNil(Buf);
-    delete cmd;
+    delete[] cmd;
     return x;         // 0, если всё в порядке, и код ошибки иначе
 }
 
@@ -412,11 +431,12 @@ COMPRESSION_METHOD* parse_PPMONSTR (char** parameters)
     if (error)  {delete p; return NULL;}  // Ошибка при парсинге параметров метода
 
     // Создаёт packcmd/unpackcmd для PPMonstr
-    char cmd[100];
-    sprintf (cmd, "ppmonstr e -o%d -m%d -r%d %s", p->order, p->cmem>>20, p->MRMethod, p->datafile);
-    p->packcmd = strdup_msg(cmd);
-    sprintf (cmd, "ppmonstr d %s", p->packedfile);
-    p->unpackcmd = strdup_msg(cmd);
+    char cmd[100], ucmd[100];
+    int n1 = snprintf (cmd,  sizeof(cmd),  "ppmonstr e -o%d -m%d -r%d %s", p->order, int(p->cmem>>20), p->MRMethod, p->datafile);
+    int n2 = snprintf (ucmd, sizeof(ucmd), "ppmonstr d %s", p->packedfile);
+    if (n1<0 || n1>=int(sizeof(cmd)) || n2<0 || n2>=int(sizeof(ucmd)))  {delete p; return NULL;}   // Command line doesn't fit into the buffer
+    p->packcmd   = strdup_msg(cmd);
+    p->unpackcmd = strdup_msg(ucmd);
 
     return p;
   } else {
