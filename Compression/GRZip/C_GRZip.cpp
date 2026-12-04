@@ -229,115 +229,130 @@ sint32 GRZip_CheckBlockSign(uint8 * Input,sint32 Size)
   return (GRZ_NO_ERROR);
 }
 
+// The LZP hash table log is stored in the second byte of Mode. The original 32-bit x86 build computed 1<<N with the
+// CPU's 5-bit shift count, so blocks it made with N>=32 used N%32; do the same here so those archives still unpack.
+// Returns the hash table mask (LZP_HT_Size), or -1 for a value no working encoder ever wrote.
+static sint32 GRZip_LZP_HT_SizeOf (sint32 Mode)
+{
+  if (Mode<0) return (-1);
+  sint32 HashLog=(Mode/256%256)&31;
+  if (HashLog>GRZ_LZP_MaxHashLog) return (-1);
+  return ((1<<HashLog)-1);
+}
+
+// Decompress one block. Input/Size: the packed block including its 28-byte header. Output/OutputSize: room for the
+// result. The block may come from a corrupted stream, so every header field is checked against what the encoder can
+// produce and each stage gets explicit input/output limits. Depth>0 means we are inside a delta-filtered (Rec) block.
+// Returns the unpacked size, or a negative GRZ_* error code.
+static sint32 GRZip_DecompressBlockBounded (uint8* Input, sint32 Size, uint8* Output, sint32 OutputSize, int Depth)
+{
+  if (Size<28) return (GRZ_UNEXPECTED_EOF);
+  if ((*(sint32 *)(Input+24))!=RESERVED) return (GRZ_CRC_ERROR);
+  if ((*(sint32 *)(Input+20))!=RESERVED) return (GRZ_CRC_ERROR);
+  sint32 OrigSize   = *(sint32 *)(Input);
+  sint32 Mode       = *(sint32 *)(Input+4);
+  sint32 PackedSize = *(sint32 *)(Input+16);
+  if (PackedSize<0 || PackedSize>Size-28) return (GRZ_UNEXPECTED_EOF);
+  if (OrigSize<0   || OrigSize>OutputSize) return (GRZ_CRC_ERROR);
+  uint8* Packed = Input+28;
+
+  if (Mode==-1)        // stored block, optionally LZP-compressed
+  {
+    sint32 LZPMode=*(sint32 *)(Input+8);
+    if (LZPMode==0)
+    {
+      if (PackedSize!=OrigSize) return (GRZ_CRC_ERROR);
+      memcpy(Output,Packed,OrigSize);
+      return (OrigSize);
+    }
+    sint32 HTSize=GRZip_LZP_HT_SizeOf(LZPMode);
+    if (HTSize<0 || OrigSize>GRZ_MaxBlockSize) return (GRZ_CRC_ERROR);
+    sint32 Result=GRZip_LZP_Decode(Packed,PackedSize,Output,OrigSize,Get_LZP_MinMatchLen(LZPMode),HTSize);
+    if (Result<0) return (Result);
+    return (Result==OrigSize? OrigSize : GRZ_CRC_ERROR);
+  }
+
+  if (Mode==-2)        // delta-filtered block: 2 or 4 sub-blocks, which the encoder never filters again
+  {
+    sint32 RecMode=*(sint32 *)(Input+8);
+    if (Depth>0 || RecMode<1 || RecMode>4 || OrigSize>GRZ_MaxBlockSize) return (GRZ_CRC_ERROR);
+
+    uint8 * Buffer=(uint8 *)BigAlloc(OrigSize+LZP_MaxMatchLen);
+    if (Buffer==NULL) return(GRZ_NOT_ENOUGH_MEMORY);
+
+    uint8 * Tmp=Packed;
+    sint32  Left=PackedSize, OutputPos=0;
+    for (int Part=0, Parts=((RecMode&1)==1? 2 : 4);  Part<Parts;  Part++)
+    {
+      sint32 PartSize=(Left>=28? *(sint32 *)(Tmp+16) : -1);
+      if (PartSize<0 || PartSize>Left-28) {BigFree(Buffer); return (GRZ_CRC_ERROR);}
+      sint32 Result=GRZip_DecompressBlockBounded(Tmp,PartSize+28,Buffer+OutputPos,OrigSize-OutputPos,Depth+1);
+      if (Result<0) {BigFree(Buffer); return (Result);}
+      OutputPos+=Result;
+      Tmp+=PartSize+28;  Left-=PartSize+28;
+    }
+    // The sub-blocks have to fill the block exactly, otherwise the filter would read bytes that were never decoded
+    if (OutputPos!=OrigSize || Left!=0) {BigFree(Buffer); return (GRZ_CRC_ERROR);}
+
+    GRZip_Rec_Decode(Buffer,OrigSize,Output,RecMode);
+    BigFree(Buffer);
+    return (OrigSize);
+  }
+
+  // Regular block: [LZP] -> BWT or ST4 -> MTF or WFC entropy coder
+  sint32 TSize=*(sint32 *)(Input+8);      // size after LZP, i.e. the BWT/ST4 input before padding
+  if (Mode<0 || OrigSize>GRZ_MaxBlockSize || TSize<=0 || TSize>OrigSize) return (GRZ_CRC_ERROR);
+  sint32 HTSize=0;
+  if (LZP_Enabled(Mode))
+  {
+    if ((HTSize=GRZip_LZP_HT_SizeOf(Mode))<0) return (GRZ_CRC_ERROR);
+  }
+  else if (TSize!=OrigSize) return (GRZ_CRC_ERROR);
+
+  sint32 BWTSize=(TSize+7)&(~7);          // the encoder pads the BWT/ST4 input to a multiple of 8 bytes
+  uint8 * LZPBuffer=(uint8 *)BigAlloc(TSize+LZP_MaxMatchLen);
+  if (LZPBuffer==NULL) return(GRZ_NOT_ENOUGH_MEMORY);
+
+  sint32 Result;
+  if (Mode&GRZ_Compression_MTF)
+    Result=GRZip_MTF_Ari_Decode(Packed,PackedSize,LZPBuffer,BWTSize);
+  else
+    Result=GRZip_WFC_Ari_Decode(Packed,PackedSize,LZPBuffer,BWTSize);
+  if (Result>=0 && Result!=BWTSize) Result=GRZ_CRC_ERROR;
+
+  if (Result>=0)
+  {
+    sint32 FBP=*(sint32 *)(Input+12);
+    if (Mode&GRZ_Compression_ST4)
+      Result=GRZip_ST4_Decode(LZPBuffer,BWTSize,FBP);
+    else
+      Result=GRZip_BWT_Decode(LZPBuffer,BWTSize,FBP);
+  }
+
+  if (Result>=0)
+  {
+    if (LZP_Enabled(Mode))
+    {
+      Result=GRZip_LZP_Decode(LZPBuffer,TSize,Output,OrigSize,Get_LZP_MinMatchLen(Mode),HTSize);
+      if (Result>=0 && Result!=OrigSize) Result=GRZ_CRC_ERROR;
+    }
+    else
+    {
+      memcpy(Output,LZPBuffer,TSize);
+      Result=TSize;
+    }
+  }
+
+  BigFree(LZPBuffer);
+  return (Result);
+}
+
+// Public entry point, unchanged interface: as before, the caller provides room for the unpacked size stored in the
+// block header (the multi-threaded decompressor checks that size against its buffers before calling us)
 sint32 __cdecl GRZip_DecompressBlock (uint8* Input, sint32 Size, uint8* Output)
 {
   if (Size<28) return (GRZ_UNEXPECTED_EOF);
-  if ((*(sint32 *)(Input+24))!=RESERVED)
-    return (GRZ_CRC_ERROR);
-  if ((*(sint32 *)(Input+16))+28>Size) return (GRZ_UNEXPECTED_EOF);
-  if ((*(sint32 *)(Input+20))!=RESERVED)
-    return (GRZ_CRC_ERROR);
-  sint32 Mode=*(sint32 *)(Input+4);
-  sint32 Result=*(sint32 *)(Input+16);
-  if (Mode==-1)
-  {
-    Mode=*(sint32 *)(Input+8);
-    if (Mode==0)
-    {
-      memcpy(Output,Input+28,Result);
-      return (Result);
-    }
-    Result=GRZip_LZP_Decode(Input+28,Result,Output,Get_LZP_MinMatchLen(Mode),Get_LZP_HT_Size(Mode));
-    return (Result);
-  }
-
-  if (Mode==-2)
-  {
-    sint32 RecMode=*(sint32 *)(Input+8);
-              Size=*(sint32 *)(Input);
-
-    uint8 * Buffer=(uint8 *)BigAlloc(Size+LZP_MaxMatchLen);
-    if (Buffer==NULL) return(GRZ_NOT_ENOUGH_MEMORY);
-
-    uint8 * Tmp=(Input+28);
-    sint32  OutputPos=0;
-
-    if ((RecMode&1)==1)
-    {
-      Result=GRZip_DecompressBlock(Tmp,(*(sint32 *)(Tmp+16))+28,Buffer+OutputPos);
-      if (Result<0) {BigFree(Buffer);return Result;};
-      OutputPos+=Result;
-      Tmp=Tmp+(*(sint32 *)(Tmp+16))+28;
-      Result=GRZip_DecompressBlock(Tmp,(*(sint32 *)(Tmp+16))+28,Buffer+OutputPos);
-      if (Result<0) {BigFree(Buffer);return Result;};
-    }
-    if ((RecMode&1)==0)
-    {
-      Result=GRZip_DecompressBlock(Tmp,(*(sint32 *)(Tmp+16))+28,Buffer+OutputPos);
-      if (Result<0) {BigFree(Buffer);return Result;};
-      OutputPos+=Result;
-      Tmp=Tmp+(*(sint32 *)(Tmp+16))+28;
-      Result=GRZip_DecompressBlock(Tmp,(*(sint32 *)(Tmp+16))+28,Buffer+OutputPos);
-      if (Result<0) {BigFree(Buffer);return Result;};
-      OutputPos+=Result;
-      Tmp=Tmp+(*(sint32 *)(Tmp+16))+28;
-      Result=GRZip_DecompressBlock(Tmp,(*(sint32 *)(Tmp+16))+28,Buffer+OutputPos);
-      if (Result<0) {BigFree(Buffer);return Result;};
-      OutputPos+=Result;
-      Tmp=Tmp+(*(sint32 *)(Tmp+16))+28;
-      Result=GRZip_DecompressBlock(Tmp,(*(sint32 *)(Tmp+16))+28,Buffer+OutputPos);
-      if (Result<0) {BigFree(Buffer);return Result;};
-    }
-    GRZip_Rec_Decode(Buffer,Size,Output,RecMode);
-    BigFree(Buffer);
-    return (Size);
-  }
-
-  uint8 * LZPBuffer=(uint8 *)BigAlloc(*(sint32 *)(Input+8)+LZP_MaxMatchLen);
-  if (LZPBuffer==NULL) return(GRZ_NOT_ENOUGH_MEMORY);
-
-  sint32 TSize;
-
-  if (Mode&GRZ_Compression_MTF)
-    TSize=GRZip_MTF_Ari_Decode(Input+28,LZPBuffer);
-  else
-    TSize=GRZip_WFC_Ari_Decode(Input+28,(*(sint32 *)(Input+8)),LZPBuffer);
-
-  if (Result==GRZ_NOT_ENOUGH_MEMORY)
-  {
-    BigFree(LZPBuffer);
-    return(GRZ_NOT_ENOUGH_MEMORY);
-  };
-
-  Result=*(sint32 *)(Input+12);
-
-  if (Mode&GRZ_Compression_ST4)
-    Result=GRZip_ST4_Decode(LZPBuffer,TSize,Result);
-  else
-    Result=GRZip_BWT_Decode(LZPBuffer,TSize,Result);
-
-  if (Result==GRZ_NOT_ENOUGH_MEMORY)
-  {
-    BigFree(LZPBuffer);
-    return(GRZ_NOT_ENOUGH_MEMORY);
-  };
-
-  TSize=*(sint32 *)(Input+8);
-
-  if (LZP_Enabled(Mode))
-  {
-    sint32 Result=GRZip_LZP_Decode(LZPBuffer,TSize,Output,Get_LZP_MinMatchLen(Mode),Get_LZP_HT_Size(Mode));
-    if (Result==GRZ_NOT_ENOUGH_MEMORY)
-    {
-      BigFree(LZPBuffer);
-      return(GRZ_NOT_ENOUGH_MEMORY);
-    };
-  }
-  else
-    memcpy(Output,LZPBuffer,TSize);
-
-  BigFree(LZPBuffer);
-  return (*(sint32 *)Input);
+  return GRZip_DecompressBlockBounded(Input,Size,Output,*(sint32 *)Input,0);
 }
 
 #ifndef FREEARC_DECOMPRESS_ONLY
@@ -425,6 +440,7 @@ struct GRZipMTCompressor : MTCompressor<>
         Mode += method->AlternativeBWTSort? GRZ_BWTSorting_Strong : GRZ_BWTSorting_Fast;
         Mode += method->DeltaFilter? GRZ_Enable_DeltaFlt : GRZ_Disable_DeltaFlt;
         BlockSize = mymin (method->BlockSize, GRZ_MaxBlockSize);
+        AdaptiveBlockSize = method->AdaptiveBlockSize;   // was left uninitialized, so ":a" was ignored or garbage enabled it
     }
 
     int ReaderThread()
@@ -545,6 +561,11 @@ struct GRZipMTDecompressor : MTCompressor<>
             if (NumRead==0)                                          break;    // Конец данных
             if (NumRead!=28)                                         return NumRead<0? NumRead:FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
             if (GRZip_CheckBlockSign(BlockSign,28)!=GRZ_NO_ERROR)    return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
+            // Block sizes come from the (possibly corrupted) stream: the packed block has to fit into the I/O buffer
+            // and the unpacked one into the output buffer, both being BlockSize+LZP_MaxMatchLen bytes long
+            sint32 PackedSize = *(sint32 *)(BlockSign+16),  OrigSize = *(sint32 *)(BlockSign);
+            if (PackedSize<0 || PackedSize > BlockSize+LZP_MaxMatchLen-28 || OrigSize<0 || OrigSize > BlockSize)
+                                                                     return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
 
             CompressionJob *job = FreeJobs.Get();                              // Acquire free job record
             if (job == NULL  ||  ErrCode)                            break;    // Quit on error in other thread
@@ -572,7 +593,7 @@ struct GRZipMTDecompressor : MTCompressor<>
         int res = GRZip_DecompressBlock ((uint8*)job.InBuf, job.InSize+28, (uint8*)job.OutBuf);
         job.OutSize = (res>=0? res : 0);
         job.result  = (res == GRZ_NOT_ENOUGH_MEMORY? FREEARC_ERRCODE_NOT_ENOUGH_MEMORY :
-                       res <  0?                     FREEARC_ERRCODE_GENERAL :
+                       res <  0?                     FREEARC_ERRCODE_BAD_COMPRESSED_DATA :
                                                      0);
     }
 
@@ -661,7 +682,7 @@ MemSize GRZIP_METHOD::GetSetDeCompressionMem (COMPRESSION direction, MemSize mem
   int         i      =  MINMEM? 0 : GetNumExtraBuffers();
   bool        bwt    =  Method<3;                                                   // TRUE for BWT compression, FALSE for ST4 compression
   double      koeff  =  direction==COMPRESS? (bwt?11:7):(bwt?7:7.125);              // MemoryUsage/BlockSize ratio, including 2 for InBuf+OutBuf
-  LongMemSize lzpmem =  direction==COMPRESS? (1<<HashSizeLog)*sizeof(uint32) : 0;   // Memory occupied by LZP hash
+  LongMemSize lzpmem =  direction==COMPRESS? (1<<HashSizeLog)*sizeof(uint8*) : 0;   // Memory occupied by LZP hash (one pointer per entry)
   LongMemSize tmem   =  LongMemSize(koeff*BlockSize) + lzpmem + 1*mb;               // Сколько памяти требуется для одного треда упаковки/распаковки
   LongMemSize imem   =  2*BlockSize;                                                // Сколько памяти требуется для одного набора доп. буферов I/O
 
@@ -748,16 +769,16 @@ COMPRESSION_METHOD* parse_GRZIP (char** parameters)
       else switch (*param) {                    // Параметры, содержащие значения
         case 'm':  p->Method           =  parseInt (param+1, &error); continue;
         case 'b':  p->BlockSize        =  parseMem (param+1, &error); continue;
-        case 'l':  p->MinMatchLen      =  parseInt (param+1, &error); continue;
-        case 'h':  p->HashSizeLog      =  parseInt (param+1, &error); continue;
+        case 'l':  {MemSize n = parseInt (param+1, &error);  p->MinMatchLen = (int) mymin (n, (MemSize)GRZ_LZP_MaxMinMatchLen);}  continue;
+        case 'h':  {MemSize n = parseInt (param+1, &error);  p->HashSizeLog = (int) mymin (n, (MemSize)GRZ_LZP_MaxHashLog);}     continue;
         case 't':  p->NumThreads       =  parseInt (param+1, &error); continue;
         case 'i':  p->NumExtraBuffers  =  parseInt (param+1, &error); continue;
       }
       // Сюда мы попадаем, если в параметре не указано его название
       // Если этот параметр удастся разобрать как целое число (т.е. в нём - только цифры),
       // то присвоим его значение полю MinMatchLen, иначе попробуем разобрать его как BlockSize
-      int n = parseInt (param, &error);
-      if (!error) p->MinMatchLen = n;
+      MemSize n = parseInt (param, &error);
+      if (!error) p->MinMatchLen = (int) mymin (n, (MemSize)GRZ_LZP_MaxMinMatchLen);
       else        error=0, p->BlockSize = parseMem (param, &error);
     }
     if (error)  {delete p; return NULL;}  // Ошибка при парсинге параметров метода

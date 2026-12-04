@@ -408,6 +408,7 @@ sint32 GRZip_StrongBWT_Decode(uint8 * Input,sint32 Size,sint32 FBP)
 
   uint32 * T=(uint32 *)BigAlloc((Size+1)*sizeof(uint32));
   if (T==NULL) return (GRZ_NOT_ENOUGH_MEMORY);
+  T[FBP]=0;   // the loops below never write slot FBP; a corrupted block could still walk into it
 
   memset(Count,0,BWT_MaxByte*sizeof(uint32));
 
@@ -1049,12 +1050,21 @@ sint32 GRZip_BWT_Encode(uint8 * Input,sint32 Size,uint8 * Output,sint32 FastMode
 
 #endif  // !defined (FREEARC_DECOMPRESS_ONLY)
 
+// FBP comes from the block header, so it is checked before use. Once the start position is in range,
+// every later step of the walk stays in range by construction.
 sint32 GRZip_BWT_Decode(uint8 * Input,sint32 Size,sint32 FBP)
 {
   if ((FBP&StrongBWT_Flag)==0)
+  {
+    if (FBP<0||FBP>=Size) return (GRZ_CRC_ERROR);
     return (GRZip_FastBWT_Decode(Input,Size,FBP));
+  }
   else
-    return (GRZip_StrongBWT_Decode(Input,Size,FBP&(~StrongBWT_Flag)));
+  {
+    FBP&=~StrongBWT_Flag;
+    if (FBP<0||FBP>Size) return (GRZ_CRC_ERROR);
+    return (GRZip_StrongBWT_Decode(Input,Size,FBP));
+  }
 }
 
 #undef BWT_MaxByte

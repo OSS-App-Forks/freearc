@@ -93,6 +93,9 @@ sint32 GRZip_ST4_Decode(uint8 * Input, sint32 Size, sint32 FBP)
   sint32    LastSeen[ST_MaxByte],T[ST_MaxByte],S[ST_MaxByte];
   sint32    CStart,Sum,i,j;
 
+  // FBP comes from the block header. The encoder always produces a position inside the block
+  if (FBP<0||FBP>=Size) return (GRZ_CRC_ERROR);
+
   sint32 *  Context2=(sint32 *)BigAlloc(ST_MaxWord*sizeof(sint32));
   if (Context2==NULL) return (GRZ_NOT_ENOUGH_MEMORY);
 
@@ -149,20 +152,30 @@ sint32 GRZip_ST4_Decode(uint8 * Input, sint32 Size, sint32 FBP)
   BigFree(Context2);
   BigFree(Flag);
 
+  // The walk updates Table as it goes, so a corrupted block can drive an index past the table. Check every one
   for (j=FBP,Sum=Table[FBP],i=0;i<Size;i++)
     if (Sum&ST_INDIRECT)
     {
-      j=((Table[Sum&(ST_INDIRECT-1)]++)&(ST_INDIRECT-1));
+      sint32 k=Sum&(ST_INDIRECT-1);
+      if (k>Size) goto corrupted;
+      j=((Table[k]++)&(ST_INDIRECT-1));
+      if (j>Size) goto corrupted;
       Sum=Table[j];
       Input[i]=Sum>>24;
     }
     else
     {
-      Table[j]++; Sum=Table[j=Sum&(ST_INDIRECT-1)];
+      Table[j]++; j=Sum&(ST_INDIRECT-1);
+      if (j>Size) goto corrupted;
+      Sum=Table[j];
       Input[i]=Sum>>24;
     }
   BigFree(Table);
   return GRZ_NO_ERROR;
+
+corrupted:
+  BigFree(Table);
+  return (GRZ_CRC_ERROR);
 }
 
 #undef ST_MaxByte

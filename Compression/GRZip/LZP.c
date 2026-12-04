@@ -42,10 +42,11 @@
 #define LZP_RunFlag      0xF3
 #define LZP_XorFlag      (uint8)(0xFF^LZP_RunFlag)
 
+// The hash table holds pointers, so size it with sizeof(uint8*), not sizeof(uint32) (64-bit fix)
 #define LZP_AllocHashTable()                                          \
-  uint8 ** Contexts=(uint8 **)BigAlloc((LZP_HT_Size+1)*sizeof(uint32)); \
+  uint8 ** Contexts=(uint8 **)BigAlloc((LZP_HT_Size+1)*sizeof(uint8 *)); \
   if (Contexts==NULL) return (GRZ_NOT_ENOUGH_MEMORY);                 \
-  memset(Contexts,0,(LZP_HT_Size+1)*sizeof(uint32));
+  memset(Contexts,0,(LZP_HT_Size+1)*sizeof(uint8 *));
 
 #define LZP_FreeHashTable() BigFree(Contexts);
 
@@ -117,11 +118,16 @@ sint32 GRZip_LZP_Encode(uint8 * Input,uint32 Size,uint8 * Output,uint32 LZP_MinM
 
 #endif  // !defined (FREEARC_DECOMPRESS_ONLY)
 
-sint32 GRZip_LZP_Decode(uint8 * Input,uint32 Size,uint8 * Output,uint32 LZP_MinMatchLen,uint32 LZP_HT_Size)
+// Input may come from a corrupted stream: never read past Input+Size nor write past Output+OutputSize.
+// A valid stream decodes to exactly the original data, so it never hits these limits.
+// Returns the number of bytes decoded, or GRZ_CRC_ERROR/GRZ_UNEXPECTED_EOF for a corrupted stream.
+sint32 GRZip_LZP_Decode(uint8 * Input,uint32 Size,uint8 * Output,uint32 OutputSize,uint32 LZP_MinMatchLen,uint32 LZP_HT_Size)
 {
+  if (Size<4 || OutputSize<4) return (GRZ_UNEXPECTED_EOF);   // the first 4 bytes are always stored as is
   LZP_AllocHashTable();
   uint8  * InputEnd=Input+Size;
   uint8  * OutputBeg=Output;
+  uint8  * OutputEnd=Output+OutputSize;
 
   *((uint32 *)Output)=*((uint32 *)Input);
   uint32 Ctx=(Input[3]+(Input[2]<<8)+(Input[1]<<16)+(Input[0]<<24));
@@ -131,6 +137,7 @@ sint32 GRZip_LZP_Decode(uint8 * Input,uint32 Size,uint8 * Output,uint32 LZP_MinM
 
   while (Input<InputEnd)
   {
+    if (Output>=OutputEnd) goto corrupted;   // input left over, but no room for the output it would produce
     uint32  HashIndex=((Ctx>>15)^Ctx^(Ctx>>3))&LZP_HT_Size;
     uint8 * Pointer=Contexts[HashIndex];
 
@@ -142,11 +149,15 @@ sint32 GRZip_LZP_Decode(uint8 * Input,uint32 Size,uint8 * Output,uint32 LZP_MinM
        else
        {
          uint32 CommonLength=0;
-         while (CommonLength+=((*Input)^LZP_XorFlag),(*Input++)==LZP_RunFlag);
+         do {                                // length bytes: LZP_RunFlag adds 255 and continues, any other byte ends the length
+           if (Input>=InputEnd) goto corrupted;
+           CommonLength+=((*Input)^LZP_XorFlag);
+         } while ((*Input++)==LZP_RunFlag);
          if (CommonLength)
           {
             CommonLength=CommonLength+LZP_MinMatchLen-1;
-            while (CommonLength--) *Output++=*Pointer++;
+            if (CommonLength>(uint32)(OutputEnd-Output)) goto corrupted;
+            while (CommonLength--) *Output++=*Pointer++;     // Pointer is an earlier output position, so it stays inside the decoded data
             Ctx=(Output[-1]+(Output[-2]<<8)+(Output[-3]<<16)+(Output[-4]<<24));
           }
          else
@@ -158,6 +169,10 @@ sint32 GRZip_LZP_Decode(uint8 * Input,uint32 Size,uint8 * Output,uint32 LZP_MinM
   }
   LZP_FreeHashTable();
   return (Output-OutputBeg);
+
+corrupted:
+  LZP_FreeHashTable();
+  return (GRZ_CRC_ERROR);
 }
 
 #undef LZP_MatchFlag

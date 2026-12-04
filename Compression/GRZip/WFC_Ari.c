@@ -482,12 +482,19 @@ sint32 GRZip_WFC_Ari_Encode(uint8* Input,sint32 Size,uint8* Output)
 #undef ARI_ShiftLow
 
 
-#define ARI_InTgtByte()      (*Input++)
+// Reading past the end returns zeros. The encoder's final flush means a valid stream never needs those bytes.
+#define ARI_InTgtByte()      ((Input<InputEnd)? *Input++ : 0)
 #define ARI_GetFreq(TotFreq) (ARICode/(Range/=(TotFreq)))
 
-sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 Size,uint8* Output)
+// Input/InputSize: the packed data. Output/OutputSize: room for the decoded BWT block (its padded size).
+// The stream may be corrupted, so every decoded value is checked before it is used as an index or length.
+// Returns the number of bytes decoded, or GRZ_CRC_ERROR.
+sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 InputSize,uint8* Output,uint32 OutputSize)
 {
   uint8* SOutput=Output;
+  uint8* InputEnd=Input+InputSize;
+  uint8* OutputEnd=Output+OutputSize;
+  sint32 Size=OutputSize;   // WFC_Init() allocates WFCBuf[Size]: at most one entry per decoded byte
 
   uint32 ARICode=0;
   uint32 Range=(uint32)(-1);
@@ -529,7 +536,10 @@ sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 Size,uint8* Output)
     PredChar=Char;
 
     VCtx=&Model_L0_1[PredChar][0]; UCtx=&Model_L0_2[4*CtxL0+(CtxRLE&3)][0];
-    uint32 Cum=0,Frq=ARI_GetFreq(Model_L0_0[4]+UCtx[4]+VCtx[4]);
+    uint32 TotFreq=Model_L0_0[4]+UCtx[4]+VCtx[4];
+    uint32 Cum=0,Frq=ARI_GetFreq(TotFreq);
+    // A valid stream always decodes into [0,TotFreq). Anything larger would run the loop below past the 4 ranks
+    if (Frq>=TotFreq) goto corrupted;
 
     WFCMTF_Rank=0;while (Frq>=Cum) {Cum+=(Model_L0_0[WFCMTF_Rank]+UCtx[WFCMTF_Rank]+VCtx[WFCMTF_Rank]);WFCMTF_Rank++;}
     WFCMTF_Rank--; Cum-=(Model_L0_0[WFCMTF_Rank]+UCtx[WFCMTF_Rank]+VCtx[WFCMTF_Rank]);
@@ -589,6 +599,8 @@ sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 Size,uint8* Output)
 
     WFCMTF_Rank=(WFCMTF_Rank+1)&0xFF;
 
+    // Each run is at least one byte long, so this check also keeps WFCBufPos below Size
+    if (Output>=OutputEnd) goto corrupted;
     Char=WFC_List[WFCMTF_Rank];WFCBuf[WFCBufPos]=Char;
 
     Update_Weight0(Char);
@@ -629,6 +641,8 @@ sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 Size,uint8* Output)
       UpdateVCtx_1(0,M_Log2RLE_Shift_0); UpdateUCtx_1(0,M_Log2RLE_Shift_1);
       VCtx++;UCtx++;
       Log2RunSize++;
+      // Runs are shorter than GRZ_MaxBlockSize, so Log2RunSize<=22. The model rows have GRZ_Log2MaxBlockSize+1 entries
+      if (Log2RunSize>=GRZ_Log2MaxBlockSize) goto corrupted;
     }
 
     if (Log2RunSize<2)
@@ -654,6 +668,7 @@ sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 Size,uint8* Output)
          RunSize=(RunSize<<1)|1;
        }
     RunSize+=WFCMTF_Log2RLESize[Log2RunSize];
+    if (RunSize>(uint32)(OutputEnd-Output)) goto corrupted;
 
     while (RunSize--) *Output++=Char;
 
@@ -661,6 +676,11 @@ sint32 GRZip_WFC_Ari_Decode(uint8* Input,uint32 Size,uint8* Output)
   WFC_Finish();
   BigFree(Model_Log2RLE_1);
   return (Output-SOutput);
+
+corrupted:
+  WFC_Finish();
+  BigFree(Model_Log2RLE_1);
+  return (GRZ_CRC_ERROR);
 }
 
 #undef ARI_InTgtByte

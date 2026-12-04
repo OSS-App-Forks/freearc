@@ -80,6 +80,16 @@
 #define DisableAllButLZP(Mode)       ((Mode)/256*256)
 #define GRZ_Disable_LZP              0x000
 
+// Largest LZP hash table log (grzip:hN). Get_LZP_HT_Size computes 1<<N, which is undefined for N>=31, and the
+// table takes (2^N)*sizeof(pointer) bytes. The original 32-bit build could never produce LZP blocks with N>=30
+// (the allocation size overflowed size_t and failed, so such blocks were stored), so the encoder clamps
+// HashSizeLog to this value and the decoder rejects any block that asks for more.
+#define GRZ_LZP_MaxHashLog           29
+
+// Largest LZP minimum match length (grzip:lN). Encode_LZP_MinMatchLen multiplies by 65536 inside a sint32, so larger
+// values turned Mode negative and crashed the encoder; Get_LZP_MinMatchLen reads it back modulo 32767.
+#define GRZ_LZP_MaxMinMatchLen       32766
+
 #endif
 
 /*-------------------------------------------------*/
