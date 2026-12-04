@@ -13,10 +13,29 @@ void UnarcQuit (int errcode, char* errmsg);
 #include "ArcCommand.h"
 #include "ArcProcess.h"
 
+// Jump point used to abandon processing of the archive after a failed CHECK (see UnarcQuit)
+static jmp_buf        dll_jumper;              // context of decompress_thread() saved by setjmp()
+static volatile bool  dll_jmpready = FALSE;    // dll_jumper is valid
+static DWORD          dll_jmpthread;           // id of the thread executing decompress_thread()
+
 // Экстренный выход из программы в случае ошибки
+// The CHECK macro above returns to its caller, but the archive parsing code isn't prepared to go on after a failed check
+// (it would read past the end of buffers, use negative counters and so on). So, after reporting the error, we leave the processing of
+// archive via longjmp() back to decompress_thread(). That's impossible while the decompressor is running: CHECK may fail in a decompressor
+// callback executed by another thread, and abandoning the decompressor would leave its threads and memory behind. In this case
+// the callbacks see cmd->ok==FALSE and return an error code, so that Decompress() returns and the next failed CHECK does the jump.
+// Also CHECK may fail before PROCESS was created, f.e. while parsing the command line
 void UnarcQuit (int errcode, char* errmsg)
 {
-  CurrentProcess->quit (errcode, errmsg);
+  if (CurrentProcess)
+    CurrentProcess->quit (errcode, errmsg? errmsg : (char*)"");
+  free (errmsg);    // allocated by CHECK; UI->Abort() has already passed it to the callback (event() is synchronous)
+  if (dll_jmpready  &&  GetCurrentThreadId()==dll_jmpthread  &&  !(CurrentProcess && CurrentProcess->decompressing))
+  {
+    if (CurrentProcess)
+      CurrentProcess->arcinfo.arcfile.tryClose();   // destructors of the abandoned objects aren't called, so at least don't leave the archive open
+    longjmp (dll_jumper, 1);
+  }
 }
 
 // Запомним хендл unarc.dll, необходимый нам для правильной загрузки других dll
@@ -104,7 +123,7 @@ FILENAME DLLUI::GetOutDir()
 
 bool DLLUI::AllowProcessing (char cmd, int silent, FILENAME arcname, char* comment, int cmtsize, FILENAME _outdir)
 {
-  strcpy (outdir, _outdir);
+  strncopy (outdir, _outdir, sizeof(outdir));
   return TRUE;
 }
 
@@ -133,16 +152,24 @@ static THREAD_FUNC_RET_TYPE THREAD_FUNC_CALL_TYPE decompress_thread (void *param
 {
   uint64 total_files, origsize, compsize;
   DLLUI *ui = (DLLUI*) paramPtr;
-  // Выполнить разобранную команду
-  if (ui->command->cmd=='l')
+  // A failed CHECK gets us back here via longjmp() with non-zero setjmp() result (see UnarcQuit)
+  dll_jmpthread = GetCurrentThreadId();
+  if (setjmp (dll_jumper) == 0)
   {
-    PROCESS (ui->command, ui, total_files, origsize, compsize);
-    ui->event ("total_files", total_files,  0,        "");
-    ui->event ("origsize",    origsize>>20, origsize, "");
-    ui->event ("compsize",    compsize>>20, compsize, "");
+    dll_jmpready = TRUE;
+    // Выполнить разобранную команду
+    if (ui->command->cmd=='l')
+    {
+      PROCESS (ui->command, ui, total_files, origsize, compsize);
+      ui->event ("total_files", total_files,  0,        "");
+      ui->event ("origsize",    origsize>>20, origsize, "");
+      ui->event ("compsize",    compsize>>20, compsize, "");
+    }
+    else
+      PROCESS (ui->command, ui);
   }
-  else
-    PROCESS (ui->command, ui);
+  dll_jmpready = FALSE;
+  CurrentProcess = NULL;   // the PROCESS object is gone (its destructor isn't called when we got here via longjmp)
   ui->what = "return";
   ui->DoEvent.Signal();
   return 0;
@@ -158,7 +185,7 @@ int __cdecl FreeArcExtract (cbtype *callback, ...)
   int argc=0;
   char *argv[1000] = {"c:\\unarc.dll"};  //// Здесь будет искаться arc.ini!
 
-  for (int i=1; i<1000; i++)
+  for (int i=1; i<999; i++)            // argv[999] stays NULL, so the list is always terminated
   {
     argc = i;
     argv[i] = va_arg(argptr, char*);

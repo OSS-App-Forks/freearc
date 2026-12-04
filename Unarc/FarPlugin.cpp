@@ -94,13 +94,16 @@ int WINAPI _export GetArcItem(struct PluginPanelItem *Item,struct ArcItemInfo *I
     {cleanup(); return GETARC_BROKEN;}  // Сюда мы попадём при возникновении ошибки в одной из вызываемых процедур
 
   // Считаем следующий блок каталога архива, если все файлы из текущего уже перечислены
-  if( current_block < 0 || ++current_file_in_block >= dirblock->total_files)
+  // (dirblock==NULL after GETARC_EOF; the archive is closed after GETARC_BROKEN)
+  if (!arcinfo)  return GETARC_BROKEN;
+  if( current_block < 0 || !dirblock || ++current_file_in_block >= dirblock->total_files)
   {
     FreeAndNil (dirblock);
     for(;;)
     {
-      if( ++current_block == arcinfo->control_blocks_descriptors.size )
+      if( ++current_block >= arcinfo->control_blocks_descriptors.size )
       {
+        current_block = arcinfo->control_blocks_descriptors.size;
         return GETARC_EOF;
       }
 
@@ -123,17 +126,23 @@ int WINAPI _export GetArcItem(struct PluginPanelItem *Item,struct ArcItemInfo *I
   UnixTimeToFileTime (dirblock->time[i], &Item->FindData.ftLastWriteTime);
   Item->FindData.nFileSizeHigh = ((uint64) dirblock->size[i]) >> 32;
   Item->FindData.nFileSizeLow  = dirblock->size[i];
-  char utf8name[MY_FILENAME_MAX*4]; WCHAR utf16name[MY_FILENAME_MAX*2];
+  // (the buffers are static since they are too large for the stack; FAR calls plugin functions from a single thread)
+  static char utf8name[MY_FILENAME_MAX*4]; static WCHAR utf16name[MY_FILENAME_MAX*2];
   dirblock->fullname (i, utf8name);
   utf8_to_utf16 (utf8name, utf16name);
-  CharToOemW (utf16name, Item->FindData.cFileName);
+  // cFileName has room for only MAX_PATH chars, while names in archive may be much longer: truncate them instead of overflowing the buffer
+  // (CharToOemW() has no buffer size parameter)
+  char *cFileName = Item->FindData.cFileName;  const int cFileNameSize = sizeof(Item->FindData.cFileName);
+  if (!WideCharToMultiByte (CP_OEMCP, 0, utf16name, -1, cFileName, cFileNameSize, NULL, NULL))
+    cFileName[cFileNameSize-1] = '\0';
   Item->CRC32  = dirblock->crc[i];
   Info->UnpVer = UnpVer;
 
   // Теперь извлечём информацию из описания солид-блока
   int &b = current_data_block;
   // Увеличим номер солид-блока если мы вышли за последний принадлежащий ему файл
-  if (current_file_in_block >= dirblock->block_end(b))
+  // ("while" since blocks may contain no files at all)
+  while (b < dirblock->num_of_blocks-1  &&  current_file_in_block >= dirblock->block_end(b))
     b++;
   // Если это первый файл в солид-блоке - соберём block-related информацию
   if (current_file_in_block == dirblock->block_start(b))
@@ -160,6 +169,7 @@ BOOL WINAPI _export CloseArchive(struct ArcInfo *Info)
     {cleanup(); return FALSE;}  // Сюда мы попадём при возникновении ошибки в одной из вызываемых процедур
 
   Info->SFXSize = SFXSize;
+  if (!arcinfo)  return FALSE;   // the archive was already closed by GetArcItem() after an error
   Info->Comment = arcinfo->arcComment.size>0;
   Info->Lock    = arcinfo->arcLocked;
   iterate_array (i, arcinfo->control_blocks_descriptors) {

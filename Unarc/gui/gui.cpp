@@ -203,31 +203,47 @@ static void SetComment(HWND hWnd, char *comment, int commentSize)
 			// UTF-16 detected
 			size_t utf16Size = srcSize/2;
 			wchar_t *buffer = (wchar_t *) malloc ((utf16Size+1) * sizeof(wchar_t));
-			memcpy(buffer, src, srcSize);
-			buffer[utf16Size] = L'\0';
-			data = buffer;
-			ste.codepage = 1200;
+			if(buffer != 0)   // the comment may be huge, so don't crash if there is not enough memory - just don't show it
+			{
+				memcpy(buffer, src, srcSize);
+				buffer[utf16Size] = L'\0';
+				data = buffer;
+				ste.codepage = 1200;
+			}
 		}
 		else if(srcSize >= 5 && src[0] == '{' && src[1] == '\\' && src[2] == 'r' && src[3] == 't' && src[4] == 'f')
 		{
 			// RTF detected
 			char *buffer = (char *) malloc (srcSize + 1);
-			memcpy(buffer, src, srcSize);
-			buffer[srcSize] = '\0';
-			data = buffer;
-			ste.codepage = CP_ACP;
+			if(buffer != 0)
+			{
+				memcpy(buffer, src, srcSize);
+				buffer[srcSize] = '\0';
+				data = buffer;
+				ste.codepage = CP_ACP;
+			}
 		}
 		else
 		{
 			// UTF-8 by default: encode to UTF-16
 			char *tmpBuffer = (char *) malloc (srcSize + 1);
-			memcpy(tmpBuffer, src, srcSize);
-			tmpBuffer[srcSize] = '\0';
 			wchar_t *buffer = (wchar_t *) malloc ((srcSize+1) * sizeof(wchar_t));
-			utf8_to_utf16(tmpBuffer, buffer);
+			if(tmpBuffer != 0 && buffer != 0)
+			{
+				memcpy(tmpBuffer, src, srcSize);
+				tmpBuffer[srcSize] = '\0';
+#ifdef FREEARC_WIN
+				// The comment comes from the archive: neutralize invalid UTF-8 sequences since utf8_to_utf16()
+				// reads past the end of string after a truncated sequence (see ArcStructure.h)
+				unarc_sanitize_chars(tmpBuffer, TRUE);
+#endif
+				utf8_to_utf16(tmpBuffer, buffer);
+				data = buffer;
+				ste.codepage = 1200;
+			}
+			else
+				free(buffer);
 			free(tmpBuffer);
-			data = buffer;
-			ste.codepage = 1200;
 		}
 	}
 
@@ -242,6 +258,8 @@ bool GUI::AllowProcessing(char cmd, int _silent, TCHAR *arcname, char* utf8comme
 {
 	SplitFilename(arcname, NULL, archiveFileName);
 	msg = (TCHAR *) malloc((_tcslen(archiveFileName)+1000) * sizeof(*msg));
+	if(msg == 0)
+		return FALSE;   // not enough memory
 
 	if(*utf8outdir)
 		utf8_to_utf16(utf8outdir, destinationDirectory);
@@ -649,14 +667,18 @@ static BOOL CALLBACK PasswordDialogProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
 		switch (LOWORD(wParam))
 		{
 		case IDOK:
-		        TCHAR *password = (TCHAR*) malloc(gui->pwdSize * sizeof(TCHAR));
-			if (GetDlgItemText (hWnd, IDC_PASSWORD_EDIT, password, gui->pwdSize))
+		{
+			// utf16_to_utf8() produces up to 3 bytes per UTF-16 char, so limit the password length to fit into gui->pwd[gui->pwdSize]
+			int maxChars = (gui->pwdSize-1) / 3;
+			TCHAR *password = (TCHAR*) malloc((maxChars+1) * sizeof(TCHAR));
+			if (password != 0  &&  GetDlgItemText (hWnd, IDC_PASSWORD_EDIT, password, maxChars+1))
 			{
 				utf16_to_utf8 (password, gui->pwd);
 			}
 			free(password);
 			EndDialog(hWnd, (INT_PTR)'y');
 			return TRUE;
+		}
         	case IDCANCEL:
 			EndDialog(hWnd, (INT_PTR)'q');
 			return TRUE;

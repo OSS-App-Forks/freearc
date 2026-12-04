@@ -175,6 +175,15 @@ COMMAND::COMMAND (int argc, char *argv[])
   char *progname = argv[0];
 #ifdef FREEARC_SFX
   arcname = argv[0];
+#ifdef __linux__
+  // When the SFX is started through $PATH, argv[0] is just its bare name: ask the kernel for the file itself
+  static char self_exe[MY_FILENAME_MAX];
+  if (!strchr(argv[0],'/'))
+  {
+    ssize_t len = readlink ("/proc/self/exe", self_exe, sizeof(self_exe)-1);
+    if (len > 0)  self_exe[len] = '\0',  arcname = self_exe;
+  }
+#endif
   cmd     = 'x';
 
 #ifdef FREEARC_INSTALLER
@@ -208,6 +217,7 @@ COMMAND::COMMAND (int argc, char *argv[])
   // Parse SFX options
   for (ok=TRUE; ok && *++argv; )
   {
+    if (strlen(argv[0]) >= MY_FILENAME_MAX)  {ok=FALSE;  break;}   // options are copied into fixed-size buffers (MYFILE names, arc_base_dir)
     if (!nooptions && (argv[0][0]=='-' || strequ(argv[0],"/?") || strequ(argv[0],"/help")))
     {
            if (strequ(argv[0],"-l"))       cmd = 'l', silent = silent || 2;
@@ -220,7 +230,7 @@ COMMAND::COMMAND (int argc, char *argv[])
       else if (start_with(argv[0],"-d"))   outpath.setname(argv[0]+2);
       else if (start_with(argv[0],"-w"))   workdir.setname(argv[0]+2);
       else if (start_with(argv[0],"-p"))   strncopy (pwd, argv[0]+2, PASSWORDBUF_SIZE);
-      else if (start_with(argv[0],"-ap"))  strcpy (arc_base_dir, argv[0]+3),  (arc_base_dir[0]  &&  is_path_char(last_char(arc_base_dir))  &&  (last_char(arc_base_dir) = '\0'));
+      else if (start_with(argv[0],"-ap"))  strncopy (arc_base_dir, argv[0]+3, sizeof(arc_base_dir)),  (arc_base_dir[0]  &&  is_path_char(last_char(arc_base_dir))  &&  (last_char(arc_base_dir) = '\0'));
       else if (strequ(argv[0],"-ld-"))     noLimitMem = TRUE;
       else if (start_with(argv[0],"-ld"))  limitMem = parseMem(argv[0]+3, &error, 'm'), ok=!error;
       else if (start_with(argv[0],"-cfg")) cfg = argv[0]+4,  (strequ(cfg,"-")  &&  (cfg = ""));
@@ -280,6 +290,7 @@ COMMAND::COMMAND (int argc, char *argv[])
   arcname = NULL;
   for (ok=TRUE; ok && *++argv; )
   {
+    if (strlen(argv[0]) >= MY_FILENAME_MAX)  {ok=FALSE;  break;}   // options and archive name are copied into fixed-size buffers (MYFILE names, arc_base_dir)
     if (!nooptions && argv[0][0]=='-')
     {
       if (strequ(argv[0],"--noarcext"))    noarcext   = TRUE;
@@ -287,7 +298,7 @@ COMMAND::COMMAND (int argc, char *argv[])
       else if (strequ(argv[0],"-o-"))      no         = TRUE;
       else if (strequ(argv[0],"-ld-"))     noLimitMem = TRUE;
       else if (start_with(argv[0],"-ld"))  limitMem   = parseMem(argv[0]+3, &error, 'm'),  ok=!error;
-      else if (start_with(argv[0],"-ap"))  strcpy (arc_base_dir, argv[0]+3),  (arc_base_dir[0]  &&  is_path_char(last_char(arc_base_dir))  &&  (last_char(arc_base_dir) = '\0'));
+      else if (start_with(argv[0],"-ap"))  strncopy (arc_base_dir, argv[0]+3, sizeof(arc_base_dir)),  (arc_base_dir[0]  &&  is_path_char(last_char(arc_base_dir))  &&  (last_char(arc_base_dir) = '\0'));
       else if (start_with(argv[0],"-dp"))  outpath.setname(argv[0]+3);
       else if (start_with(argv[0],"-w"))   workdir.setname(argv[0]+2);
       else if (start_with(argv[0],"-p"))   strncopy (pwd, argv[0]+2, PASSWORDBUF_SIZE);

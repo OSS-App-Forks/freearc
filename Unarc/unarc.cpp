@@ -13,9 +13,12 @@ void UnarcQuit();
 #include "ArcProcess.h"
 
 // Экстренный выход из программы в случае ошибки
+// (CHECK may fail before PROCESS was created, f.e. while parsing the command line, or once again inside of quit() itself)
 void UnarcQuit()
 {
-  CurrentProcess->quit(FREEARC_ERRCODE_GENERAL, "");
+  static int quitting = 0;
+  if (CurrentProcess  &&  !quitting++)
+    CurrentProcess->quit(FREEARC_ERRCODE_GENERAL, "");
 }
 
 

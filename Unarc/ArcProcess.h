@@ -24,6 +24,7 @@ public:
   FILESIZE writtenBytes;    // Сколько байт всего было распаковано в текущем архиве
   FILESIZE archive_pos;     // Текущая позиция в архиве
   CRC crc;                  // CRC данных, записанных в файл
+  bool decompressing;       // Decompress() is running, i.e. we may be called back by the decompressor (see UnarcQuit() in unarcdll.cpp)
   enum PASS {FIRST_PASS, SECOND_PASS};  // Первый/второй проход по солид-блоку (первый - распаковка каталогов и пустых файлов, второй - всех остальных)
 
   // Методы
@@ -48,7 +49,12 @@ public:
 
   // Процедура экстренного выхода
   bool quit (int errcode, char* errmsg);
+
+  // Forget about this object, so emergency exit procedures will not try to use it after destruction
+  ~PROCESS();
 } *CurrentProcess;
+
+PROCESS::~PROCESS()  {if (CurrentProcess == this)  CurrentProcess = NULL;}
 
 
 /*************************************************************************************************
@@ -62,15 +68,27 @@ bool PROCESS::outfile_open (PASS pass)
 {
   crc = INIT_CRC;
   bytes_to_write = dir->size[curfile];
-  if (pass==SECOND_PASS && bytes_to_write==0  ||  !cmd->ok)
-    return cmd->ok;  // Directories and empty files were extracted in first pass; don't create outfile if we are in the process of aborting extraction
+  if ((pass==SECOND_PASS && bytes_to_write==0)  ||  !cmd->ok)
+    {included = FALSE;  return cmd->ok;}  // Directories and empty files were extracted in first pass; don't create outfile if we are in the process of aborting extraction
   included = cmd->accept_file (dir, curfile);
   // Имя выходного файла (помимо каталога, указанного в -dp)
   char *xname = cmd->cmd=='e'? dir->name[curfile]
-                             : dir->fullname (curfile, fullname)  +  (strequ(cmd->arc_base_dir,"")?  0  :  strlen (cmd->arc_base_dir)+1);
+                             : dir->fullname (curfile, fullname);
+  // Strip the -ap directory. accept_file() guarantees that included files are placed inside of it,
+  // but excluded files may be placed elsewhere and have shorter names, so never move the pointer past the end of the name
+  if (cmd->cmd!='e'  &&  !strequ(cmd->arc_base_dir,"")) {
+    size_t baselen = strlen (cmd->arc_base_dir);
+    if (strlen(xname) >= baselen)  xname += baselen + (xname[baselen]? 1 : 0);
+  }
+  while (*xname && is_path_char(*xname))  xname++;   // the name should always be relative to the output directory (stripping -ap from "a//b" leaves "/b")
+  // The name should fit into the MYFILE buffers together with the -dp directory, and shouldn't escape from the output directory
+  // (names were already sanitized when the directory block was read, so the second check is just a safety net)
+  CHECK (FREEARC_ERRCODE_BAD_HEADERS,  (outfile.utf8lastname - outfile.utf8name) + strlen(xname) < MY_FILENAME_MAX,  (s,"ERROR: filename too long"));
+  CHECK (FREEARC_ERRCODE_BAD_HEADERS,  !included || cmd->cmd=='t' || unarc_is_safe_path(xname),  (s,"ERROR: unsafe filename %s in archive", xname));
+  if (!cmd->ok)  {included = FALSE;  return cmd->ok;}   // CHECK in unarc.dll returns to the caller (when called from decompression callback), so don't go on after a failed check
   outfile.setname (xname);
 
-  if (included && cmd->cmd!='t')
+  if (included && cmd->cmd!='t') {
     if (dir->isdir[curfile])
       {if (cmd->cmd!='e')  BuildPathTo (outfile.filename), create_dir (outfile.filename);}
     else
@@ -93,6 +111,7 @@ bool PROCESS::outfile_open (PASS pass)
        }
        if (included)  {if(outfile_exists)  outfile.remove_readonly_attrib();  outfile.open (WRITE_MODE);}
       }
+  }
 
   if (pass==FIRST_PASS || dir->size[curfile]>0)   // Не писать повторно о распаковке каталогов/пустых файлов
     if (!(dir->isdir[curfile] && cmd->cmd!='x'))  // Не сообщать о тестировании каталогов ;)
@@ -126,9 +145,14 @@ bool PROCESS::outfile_close()
   if (included)
   {
     CHECK (FREEARC_ERRCODE_BAD_CRC,  (crc^INIT_CRC) == dir->crc[curfile],  (s,"ERROR: file %s failed CRC check", outfile.utf8name));
-    if (cmd->cmd!='t' && !dir->isdir[curfile])
-      outfile.close();
-      outfile.SetFileDateTime (dir->time[curfile]);
+    if (!cmd->ok)  {included = FALSE;  return cmd->ok;}   // see outfile_open()
+    if (cmd->cmd!='t')                     // Testing doesn't create any files, so don't touch file with the same name in the current directory
+    {
+      if (!dir->isdir[curfile])
+        outfile.close();
+      if (!dir->isdir[curfile] || cmd->cmd!='e')   // directories aren't created by 'e'
+        outfile.SetFileDateTime (dir->time[curfile]);
+    }
   }
   included = FALSE;
   return cmd->ok;
@@ -143,8 +167,9 @@ bool PROCESS::outfile_close()
 int PROCESS::DecompressCallback (const char *what, void *buf, int size)
 {
   if (strequ (what, "read")) {
-    int read_bytes = mymin (bytes_left, size);
-    if (read_bytes==0)  return 0;
+    if (size<0)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;    // negative size would turn into a huge read() request
+    if (size==0 || bytes_left<=0)  return 0;
+    int read_bytes = int (mymin (bytes_left, FILESIZE(size)));
     if (!UI->ProgressRead (archive_pos))  {quit(FREEARC_ERRCODE_OPERATION_TERMINATED, ""); return FREEARC_ERRCODE_OPERATION_TERMINATED;}
     int len = infile->tryRead (buf, read_bytes);
     if (len>0)  bytes_left -= len,  archive_pos += len;
@@ -181,9 +206,11 @@ char *InsertTempfile (char *compressor, COMMAND* cmd)
   // noLimitMem отключает весь этот механизм, оставляя ответственность на пользователе
   if (cmd->noLimitMem)
     return NULL;
+  // The compressor string comes from the archive; the code below works with fixed-size buffers, so just leave overlong strings alone
+  if (strlen(compressor) >= MAX_COMPRESSOR_STRLEN)
+    return NULL;
 
   char *c = (compressor = strdup_msg(compressor));
-  int  compressor_len = strlen(compressor);
   char *BUFFERING = "tempfile";
   char PLUS[] = {COMPRESSION_METHODS_DELIMITER, '\0'};
 
@@ -203,7 +230,7 @@ char *InsertTempfile (char *compressor, COMMAND* cmd)
     if (solid[i])  block += memi[i];
     barrier[i] = method->is("MemoryBarrierDecompression?");
     if (barrier[i])  mem = block = memi[i] = 0;
-    free(method);
+    delete method;   // allocated by operator new in ParseCompressionMethod()
   }
 
   {
@@ -214,25 +241,31 @@ char *InsertTempfile (char *compressor, COMMAND* cmd)
     // If memreqs are too large - add "tempfile" between methods
     if (mem > maxmem  ||  block > maxblock)
     {
-      compressor = (char*) malloc_msg (compressor_len + (strlen(BUFFERING)+strlen(PLUS))*(N-1) + 1);
+      // The new compressor string is limited to MAX_COMPRESSOR_STRLEN chars (as any other compressor string); if it doesn't fit, we just keep the original compressor
+      compressor = (char*) malloc_msg (MAX_COMPRESSOR_STRLEN);
       strcpy(compressor, "");
+      size_t len = 0;   // == strlen(compressor)
       mem = block = 0;
 
       for (int i=0; i<N; i++)
       {
         // Limit i'th compression method if it needs too much memory (by reducing number of threads so we don't lose compatibility)
-        char new_method[MAX_METHOD_STRLEN];
+        char new_method[MAX_COMPRESSOR_STRLEN*2];   // a lot of headroom since ShowCompressionMethod() of some methods (f.e. encryption) may produce more than MAX_METHOD_STRLEN chars
         LongMemSize maxi  =  solid[i]? maxblock:maxmem;
 
-        if (!barrier[i]  &&  memi[i] > maxi)
-          LimitDecompressionMem (cm[i], maxi, new_method),
+        if (!barrier[i]  &&  memi[i] > maxi) {
+          if (LimitDecompressionMem (cm[i], maxi, new_method) != FREEARC_OK)  {free(compressor); goto abort;}
           memi[i] = GetDecompressionMem(new_method);
-        else
-          strcpy (new_method, cm[i]);
+        } else
+          strcpy (new_method, cm[i]);   // strlen(cm[i]) < MAX_COMPRESSOR_STRLEN since it's a part of the original compressor string
 
         // If total memreqs of methods after last barrier >maxmem (or total reqs of methods requiring solid memory blocks >maxblock),
         //   then add one more tempfile occurence
-        if (mem>0 && memi[i]>0 && (mem+memi[i]>maxmem || (solid[i] && block+memi[i]>maxblock)))
+        bool add_tempfile  =  (mem>0 && memi[i]>0 && (mem+memi[i]>maxmem || (solid[i] && block+memi[i]>maxblock)));
+        size_t add_len  =  (add_tempfile? strlen(BUFFERING)+strlen(PLUS) : 0)  +  strlen(new_method)+strlen(PLUS);
+        if (len+add_len >= MAX_COMPRESSOR_STRLEN)  {free(compressor); goto abort;}
+        len += add_len;
+        if (add_tempfile)
         {
           strcat (compressor, BUFFERING);
           strcat (compressor, PLUS);
@@ -259,11 +292,30 @@ abort:
 
 
 // Если алгоритм сжатия включает алгоритм(ы) шифрования, то добавляет к ним информацию о пароле
+#ifndef MAX_PBKDF2_ITERATIONS
+#define MAX_PBKDF2_ITERATIONS 10000000   /* Upper limit for the number of PKCS5#2 iterations read from the archive (FreeArc uses 1000 by default); protects against endless key generation */
+#endif
+#ifdef UNARC_DECRYPTION
+// Reject key sizes and numbers of rounds that the ciphers registered in C_Encryption.cpp (aes, blowfish, serpent, twofish) don't
+// support, before any key is generated. C_Encryption.cpp now checks them too, but the original codec code didn't: its AES-CTR code
+// (Aes_SetKey_Enc) overran the key schedule for keys other than 16/24/32 bytes, and a failed LibTomCrypt cipher setup was ignored,
+// leaving the cipher state uninitialized. keySize is in bytes; rounds==0 means the default number of rounds
+static bool valid_cipher_params (const char *method, int keySize, int rounds)
+{
+  bool std_key = (keySize==16 || keySize==24 || keySize==32);
+  if (start_with (method, "blowfish"))  return keySize>=8 && keySize<=56 && (rounds==0 || rounds==16);
+  if (start_with (method, "twofish"))   return std_key && (rounds==0 || rounds==16);
+  if (start_with (method, "serpent"))   return keySize>=16 && keySize<=32;            // serpent_setup() ignores the number of rounds
+  return std_key && (rounds==0 || rounds==10+(keySize/8-2)*2);                       // aes
+}
+#endif
 char *PROCESS::GenerateDecryption (char *compressor, char *new_compressor)
 {
 #ifndef UNARC_DECRYPTION
   return compressor;
 #else
+  // The compressor string comes from the archive; compressorIsEncrypted() and the code below use buffers of MAX_COMPRESSOR_STRLEN chars
+  CHECK (FREEARC_ERRCODE_BAD_HEADERS,  strlen(compressor) < MAX_COMPRESSOR_STRLEN,  (s,"ERROR: archive structure corrupted (compression method too long)"));
   if (!compressorIsEncrypted(compressor))                                     // Быстро выйдем если в алгоритм не входят методы шифрования
     return compressor;
 
@@ -279,22 +331,33 @@ char *PROCESS::GenerateDecryption (char *compressor, char *new_compressor)
     if (CompressionService(method, "encryption?", 0, NULL, NULL) > 0)
     {
       // Вычислим ключ шифрования согласно PKCS5#2, используя пароль+соль
+      // (all the encryption parameters come from the archive and are checked here: salt[], checkCode[], key_and_checkCode[] and keyParam[] are fixed-size buffers)
       int keySize = CompressionService(method, "keySize", 0, NULL, NULL),     // Длина ключа (определяется методом сжатия)
           error = 0;
+      CHECK (FREEARC_ERRCODE_BAD_HEADERS,  keySize>0 && keySize<=MAXKEYSIZE,  (s,"ERROR: archive structure corrupted (bad encryption key size)"));
 
       CPARAM param[MAX_PARAMETERS];
       int paramcnt = split (method, COMPRESSION_METHOD_PARAMETERS_DELIMITER, param, MAX_PARAMETERS-1);
+      int rounds = 0;                                                         // the codec uses the last "r" parameter
+      for (CPARAM *p=param+1; *p; p++)
+        if (**p=='r')  rounds = parseInt (*p+1, &error);
+      CHECK (FREEARC_ERRCODE_BAD_HEADERS,  paramcnt < MAX_PARAMETERS-2  &&  !error  &&  valid_cipher_params (param[0], keySize, rounds),   // (paramcnt: all the parameters were split, as in the codec)
+                                           (s,"ERROR: archive structure corrupted (unsupported encryption parameters)"));
 
-      char *saltStr  = search_param(param+1, "s");                            // Соль
+      char *saltStr          = search_param(param+1, "s");                    // Соль
+      char *checkCodeStr     = search_param(param+1, "c");                    // Код, используемый доля проверки правильности пароля
+      char *numIterationsStr = search_param(param+1, "n");                    // Количество итераций PKCS5#2
+      CHECK (FREEARC_ERRCODE_BAD_HEADERS,  saltStr && checkCodeStr && numIterationsStr  &&  strlen(saltStr) <= 2*MAXKEYSIZE  &&  strlen(checkCodeStr) <= 2*MAXKEYSIZE,
+                                           (s,"ERROR: archive structure corrupted (bad encryption parameters)"));
+
       int   saltSize = strlen(saltStr) / 2;
       BYTE  salt[MAXKEYSIZE];  decode16 (saltStr, salt);
 
-      char *checkCodeStr  = search_param(param+1, "c");                       // Код, используемый доля проверки правильности пароля
       int   checkCodeSize = strlen(checkCodeStr) / 2;
       BYTE  checkCode[MAXKEYSIZE];  decode16 (checkCodeStr, checkCode);
 
-      char *numIterationsStr = search_param(param+1, "n");                    // Количество итераций PKCS5#2
       int   numIterations    = parseInt(numIterationsStr, &error);
+      CHECK (FREEARC_ERRCODE_BAD_HEADERS,  !error && numIterations>0 && numIterations<=MAX_PBKDF2_ITERATIONS,  (s,"ERROR: archive structure corrupted (bad encryption parameters)"));
 
       BYTE  key_and_checkCode[MAXKEYSIZE*2];
 
@@ -320,6 +383,9 @@ retry:Pbkdf2Hmac ((BYTE*) cmd->pwd, strlen(cmd->pwd), salt, saltSize, numIterati
       param[paramcnt++] = NULL;
 
       // Пересоберём метод шифрования с добавлением ключа
+      // (first check that it fits into the rest of new_method_buf: join() silently truncates the result, and overflows the buffer when no space is left at all)
+      size_t method_len = 0;  for (CPARAM *p=param; *p; p++)  method_len += strlen(*p)+1;
+      CHECK (FREEARC_ERRCODE_BAD_HEADERS,  method_len <= size_t(endof(new_method_buf)-new_method),  (s,"ERROR: archive structure corrupted (compression method too long)"));
       join (param, COMPRESSION_METHOD_PARAMETERS_DELIMITER, new_method, endof(new_method_buf)-new_method);
       cm[i] = new_method;
       new_method += strlen(new_method)+1;   // Переместим указатель на первый свободный байт в буфере new_method_buf
@@ -327,6 +393,9 @@ retry:Pbkdf2Hmac ((BYTE*) cmd->pwd, strlen(cmd->pwd), salt, saltSize, numIterati
   }
 
   // Пересоберём алгоритм с обновлёнными описаниями методов шифрования
+  // (new_compressor has room for MAX_COMPRESSOR_STRLEN chars; a truncated compressor string would mean a damaged key)
+  size_t compressor_len = 0;  for (CMETHOD *p=cm; *p; p++)  compressor_len += strlen(*p)+1;
+  CHECK (FREEARC_ERRCODE_BAD_HEADERS,  compressor_len <= MAX_COMPRESSOR_STRLEN,  (s,"ERROR: archive structure corrupted (compression method too long)"));
   join (cm, COMPRESSION_METHODS_DELIMITER, new_compressor, MAX_COMPRESSOR_STRLEN);
   return new_compressor;
 #endif //UNARC_DECRYPTION
@@ -368,11 +437,16 @@ void PROCESS::ExtractFiles (DIRECTORY_BLOCK *dirblock, int block_num)
     char *compressor1 = InsertTempfile (data_block.compressor, cmd);  // Добавим "tempfile" между компрессорами если не хватает памяти для распаковки
     char compressor2_buf[MAX_COMPRESSOR_STRLEN];
     char *compressor2 = GenerateDecryption(compressor1? compressor1 : data_block.compressor, compressor2_buf);
+    decompressing = TRUE;
     int result = Decompress (compressor2, global_callback, this);
+    decompressing = FALSE;
     CHECK (result,  result!=FREEARC_ERRCODE_INVALID_COMPRESSOR,  (s,"ERROR: unsupported compression method %s", data_block.compressor));
     CHECK (result,  result>=0 || result==FREEARC_ERRCODE_NO_MORE_DATA_REQUIRED,  (s,"ERROR: archive data corrupted (decompression fails)"));
     if (compressor1!=data_block.compressor)  free (compressor1);
     if (!outfile_close())  return;               // Закроем последний выходной файл
+    // Decompressor has finished but some files that should be extracted weren't written completely - the solid block is truncated or damaged
+    // (without this check, files that are skipped at this moment will be silently left unextracted)
+    CHECK (FREEARC_ERRCODE_BAD_COMPRESSED_DATA,  curfile > extractUntil,  (s,"ERROR: archive data corrupted (unexpected end of compressed data)"));
   }
 }
 
@@ -384,6 +458,7 @@ void PROCESS::ExtractFiles (DIRECTORY_BLOCK *dirblock, int block_num)
 PROCESS::PROCESS (COMMAND* _cmd, BASEUI* _UI, uint64 &total_files, uint64 &origsize, uint64 &compsize) : cmd(_cmd), UI(_UI)
 {
   CurrentProcess = this;
+  included = FALSE;  decompressing = FALSE;
   SetCompressionThreads (GetProcessorsCount());
   OpenArchive();                                                      // Откроем файл архива и прочитаем структуру архива
   total_files = origsize = compsize = 0;
@@ -438,11 +513,12 @@ try_arc:                                                     // Откроем �
 PROCESS::PROCESS (COMMAND* _cmd, BASEUI* _UI) : cmd(_cmd), UI(_UI)
 {
   CurrentProcess = this;
+  included = FALSE;  decompressing = FALSE;
   cmd->Prepare();
   OpenArchive();                                                      // Откроем файл архива и прочитаем структуру архива
 
   // Выведем заголовок операции на экран и запросим у пользователя разрешение на распаковку SFX
-  if (!UI->AllowProcessing (cmd->cmd, cmd->silent, MYFILE(cmd->arcname).displayname(), &arcinfo.arcComment[0], arcinfo.arcComment.size, cmd->outpath.utf8name)) {
+  if (!UI->AllowProcessing (cmd->cmd, cmd->silent, MYFILE(cmd->arcname).displayname(), arcinfo.arcComment.data, arcinfo.arcComment.size, cmd->outpath.utf8name)) {
     cmd->ok = FALSE;  return;
   }
   if (cmd->cmd!='t')       outfile.SetBaseDir (UI->GetOutDir());
@@ -472,7 +548,8 @@ PROCESS::PROCESS (COMMAND* _cmd, BASEUI* _UI) : cmd(_cmd), UI(_UI)
 bool PROCESS::quit (int errcode, char* errmsg)
 {
   cmd->ok = FALSE;
-  if (outfile.isopen())  outfile.close(), outfile.remove(), included = FALSE;
+  // Close and remove the partially extracted file. MYFILE::close() isn't used since it may fail a CHECK and get us here again
+  if (outfile.isopen())  ::close(outfile.handle), outfile.handle = -1, outfile.remove(), included = FALSE;
 #ifndef FREEARC_LIBRARY
   arcinfo.arcfile.tryClose();
   compressionLib_cleanup();
