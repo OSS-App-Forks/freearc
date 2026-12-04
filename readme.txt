@@ -1,5 +1,46 @@
 How to compile FreeArc:
 
+== ON MODERN x86_64 LINUX (Docker) =====================================================
+
+The Dockerfile builds the console version (arc), unarc and the Linux SFX modules with
+GHC 6.10.4 (the compiler FreeArc 0.67 was written for) and the GCC 13/14 of current
+Debian/Ubuntu releases. The GTK GUI (freearc) and the Windows-only parts are not built.
+
+1. Build the runtime image (Debian trixie by default, Ubuntu 24.04 works too):
+     docker build -t freearc .
+     docker build --build-arg BASE=ubuntu:24.04 -t freearc .
+2. Use it:
+     docker run --rm -v "$PWD:/data" -w /data freearc arc a archive.arc files...
+     docker run --rm -v "$PWD:/data" -w /data freearc arc x archive.arc
+     docker run --rm -v "$PWD:/data" -w /data freearc unarc l archive.arc
+   Add --user "$(id -u):$(id -g)" so that extracted files belong to you.
+3. Installed files:
+     /usr/local/bin/arc, /usr/local/bin/unarc
+     /usr/local/lib/FreeArc/freearc.sfx, freearc-mini.sfx, freearc-tiny.sfx  (SFX modules)
+     /etc/FreeArc/arc.ini, /etc/FreeArc/arc.groups  (settings; files in ~/.FreeArc win)
+     /usr/local/share/doc/freearc/
+4. To build by hand, use the toolchain stage (GHC 6.10.4, GCC, p7zip 9.04 sources in /opt):
+     docker build --target toolchain -t freearc-tc .
+     docker run --rm -it -v "$PWD:/src/freearc" -w /src/freearc freearc-tc bash
+   and inside the container:
+     ln -sfn /opt/p7zip_9.04 7zip
+     cd HsLua && ghc --make Setup.hs -o /tmp/hslua-setup && /tmp/hslua-setup configure &&
+       /tmp/hslua-setup build && /tmp/hslua-setup install && cd ..
+     ./compile-O2               (arc will be placed to Tests directory)
+     cd Unarc && make unix      (unarc, arc.linux.sfx, arc-mini.linux.sfx, arc-tiny.linux.sfx)
+   The same steps work on any x86_64 Linux that has GCC and a working GHC 6.10.4. See the
+   Dockerfile for what a current distribution needs: the GHC 6.10.4 binaries are linked
+   against libgmp.so.3 and libncurses.so.5, and GHC must call gcc with -fno-PIE -no-pie.
+
+Notes:
+ - The 64-bit build writes the same archives as the 32-bit FreeArc 0.67 (byte-identical in
+   tests), and each reads the other's archives.
+ - 7z.so (zip/7z/rar support through p7zip) is not built: p7zip 9.04 has many known
+   vulnerabilities. arc loads it only from ~/.FreeArc, /usr/lib/FreeArc or
+   /usr/local/lib/FreeArc, never from the current directory.
+ - The archive format stores 32-bit timestamps, so file times after 2038 are clamped.
+
+
 == ON WINDOWS ===========================================================================
 
 1. Download GHC 6.10.3 bundled with C++ compiler:
