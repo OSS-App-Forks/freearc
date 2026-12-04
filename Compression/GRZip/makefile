@@ -10,5 +10,5 @@ OPT_FLAGS   = -O2 \
 DEBUG_FLAGS = -g0
 CFLAGS = $(CODE_FLAGS) $(OPT_FLAGS) $(DEBUG_FLAGS) $(DEFINES)
 
-$(TEMPDIR)/C_GRZip.o: C_GRZip.cpp C_GRZip.h LZP.c libGRZip.h Rec_Flt.c makefile ../MultiThreading.h
+$(TEMPDIR)/C_GRZip.o: C_GRZip.cpp C_GRZip.h libGRZip.h LZP.c BWT.c ST4.c MTF_Ari.c WFC_Ari.c WFC_MTF.h Rec_Flt.c makefile ../MultiThreading.h
 	$(GCC) -c $(CFLAGS) -o $*.o $<

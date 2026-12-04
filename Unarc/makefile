@@ -19,7 +19,7 @@ GUI = gui\gui.h gui\gui.cpp
 HEADERS =  ../Compression/Compression.h ../Compression/Common.h
 
 LINK_FLAGS = -L$(LIBDIR) -Xlinker --large-address-aware -lstdc++ -s
-UNIX_LINK_FLAGS = -L$(LIBDIR) -lstdc++ -lrt -lpthread -s
+UNIX_LINK_FLAGS = -lstdc++ -lrt -lpthread -s
 
 CONSOLE_LINK_FLAGS = $(LINK_FLAGS) -lole32
 GUI_LINK_FLAGS     = $(LINK_FLAGS) -lole32 -lcomctl32 -mwindows
@@ -27,7 +27,8 @@ GUI_LINK_FLAGS     = $(LINK_FLAGS) -lole32 -lcomctl32 -mwindows
 
 CODE_FLAGS  = -fno-exceptions -fno-rtti -Wall \
               -Wno-unknown-pragmas -Wno-sign-compare -Wno-conversion
-OPT_FLAGS   = -march=i486 -mtune=pentiumpro -ffast-math \
+# -march/-mtune for the 32-bit Windows build come from win32-common.mak
+OPT_FLAGS   = -ffast-math \
               -fomit-frame-pointer -fstrict-aliasing \
               -fforce-addr
 DEBUG_FLAGS = -g0
@@ -96,7 +97,7 @@ arc.linux.sfx: $(OBJDIR)/ArcSFX.o $(LINKOBJ)
 	$(GCC) $< $(LINKOBJ)      $(UNIX_LINK_FLAGS) -o $@
 	chmod -x $@
 
-arc-mini.linux.sfx: $(OBJDIR)/ArcSFX.o $(LINKOBJ_MINI)
+arc-mini.linux.sfx: $(OBJDIR)/ArcMiniSFX.o $(LINKOBJ_MINI)
 	$(GCC) $< $(LINKOBJ_MINI) $(UNIX_LINK_FLAGS) -o $@
 	chmod -x $@
 
@@ -195,7 +196,11 @@ $(OBJDIR)/C_TTA.o: ../Compression/MM/C_TTA.cpp ../Compression/MM/C_TTA.h $(HEADE
 $(OBJDIR)/C_Tornado.o: ../Compression/Tornado/C_Tornado.cpp ../Compression/Tornado/C_Tornado.h $(HEADERS)
 	$(GCC) -c $(CFLAGS) -o $*.o $<
 
-$(OBJDIR)/C_GRZip.o: ../Compression/GRZip/C_GRZip.cpp ../Compression/GRZip/C_GRZip.h $(HEADERS)
+GRZIP_SRC = ../Compression/GRZip/C_GRZip.cpp ../Compression/GRZip/C_GRZip.h ../Compression/GRZip/libGRZip.h \
+            ../Compression/GRZip/LZP.c ../Compression/GRZip/BWT.c ../Compression/GRZip/ST4.c \
+            ../Compression/GRZip/MTF_Ari.c ../Compression/GRZip/WFC_Ari.c ../Compression/GRZip/WFC_MTF.h \
+            ../Compression/GRZip/Rec_Flt.c
+$(OBJDIR)/C_GRZip.o: $(GRZIP_SRC) $(HEADERS)
 	$(GCC) -c $(CFLAGS) -o $*.o $<
 
 $(OBJDIR)/C_LZ4.o: ../Compression/LZ4/C_LZ4.cpp ../Compression/LZ4/C_LZ4.h ../Compression/LZ4/lz4.c $(HEADERS)

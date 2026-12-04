@@ -1,1 +1,2 @@
+#!/bin/bash
 ./compile -O2 $1 $2 $3

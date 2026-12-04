@@ -383,8 +383,13 @@ URL* url_open (char *_url)
     curl_easy_getinfo (url->curl_handle, CURLINFO_RESPONSE_CODE, &response);
     if (response!=200 && response!=301 && response!=302)   {url_close(url); return NULL;}
 
+#if LIBCURL_VERSION_NUM >= 0x073700   /* 7.55.0 deprecated the double-valued CURLINFO_CONTENT_LENGTH_DOWNLOAD */
+    curl_off_t size;
+    res = curl_easy_getinfo (url->curl_handle, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &size);
+#else
     double size;
     res = curl_easy_getinfo (url->curl_handle, CURLINFO_CONTENT_LENGTH_DOWNLOAD, &size);
+#endif
     if (CURLE_OK != res)   {url_close(url); return NULL;}
     url->size = (int64)size;
 

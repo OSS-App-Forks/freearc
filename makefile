@@ -4,7 +4,7 @@ ALL: $(TEMPDIR)/Environment.o $(TEMPDIR)/GuiEnvironment.o $(TEMPDIR)/URL.o $(TEM
 
 CODE_FLAGS = -fno-exceptions -fno-rtti -Wall \
                 -Wno-unknown-pragmas -Wno-sign-compare -Wno-conversion
-OPT_FLAGS   = -O3 -march=i486 -mtune=pentiumpro \
+OPT_FLAGS   = -O3 \
               -fomit-frame-pointer -fstrict-aliasing \
               -ffast-math -fforce-addr
 DEBUG_FLAGS = -g0
@@ -19,8 +19,9 @@ $(TEMPDIR)/GuiEnvironment.o:  GuiEnvironment.cpp Environment.h Compression/Commo
 $(TEMPDIR)/URL.o:  URL.cpp URL.h Compression/Common.h makefile
 	$(GCC) -c $(CFLAGS) -o $*.o $<
 
+# 7-Zip/p7zip 9.x sources are C++98 code (e.g. narrowing HRESULT constants in case labels)
 $(TEMPDIR)/Client7z.o:  Client7z.cpp Client7zUpdate.cpp makefile
-	$(GCC) -c $(CFLAGS) -O0 -o $*.o -w -I. -I7zip/CPP -I7zip/CPP/include_windows -I7zip/CPP/myWindows -ICompression/_TABI -fexceptions $<
+	$(GCC) -c $(CFLAGS) -std=gnu++98 -O0 -o $*.o -w -I. -I7zip/CPP -I7zip/CPP/include_windows -I7zip/CPP/myWindows -ICompression/_TABI -fexceptions $<
 
 clean:
 	rm -rf $(TEMPDIR)-unarc/*.o

@@ -1,6 +1,10 @@
 // Update.cpp
 
+#ifdef FREEARC_WIN
 #include "7zip/UI/Common/StdAfx.h"
+#else
+#include "StdAfx.h"          // p7zip has the single CPP/myWindows/StdAfx.h (found via -I7zip/CPP/myWindows)
+#endif
 
 #include "7zip/UI/Common/Update.h"
 

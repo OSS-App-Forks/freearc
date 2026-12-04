@@ -1,0 +1,15 @@
+# Build outputs and local state: the Docker build stage compiles everything from scratch.
+.git
+.buildlogs
+7zip
+HsLua/dist
+**/*.o
+**/*.hi
+**/*_stub.c
+**/*_stub.h
+**/*.exe
+common.mak
+Tests/arc
+Tests/freearc
+Unarc/unarc
+Unarc/*.sfx
