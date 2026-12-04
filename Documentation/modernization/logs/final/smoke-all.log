@@ -1,0 +1,144 @@
+== 1. unarc-smoke
+-m1: l=0 t=0 x=0 cmp=0
+-m2: l=0 t=0 x=0 cmp=0
+-m3: l=0 t=0 x=0 cmp=0
+-m4: l=0 t=0 x=0 cmp=0
+-mppmd: l=0 t=0 x=0 cmp=0
+-mlzma: l=0 t=0 x=0 cmp=0
+-m0: l=0 t=0 x=0 cmp=0
+-m5: l=0 t=0 x=0 cmp=0
+-mx: l=0 t=0 x=0 cmp=0
+UNARC_OK
+== 2. smoke2: arc a/t/x + unarc t/x per method (corpus includes WAV/BMP files)
+-m0 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=9887270 
+-m1 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6893182 
+-m2 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6388420 
+-m3 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6158123 
+-m4 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6151953 
+-m5 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6141599 
+-m6 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6126132 
+-m9 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6126132 
+-mx a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6126132 
+-m1x a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6653739 
+-m2x a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6439899 
+-m3x a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6244418 
+-m5x a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6186738 
+-m9x a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6182741 
+-m3d a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6245056 
+-m1xx a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8973815 
+-m4xx a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6429792 
+-mppmd a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8133211 
+-mppmd:8:1gb a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6943531 
+-mlzma a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6133477 
+-mlzma:max a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6144945 
+-mtor a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6640861 
+-mtor:3 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8103968 
+-mlzp a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=9845508 
+-mgrzip a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=7241124 
+-mdict a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=9887278 
+-mrep a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8681637 
+-mdelta a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=9985326 
+-mmm a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=9887401 
+-mtta a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8051131 
+-mwav a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8051131 
+-mbmp a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6351095 
+-m4x4:lzma a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6133493 
+-m4x4:tor a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6631189 
+-mlz4 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8903029 
+-mlz4hc a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8766363 
+-mxlz4 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8903078 
+-mdispack a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=9886450 
+-mexe+lzma a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6136233 
+-mrep+lzma a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6127389 
+-mdict+lzp+ppmd a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8134133 
+== 3. smoke2 with glibc malloc perturbation (uninitialised-memory check)
+-m1 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6893224 
+-m2 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6388420 
+-m3 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6158123 
+-m4 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6151953 
+-m5 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6141565 
+-m9 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6130406 
+-mx a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6130406 
+-m5x a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6186990 
+-mbmp a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=6351095 
+-mwav a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8051131 
+-mlz4 a=0 t=0 x=0 cmp=ok ut=0 u=0 ucmp=ok size=8903029 
+== 4. encrypted archives: arc a/t/x (+ wrong password must fail)
+OK ae=aes : a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=aes -hp: a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=blowfish : a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=blowfish -hp: a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=twofish : a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=twofish -hp: a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=serpent : a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=serpent -hp: a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=aes+serpent : a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+OK ae=aes+serpent -hp: a=0 t=0 x=0 cmp=0 wrongpwd=1 ()
+== 5. determinism: the same input archived twice must give identical archives
+-m1: exit=00 size=6893197 same
+-m2: exit=00 size=6388365 same
+-m3: exit=00 size=6158066 same
+-m4: exit=00 size=6151888 same
+-m5: exit=00 size=6141541 same
+-m9: exit=00 size=6128142 same
+-mx: exit=00 size=6128142 same
+-m5x: exit=00 size=6186072 same
+-mbmp: exit=00 size=6351031 same
+-mwav: exit=00 size=8051131 same
+-m4x4:lzma: exit=00 size=6146269 same
+-mlz4: exit=00 size=8902706 same
+== 6. timestamps (container TZ=unset, date: UTC)
+arc a exit=0
+-- arc l:
+2001-02-03 04:05:06           6 d/a2001
+2037-12-31 23:59:58           6 d/b2037
+2038-01-19 03:14:07           6 d/c2040
+1980-01-02 00:00:02           6 d/e1980
+2038-01-19 03:14:07           6 d/f2100
+-- unarc l:
+2001-02-03 04:05:06           6 d/a2001
+2037-12-31 23:59:58           6 d/b2037
+2038-01-19 03:14:07           6 d/c2040
+1980-01-02 00:00:02           6 d/e1980
+2038-01-19 03:14:07           6 d/f2100
+OK e1980: orig=1980-01-02 00:00:02 arc-x=1980-01-02 00:00:02 unarc-x=1980-01-02 00:00:02
+OK a2001: orig=2001-02-03 04:05:06 arc-x=2001-02-03 04:05:06 unarc-x=2001-02-03 04:05:06
+OK b2037: orig=2037-12-31 23:59:58 arc-x=2037-12-31 23:59:58 unarc-x=2037-12-31 23:59:58
+DIFF c2040: orig=2040-06-07 08:09:10 arc-x=2038-01-19 03:14:07 unarc-x=2038-01-19 03:14:07
+DIFF f2100: orig=2100-03-04 05:06:08 arc-x=2038-01-19 03:14:07 unarc-x=2038-01-19 03:14:07
+== 7. Linux SFX modules
+OK arc.linux.sfx [-m1] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc.linux.sfx [-m4] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc.linux.sfx [-mx] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc.linux.sfx [-m4 -psecret -ae=aes] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc.linux.sfx [-m2 -psecret -hp] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-mini.linux.sfx [-mx] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-mini.linux.sfx [-mppmd] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-mini.linux.sfx [-mdict+lzp+ppmd] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-mini.linux.sfx [-mrep+lzma] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-mini.linux.sfx [-m4] expect=fail: a=0 t=2 x=2 cmp=1 ERROR: unsupported compression method grzip:6kb:m1:l32:h13FreeArc 0.67 SFX. Extr
+OK arc-mini.linux.sfx [-m1] expect=fail: a=0 t=2 x=2 cmp=1 ERROR: unsupported compression method rep:546kb:256+4x4:tor:3:546kbFreeArc 0.67 
+OK arc-tiny.linux.sfx [-mlzma] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-tiny.linux.sfx [-mexe+lzma] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-tiny.linux.sfx [-mdelta+lzma] expect=ok: a=0 t=0 x=0 cmp=0 
+OK arc-tiny.linux.sfx [-m4] expect=fail: a=0 t=2 x=2 cmp=1 ERROR: unsupported compression method grzip:6kb:m1:l32:h13FreeArc 0.67 SFX. Extr
+OK arc-tiny.linux.sfx [-m5x] expect=fail: a=0 t=2 x=2 cmp=1 ERROR: unsupported compression method dict:6kb:75%+4x4:lzma:32kb:normal:32:mc32F
+-- help:
+FreeArc 0.67 SFX  http://freearc.org  2014-03-16
+Usage: t.sfx [options] [filenames...]
+Available options:
+== 8. unarc suites (codecs / encryption / REP)
+codecs exit=0
+CODECS_ALL_OK
+enc exit=0 OK-lines=20
+ENC_ALL_OK
+rep exit=0
+REP_OK rep:2mb:32 (2425428 bytes)
+REP_OK rep:4mb+tor:3 (1848068 bytes)
+REP_OK rep:512kb (5373208 bytes)
+REP_ALL_OK
+== 9. 7z.so lookup: never from the current directory, quiet when absent
+OK: ./7z.so, ./Codecs/*, ./Formats/* not loaded (a=0 l=0 t=0)
+OK: no 7z.so warning without a 7z.so
+OK: ~/.FreeArc/7z.so is used (l=0)
+== smoke-all done

@@ -1,0 +1,8 @@
+MISSING-in-ref -m4x4_ppmd_.arc
+port(debian) vs ref32: identical=53 different=0 missing=1 (enc-* skipped: random salt)
+port(debian) vs port(ubuntu): identical=54 different=0
+All OK
+unarc-rc=0
+All OK
+
+arc-rc=0

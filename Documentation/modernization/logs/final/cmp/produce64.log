@@ -1,0 +1,5 @@
+== produce 64 (64-bit userland)
+fazip: 946 streams, 11 nonzero exits
+arc: 52 archives, 0 nonzero exits
+enc: 10 archives, 0 nonzero exits
+sfx: for32.sfx exit=0

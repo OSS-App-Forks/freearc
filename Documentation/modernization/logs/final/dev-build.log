@@ -1,0 +1,14 @@
+hslua exit=0
+/usr/bin/ar: creating dist/build/libHShslua-0.3.a
+Installing library in /usr/local/lib/hslua-0.3/ghc-6.10.4
+Registering hslua-0.3...
+Reading package info from "dist/installed-pkg-config" ... done.
+Writing new package config file... done.
+arc exit=0
+257:[10 of 30] Compiling Errors           ( Errors.hs, /tmp/out/FreeArc-O2/Errors.o )
+-rwxr-xr-x 1 root root 4915248 Dec  4 06:28 Tests/arc
+unarc exit=0
+-rw-r--r-- 1 root root 191488 Dec  4 06:28 Unarc/arc-mini.linux.sfx
+-rw-r--r-- 1 root root 125832 Dec  4 06:28 Unarc/arc-tiny.linux.sfx
+-rw-r--r-- 1 root root 377184 Dec  4 06:28 Unarc/arc.linux.sfx
+-rwxr-xr-x 1 root root 364896 Dec  4 06:28 Unarc/unarc

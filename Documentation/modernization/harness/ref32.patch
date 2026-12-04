@@ -1,0 +1,588 @@
+diff -ruN ref32-orig/Client7z.cpp ref32-src/Client7z.cpp
+--- ref32-orig/Client7z.cpp	2026-12-04 01:50:40
++++ ref32-src/Client7z.cpp	2026-12-04 10:33:58
+@@ -67,7 +67,7 @@
+ #include "myWindows/wine_date_and_time.cpp"
+ #endif
+ #ifndef FREEARC_WIN
+-#include "../C/Threads.c"
++#include "../C/Threads.h"
+ #endif
+ #include "7zip/Common/FileStreams.cpp"
+ #include "7zip/Common/StreamUtils.cpp"
+diff -ruN ref32-orig/Client7zUpdate.cpp ref32-src/Client7zUpdate.cpp
+--- ref32-orig/Client7zUpdate.cpp	2026-12-04 01:50:40
++++ ref32-src/Client7zUpdate.cpp	2026-12-04 03:03:04
+@@ -1,6 +1,10 @@
+ // Update.cpp
+ 
++#ifdef FREEARC_WIN
+ #include "7zip/UI/Common/StdAfx.h"
++#else
++#include "StdAfx.h"          // p7zip has the single CPP/myWindows/StdAfx.h (found via -I7zip/CPP/myWindows)
++#endif
+ 
+ #include "7zip/UI/Common/Update.h"
+ 
+diff -ruN ref32-orig/Compression/CLS/C_CLS.cpp ref32-src/Compression/CLS/C_CLS.cpp
+--- ref32-orig/Compression/CLS/C_CLS.cpp	2026-12-04 01:50:40
++++ ref32-src/Compression/CLS/C_CLS.cpp	2026-12-04 03:03:04
+@@ -81,6 +81,7 @@
+ }
+ 
+ 
++#ifdef FREEARC_WIN  // DLL-based CLS compressors are supported only on Windows
+ static int registered_methods = 0;
+ static HMODULE CLS_Handles[1000];
+ static void (*Saved_BeforeUnloadDLL)();
+@@ -96,15 +97,15 @@
+   }
+   (*Saved_BeforeUnloadDLL)();
+ }
++#endif
+ 
+ // Add CLS-enabled compressors from cls-*.dll
+ int AddClsCompressors()
+ {
++#ifdef FREEARC_WIN  // Non-Windows platforms aren't yet supported
+     Saved_BeforeUnloadDLL = BeforeUnloadDLL;
+     BeforeUnloadDLL = &CLS_BeforeUnloadDLL;
+ 
+-#ifdef FREEARC_WIN  // Non-Windows platforms aren't yet supported
+-
+     // Get program's executable/unarc.dll filename
+     _MEMORY_BASIC_INFORMATION mbi;
+     VirtualQuery ((void*)AddClsCompressors, &mbi, sizeof(MEMORY_BASIC_INFORMATION));
+@@ -145,8 +146,10 @@
+         }
+     }
+     delete[] path;  delete[] method_name;
+-#endif
+     return registered_methods;
++#else
++    return 0;
++#endif
+ }
+ 
+ 
+diff -ruN ref32-orig/Compression/Common.cpp ref32-src/Compression/Common.cpp
+--- ref32-orig/Compression/Common.cpp	2026-12-04 01:50:40
++++ ref32-src/Compression/Common.cpp	2026-12-04 05:23:09
+@@ -41,6 +41,18 @@
+   ::free(address);
+ }
+ 
++#ifndef FREEARC_WIN
++// Unix counterpart of MidAlloc/BigAlloc: zero-filled like VirtualAlloc (see Common.h).
++// Large blocks come from mmap, which glibc's calloc doesn't need to clear again.
++void *MyAllocZeroed(size_t size) throw()
++{
++  if (size == 0)
++    return 0;
++  alloc_debug_printf((stderr, "  AllocZeroed %10d bytes; count = %10d\n", size, g_allocCount++));
++  return ::calloc(1, size);
++}
++#endif
++
+ #ifdef FREEARC_WIN
+ 
+ void *MidAlloc(size_t size) throw()
+@@ -452,10 +464,13 @@
+     GetTempPathW(MY_FILENAME_MAX, TempDir);
+     realloc (TempDir, (_tcslen(TempDir)+1) * sizeof(*TempDir));
+ #else
+-    TempDir = tempnam(NULL,NULL);
+-    CFILENAME basename = drop_dirname(TempDir);
+-    if (basename > TempDir)
+-      basename[-1] = '\0';
++    // Same directory that tempnam(NULL,NULL) would use, without the linker warning about tempnam()
++    const char *dir = getenv("TMPDIR");
++    if (!dir || !*dir || access(dir, W_OK) != 0)
++      dir = P_tmpdir;
++    TempDir = strdup(dir);
++    for (int len = strlen(TempDir);  len > 1  &&  TempDir[len-1] == '/';  len--)
++      TempDir[len-1] = '\0';                       // no trailing '/'
+ #endif
+   }
+   return TempDir;
+@@ -934,7 +949,13 @@
+ unsigned time_based_random(void)
+ {
+   double t = GetGlobalTime();
+-  return (unsigned)t + (unsigned)(t*1000000000);
++  if (!(t > 0))  t = 0;                         // GetGlobalTime() returns -1 on failure (also catches NaN)
++  // Converting a double that doesn't fit into the target integer type is UB (t*1e9 easily exceeds 2^32),
++  // so reduce modulo 2^64 first and keep only the low 32 bits, as the 32-bit x87 build effectively did
++  const double two64 = 18446744073709551616.0;
++  uint64 sec  = (uint64) fmod(t,            two64);
++  uint64 nsec = (uint64) fmod(t*1000000000, two64);
++  return (unsigned)sec + (unsigned)nsec;
+ }
+ #endif // !FREEARC_NO_TIMING
+ 
+@@ -1112,6 +1133,7 @@
+ 
+ #else // !FREEARC_WIN
+ 
++void Taskbar_SetWindowProgressValue (void*, uint64, uint64) {}
+ void Taskbar_SetProgressValue (uint64, uint64) {}
+ void Taskbar_Normal() {}
+ void Taskbar_Error () {}
+diff -ruN ref32-orig/Compression/Common.h ref32-src/Compression/Common.h
+--- ref32-orig/Compression/Common.h	2026-12-04 01:50:40
++++ ref32-src/Compression/Common.h	2026-12-04 10:14:47
+@@ -561,7 +561,10 @@
+ #  elif defined(FREEARC_WIN)
+ #    define CHECK(e,a,b)           {if (!(a))  {if (jmpready) longjmp(jumper,1);  char *s=(char*)malloc_msg(MY_FILENAME_MAX*4),  *oem=(char*)malloc_msg(MY_FILENAME_MAX*4);  sprintf b;  utf8_to_oem(s,oem);  printf("\n%s",oem);  ON_CHECK_FAIL();  exit(FREEARC_EXIT_ERROR);}}
+ #  else
+-#    define CHECK(e,a,b)           {if (!(a))  {if (jmpready) longjmp(jumper,1);  char s[MY_FILENAME_MAX*4];  sprintf b;  printf("\n%s",s);  ON_CHECK_FAIL();  exit(FREEARC_EXIT_ERROR);}}
++     // The message buffer is malloc'ed (as in the Windows versions and unarcdll.cpp) rather than being a 256 KB local array:
++     // GCC doesn't share stack slots among the many CHECKs inlined into a single function, which overflowed the 8 MB stack.
++     // Plain malloc() instead of malloc_msg() since the latter itself uses CHECK
++#    define CHECK(e,a,b)           {if (!(a))  {if (jmpready) longjmp(jumper,1);  char *s=(char*)malloc(MY_FILENAME_MAX*4);  if (s) {sprintf b;  printf("\n%s",s);}  ON_CHECK_FAIL();  exit(FREEARC_EXIT_ERROR);}}
+ #  endif
+ #endif
+ 
+@@ -636,9 +639,12 @@
+ void *BigAlloc (int64 size, LPType LargePageMode=DEFAULT) throw();
+ void BigFree(void *address) throw();
+ #else
+-#define MidAlloc(size) MyAlloc(size)
++// On Windows MidAlloc/BigAlloc are VirtualAlloc, which always returns zero-filled memory, and some
++// codecs rely on that (e.g. the TTA bit writer). Keep the same guarantee here.
++void *MyAllocZeroed(size_t size) throw();
++#define MidAlloc(size) MyAllocZeroed(size)
+ #define MidFree(address) MyFree(address)
+-#define BigAlloc(size) MyAlloc(size)
++#define BigAlloc(size) MyAllocZeroed(size)
+ #define BigFree(address) MyFree(address)
+ #endif // !FREEARC_WIN
+ 
+@@ -866,19 +872,20 @@
+ 
+ #ifdef FREEARC_WIN
+ #  ifdef FREEARC_GUI                 // Win32 GUI *****************************************
+-  void setname (FILENAME _filename)  {strcpy (utf8lastname, _filename);
++  void setname (FILENAME _filename)  {if (_filename != utf8lastname)  strcpy (utf8lastname, _filename);
+                                       utf8_to_utf16 (utf8name, filename);}
+   CFILENAME displayname (void)       {return filename;}
+ 
+ #  else                              // Win32 console *************************************
+-  void setname (FILENAME _filename)  {strcpy (utf8lastname, _filename);
++  void setname (FILENAME _filename)  {if (_filename != utf8lastname)  strcpy (utf8lastname, _filename);
+                                       utf8_to_utf16 (utf8name, filename);
+                                       CharToOemW (filename, oemname);}
+   FILENAME displayname (void)        {return oemname;}
+ #  endif
+ 
+ #else                                // Linux *********************************************
+-  void setname (FILENAME _filename)  {strcpy (utf8lastname, _filename);  filename = utf8name;}
++  void setname (FILENAME _filename)  {if (_filename != utf8lastname)  strcpy (utf8lastname, _filename);   // setname(utf8lastname) is used to refresh derived names
++                                      filename = utf8name;}
+   FILENAME displayname (void)        {return utf8name;}
+ 
+ #endif                               // END ***********************************************
+@@ -900,8 +907,8 @@
+                                            char *p = strrchr(utf8lastname, '.');
+                                            if (p)  *p='\0';
+ #endif
+-                                           strcat  (utf8lastname, ".");
+-                                           strcat  (utf8lastname, ext);
++                                           if (strlen(utf8name) + 1 + strlen(ext) < MY_FILENAME_MAX*4)   // never overflow the name buffer
++                                             strcat (utf8lastname, "."),  strcat (utf8lastname, ext);
+                                            setname (utf8lastname);}
+ 
+   MYFILE ()                               {init();}
+@@ -1034,6 +1041,8 @@
+ #ifdef FREEARC_WIN
+ HWND FindWindowHandleByTitle (char *title);
+ void Taskbar_SetWindowProgressValue (HWND hwnd, uint64 ullCompleted, uint64 ullTotal);
++#else
++void Taskbar_SetWindowProgressValue (void *hwnd, uint64 ullCompleted, uint64 ullTotal);   // no-op, called unconditionally from UIBase.hs
+ #endif
+ void Taskbar_SetProgressValue (uint64 ullCompleted, uint64 ullTotal);
+ void Taskbar_Normal();
+diff -ruN ref32-orig/Compression/GRZip/C_GRZip.cpp ref32-src/Compression/GRZip/C_GRZip.cpp
+--- ref32-orig/Compression/GRZip/C_GRZip.cpp	2026-12-04 01:50:40
++++ ref32-src/Compression/GRZip/C_GRZip.cpp	2026-12-04 10:33:58
+@@ -425,6 +425,7 @@
+         Mode += method->AlternativeBWTSort? GRZ_BWTSorting_Strong : GRZ_BWTSorting_Fast;
+         Mode += method->DeltaFilter? GRZ_Enable_DeltaFlt : GRZ_Disable_DeltaFlt;
+         BlockSize = mymin (method->BlockSize, GRZ_MaxBlockSize);
++        AdaptiveBlockSize = method->AdaptiveBlockSize;
+     }
+ 
+     int ReaderThread()
+diff -ruN ref32-orig/Compression/GRZip/makefile ref32-src/Compression/GRZip/makefile
+--- ref32-orig/Compression/GRZip/makefile	2026-12-04 01:50:40
++++ ref32-src/Compression/GRZip/makefile	2026-12-04 06:05:52
+@@ -10,5 +10,5 @@
+ DEBUG_FLAGS = -g0
+ CFLAGS = $(CODE_FLAGS) $(OPT_FLAGS) $(DEBUG_FLAGS) $(DEFINES)
+ 
+-$(TEMPDIR)/C_GRZip.o: C_GRZip.cpp C_GRZip.h LZP.c libGRZip.h Rec_Flt.c makefile ../MultiThreading.h
++$(TEMPDIR)/C_GRZip.o: C_GRZip.cpp C_GRZip.h libGRZip.h LZP.c BWT.c ST4.c MTF_Ari.c WFC_Ari.c WFC_MTF.h Rec_Flt.c makefile ../MultiThreading.h
+ 	$(GCC) -c $(CFLAGS) -o $*.o $<
+diff -ruN ref32-orig/Compression/LZ4/lz4.c ref32-src/Compression/LZ4/lz4.c
+--- ref32-orig/Compression/LZ4/lz4.c	2026-12-04 01:50:40
++++ ref32-src/Compression/LZ4/lz4.c	2026-12-04 05:22:51
+@@ -69,7 +69,13 @@
+ 
+ // Little Endian or Big Endian ?
+ // Note : overwrite the below #define if you know your architecture endianess
+-#if (defined(__BIG_ENDIAN__) || defined(__BIG_ENDIAN) || defined(_BIG_ENDIAN) || defined(_ARCH_PPC) || defined(__PPC__) || defined(__PPC) || defined(PPC) || defined(__powerpc__) || defined(__powerpc) || defined(powerpc) || ((defined(__BYTE_ORDER__)&&(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))) )
++// FreeArc: glibc's <endian.h> (and the BSDs' headers) define __BIG_ENDIAN/_BIG_ENDIAN as byte-order *constants*
++// on every platform, so the original defined(__BIG_ENDIAN) test picked big-endian mode on x86 Linux whenever a libc
++// header came first: offsets were written byte-swapped and match lengths were miscounted, i.e. corrupted output.
++// Trust the build's FREEARC_*_BYTE_ORDER define or the compiler's __BYTE_ORDER__ instead (keep in sync with lz4hc.c).
++#if defined(FREEARC_INTEL_BYTE_ORDER) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))
++// Little Endian
++#elif (defined(FREEARC_MOTOROLA_BYTE_ORDER) || defined(__BIG_ENDIAN__) || defined(_ARCH_PPC) || defined(__PPC__) || defined(__PPC) || defined(PPC) || defined(__powerpc__) || defined(__powerpc) || defined(powerpc) || ((defined(__BYTE_ORDER__)&&(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))) )
+ #  define LZ4_BIG_ENDIAN 1
+ #else
+ // Little Endian assumed. PDP Endian and other very rare endian format are unsupported.
+@@ -132,6 +138,7 @@
+ //**************************************
+ #include <stdlib.h>   // for malloc
+ #include <string.h>   // for memset
++#include <stddef.h>   // for ptrdiff_t
+ #include "lz4.h"
+ 
+ 
+@@ -251,7 +258,7 @@
+ //****************************
+ #if LZ4_ARCH64
+ 
+-static inline int LZ4_NbCommonBytes (register U64 val)
++static inline int LZ4_NbCommonBytes (U64 val)
+ {
+ #if defined(LZ4_BIG_ENDIAN)
+     #if defined(_MSC_VER) && !defined(LZ4_FORCE_SW_BITCOUNT)
+@@ -283,7 +290,7 @@
+ 
+ #else
+ 
+-static inline int LZ4_NbCommonBytes (register U32 val)
++static inline int LZ4_NbCommonBytes (U32 val)
+ {
+ #if defined(LZ4_BIG_ENDIAN)
+     #if defined(_MSC_VER) && !defined(LZ4_FORCE_SW_BITCOUNT)
+@@ -746,8 +753,8 @@
+         if unlikely(op-ref<STEPSIZE)
+         {
+ #if LZ4_ARCH64
+-            size_t dec2table[]={0, 0, 0, -1, 0, 1, 2, 3};
+-            size_t dec2 = dec2table[op-ref];
++            static const ptrdiff_t dec2table[]={0, 0, 0, -1, 0, 1, 2, 3};   // signed: -1 means "step forward by one"
++            ptrdiff_t dec2 = dec2table[op-ref];
+ #else
+             const int dec2 = 0;
+ #endif
+diff -ruN ref32-orig/Compression/LZ4/lz4hc.c ref32-src/Compression/LZ4/lz4hc.c
+--- ref32-orig/Compression/LZ4/lz4hc.c	2026-12-04 01:50:40
++++ ref32-src/Compression/LZ4/lz4hc.c	2026-12-04 05:12:21
+@@ -43,7 +43,11 @@
+ #endif
+ 
+ // Little Endian or Big Endian ?
+-#if (defined(__BIG_ENDIAN__) || defined(__BIG_ENDIAN) || defined(_BIG_ENDIAN) || defined(_ARCH_PPC) || defined(__PPC__) || defined(__PPC) || defined(PPC) || defined(__powerpc__) || defined(__powerpc) || defined(powerpc) || ((defined(__BYTE_ORDER__)&&(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))) )
++// FreeArc: don't test defined(__BIG_ENDIAN)/defined(_BIG_ENDIAN) - libc headers define them as constants even on
++// little-endian systems (see the same fix in lz4.c)
++#if defined(FREEARC_INTEL_BYTE_ORDER) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))
++// Little Endian
++#elif (defined(FREEARC_MOTOROLA_BYTE_ORDER) || defined(__BIG_ENDIAN__) || defined(_ARCH_PPC) || defined(__PPC__) || defined(__PPC) || defined(PPC) || defined(__powerpc__) || defined(__powerpc) || defined(powerpc) || ((defined(__BYTE_ORDER__)&&(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))) )
+ #define LZ4_BIG_ENDIAN 1
+ #else
+ // Little Endian assumed. PDP Endian and other very rare endian format are unsupported.
+diff -ruN ref32-orig/Compression/MM/mmdet.cpp ref32-src/Compression/MM/mmdet.cpp
+--- ref32-orig/Compression/MM/mmdet.cpp	2026-12-04 01:50:40
++++ ref32-src/Compression/MM/mmdet.cpp	2026-12-04 10:33:58
+@@ -96,7 +96,8 @@
+     long           (*stats)[STATSIZE];  // Current stats (counters for each channel and value)
+ 
+     // Create new model for experiments :)
+-    Model (void *_buf=0, unsigned _bufsize=0) {buf=_buf, bufsize=_bufsize;};
++    Model (void *_buf=0, unsigned _bufsize=0) {buf=_buf, bufsize=_bufsize;
++                                               channels=bitwidth=offset=diff=0; bits=0; xbits=0; result=0; stats=NULL;};
+     // Start gathering statistics for model
+     void start_count (int _channels, int _bitwidth, int _offset, int _diff);
+     // Count value in 0..STATSIZE range
+diff -ruN ref32-orig/Compression/MultiThreading.h ref32-src/Compression/MultiThreading.h
+--- ref32-orig/Compression/MultiThreading.h	2026-12-04 01:50:40
++++ ref32-src/Compression/MultiThreading.h	2026-12-04 05:02:09
+@@ -359,7 +359,14 @@
+     for(;;)
+     {
+         Job *job = WorkerJobs.Get();                // Acquire next (de)compression job
+-        if (job == NULL  ||  ErrCode)       break;  // Quit on EOF or error in other thread
++        if (job == NULL)                    break;  // Quit on EOF
++        if (ErrCode) {                              // Error in other thread: skip the job, but still hand it over to the Writer thread,
++            job->OutBuf = NULL;                     //   which otherwise would wait for it forever (e.g. when ReaderThread fails on corrupted data)
++            job->OutSize = 0;
++            job->result = ErrCode;
++            job->ReadyToWrite.Signal();
++            continue;                               // Keep draining the queue until EOF so that no queued job is left unsignalled
++        }
+         job->OutBuf = OutputBuffers.Get();          // Acquire output buffer
+         Process (*job, local);                      // *** COMPRESS OR DECOMPRESS THE DATA ***
+         SetErrCode (job->result);                   // Set errcode if we have an error
+@@ -378,6 +385,10 @@
+         Job *job = WriterJobs.Get();                // Acquire next writer job
+         if (job == NULL)                    break;  // Break on EOF
+         job->ReadyToWrite.Wait();                   // Wait until (de)compression will be finished
++        if (job->OutBuf == NULL) {                  // The job was skipped by WorkerThread due to an error
++            SetErrCode (job->result);
++            break;
++        }
+         Write (*job);                               // *** WRITE OUTPUT DATA ***
+         if (SetErrCode(job->result) < 0)    break;  // Break on error (after we've wrote data - assuming they were produced before error)
+         if (!ImmediatelyFreeInbuf)
+diff -ruN ref32-orig/Compression/_Examples/fazip.cpp ref32-src/Compression/_Examples/fazip.cpp
+--- ref32-orig/Compression/_Examples/fazip.cpp	2026-12-04 01:50:40
++++ ref32-src/Compression/_Examples/fazip.cpp	2026-12-04 05:07:20
+@@ -318,6 +318,7 @@
+   else if (start_with(method,"decompress:"))   ENCODE = false, use_header = false, method = start_with(method,"decompress:");
+   else if (strcasecmp (method, "d") != EQUAL)  ENCODE = true,  use_header = true;
+   else                                         ENCODE = false, use_header = true;
++  if (!use_header)  checksum_update = none_update;   // raw mode has no header, so the checksum was never initialized (NULL call)
+ 
+   if (ENCODE)
+   {
+diff -ruN ref32-orig/Compression/_Examples/makefile ref32-src/Compression/_Examples/makefile
+--- ref32-orig/Compression/_Examples/makefile	2026-12-04 01:50:40
++++ ref32-src/Compression/_Examples/makefile	2026-12-04 03:03:51
+@@ -11,7 +11,11 @@
+ DEBUG_FLAGS = -g0
+ CFLAGS = $(CODE_FLAGS) $(OPT_FLAGS) $(DEBUG_FLAGS) $(DEFINES)
+ 
++ifneq (,$(findstring FREEARC_WIN,$(DEFINES)))
+ BUILD_FLAGS =  -lstdc++ -lole32 -s -Xlinker --large-address-aware
++else
++BUILD_FLAGS =  -lstdc++ -lrt -lpthread -s
++endif
+ 
+ COMPRESSION_OBJS = $(TEMPDIR)/C_LZMA.o $(TEMPDIR)/C_BCJ.o $(TEMPDIR)/C_Dict.o $(TEMPDIR)/C_Delta.o $(TEMPDIR)/C_LZ4.o \
+                    $(TEMPDIR)/C_REP.o $(TEMPDIR)/C_LZP.o $(TEMPDIR)/C_PPMD.o $(TEMPDIR)/C_External.o $(TEMPDIR)/C_CLS.o \
+diff -ruN ref32-orig/Compression/_TABI/tabi.h ref32-src/Compression/_TABI/tabi.h
+--- ref32-orig/Compression/_TABI/tabi.h	2026-12-04 01:50:40
++++ ref32-src/Compression/_TABI/tabi.h	2026-12-04 05:23:30
+@@ -86,7 +86,7 @@
+ 		void dump(char *title=NULL, int n=0)
+ 		{
+ 			fprintf(dumpfile, title? "  %s: " : "  TABI_MAP: ", title);
+-			for (int i=0; i<n?n:100; i++)
++			for (int i=0; i<(n?n:100); i++)
+ 			{
+ 				if (p[i].name == NULL)
+ 					break;
+@@ -110,7 +110,7 @@
+ 		void memory_dump(int n=0)
+ 		{
+ 			fprintf(dumpfile, "dumping TABI_MAP:\n");
+-			for (int i=0; i<n?n:100; i++)
++			for (int i=0; i<(n?n:100); i++)
+ 			{
+ 				for (int j= 0; j< 4; j++)   fprintf(dumpfile, "%02x ", *((unsigned char*)(p+i)+j)); fprintf(dumpfile, "  ");
+ 				for (int j= 4; j< 8; j++)   fprintf(dumpfile, "%02x ", *((unsigned char*)(p+i)+j)); fprintf(dumpfile, "  ");
+diff -ruN ref32-orig/Files.hs ref32-src/Files.hs
+--- ref32-orig/Files.hs	2026-12-04 01:50:40
++++ ref32-src/Files.hs	2026-12-04 10:33:58
+@@ -46,6 +46,7 @@
+ import System.Win32 hiding (try)
+ #else
+ import System.Posix.Files hiding (fileExist)
++import System.Posix.Internals (CStat, c_stat, sizeof_stat, st_mode, st_size, st_mtime)
+ #endif
+ 
+ -- |Размер одного буфера, используемый в различных операциях
+diff -ruN ref32-orig/URL.cpp ref32-src/URL.cpp
+--- ref32-orig/URL.cpp	2026-12-04 01:50:40
++++ ref32-src/URL.cpp	2026-12-04 05:23:09
+@@ -383,8 +383,13 @@
+     curl_easy_getinfo (url->curl_handle, CURLINFO_RESPONSE_CODE, &response);
+     if (response!=200 && response!=301 && response!=302)   {url_close(url); return NULL;}
+ 
++#if LIBCURL_VERSION_NUM >= 0x073700   /* 7.55.0 deprecated the double-valued CURLINFO_CONTENT_LENGTH_DOWNLOAD */
++    curl_off_t size;
++    res = curl_easy_getinfo (url->curl_handle, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &size);
++#else
+     double size;
+     res = curl_easy_getinfo (url->curl_handle, CURLINFO_CONTENT_LENGTH_DOWNLOAD, &size);
++#endif
+     if (CURLE_OK != res)   {url_close(url); return NULL;}
+     url->size = (int64)size;
+ 
+diff -ruN ref32-orig/Unarc/CUI.h ref32-src/Unarc/CUI.h
+--- ref32-orig/Unarc/CUI.h	2026-12-04 01:50:40
++++ ref32-src/Unarc/CUI.h	2026-12-04 10:33:58
+@@ -39,6 +39,19 @@
+   return outdir;
+ }
+ 
++static bool cui_read_line (char *buf, int size)
++{
++  if (size<=0)  return FALSE;
++  fflush (stdout);
++  buf[0] = '\0';
++  if (fgets (buf, size, stdin) == NULL)  {buf[0] = '\0';  return FALSE;}
++  size_t len = strlen(buf);
++  if (len>0 && buf[len-1]=='\n')  buf[--len] = '\0';
++  else {int c;  while ((c=getchar())!='\n' && c!=EOF);}
++  if (len>0 && buf[len-1]=='\r')  buf[--len] = '\0';
++  return TRUE;
++}
++
+ bool CUI::AllowProcessing (char cmd, int silent, FILENAME arcname, char* comment, int cmtsize, FILENAME _outdir)
+ {
+   strcpy (outdir, _outdir);
+@@ -65,7 +78,7 @@
+   {
+     char answer[256];
+     printf ("Continue extraction (y/n)? ");
+-    gets (answer);
++    if (!cui_read_line (answer, sizeof(answer)))  answer[0] = '\0';
+     if (! (strequ(answer,"y") || strequ(answer,"Y")))
+     {
+       printf ("Extraction aborted!\n");
+@@ -81,7 +94,7 @@
+ {
+   char help[] = "Valid answers: Y - yes, N - no, A - overwrite all, S - skip all, Q - quit\n";
+   again: printf ("Overwrite %s ?\n(Y)es / (N)o / (A)lways / (S)kip all / (Q)uit? ", filename);
+-  char answer[256];  gets (answer);  *answer = tolower(*answer);
++  char answer[256];  if (!cui_read_line (answer, sizeof(answer)))  strcpy (answer, "q");  *answer = tolower(*answer);
+   if (strlen(answer)!=1 || !strchr("ynasq", *answer))  {printf (help);  goto again;}
+   if (*answer=='q') {printf ("Extraction aborted\n");  exit(1);}
+   return *answer;
+@@ -90,7 +103,7 @@
+ char CUI::AskPassword  (char *pwd, int pwdbuf_size)
+ {
+   printf("Enter password: ");
+-  gets (pwd);
++  if (!cui_read_line (pwd, pwdbuf_size))  return 'n';
+   return 'y';
+ }
+ 
+diff -ruN ref32-orig/Unarc/makefile ref32-src/Unarc/makefile
+--- ref32-orig/Unarc/makefile	2026-12-04 01:50:40
++++ ref32-src/Unarc/makefile	2026-12-04 06:05:52
+@@ -19,7 +19,7 @@
+ HEADERS =  ../Compression/Compression.h ../Compression/Common.h
+ 
+ LINK_FLAGS = -L$(LIBDIR) -Xlinker --large-address-aware -lstdc++ -s
+-UNIX_LINK_FLAGS = -L$(LIBDIR) -lstdc++ -lrt -lpthread -s
++UNIX_LINK_FLAGS = -lstdc++ -lrt -lpthread -s
+ 
+ CONSOLE_LINK_FLAGS = $(LINK_FLAGS) -lole32
+ GUI_LINK_FLAGS     = $(LINK_FLAGS) -lole32 -lcomctl32 -mwindows
+@@ -27,7 +27,8 @@
+ 
+ CODE_FLAGS  = -fno-exceptions -fno-rtti -Wall \
+               -Wno-unknown-pragmas -Wno-sign-compare -Wno-conversion
+-OPT_FLAGS   = -march=i486 -mtune=pentiumpro -ffast-math \
++# -march/-mtune for the 32-bit Windows build come from win32-common.mak
++OPT_FLAGS   = -ffast-math \
+               -fomit-frame-pointer -fstrict-aliasing \
+               -fforce-addr
+ DEBUG_FLAGS = -g0
+@@ -96,7 +97,7 @@
+ 	$(GCC) $< $(LINKOBJ)      $(UNIX_LINK_FLAGS) -o $@
+ 	chmod -x $@
+ 
+-arc-mini.linux.sfx: $(OBJDIR)/ArcSFX.o $(LINKOBJ_MINI)
++arc-mini.linux.sfx: $(OBJDIR)/ArcMiniSFX.o $(LINKOBJ_MINI)
+ 	$(GCC) $< $(LINKOBJ_MINI) $(UNIX_LINK_FLAGS) -o $@
+ 	chmod -x $@
+ 
+@@ -195,7 +196,11 @@
+ $(OBJDIR)/C_Tornado.o: ../Compression/Tornado/C_Tornado.cpp ../Compression/Tornado/C_Tornado.h $(HEADERS)
+ 	$(GCC) -c $(CFLAGS) -o $*.o $<
+ 
+-$(OBJDIR)/C_GRZip.o: ../Compression/GRZip/C_GRZip.cpp ../Compression/GRZip/C_GRZip.h $(HEADERS)
++GRZIP_SRC = ../Compression/GRZip/C_GRZip.cpp ../Compression/GRZip/C_GRZip.h ../Compression/GRZip/libGRZip.h \
++            ../Compression/GRZip/LZP.c ../Compression/GRZip/BWT.c ../Compression/GRZip/ST4.c \
++            ../Compression/GRZip/MTF_Ari.c ../Compression/GRZip/WFC_Ari.c ../Compression/GRZip/WFC_MTF.h \
++            ../Compression/GRZip/Rec_Flt.c
++$(OBJDIR)/C_GRZip.o: $(GRZIP_SRC) $(HEADERS)
+ 	$(GCC) -c $(CFLAGS) -o $*.o $<
+ 
+ $(OBJDIR)/C_LZ4.o: ../Compression/LZ4/C_LZ4.cpp ../Compression/LZ4/C_LZ4.h ../Compression/LZ4/lz4.c $(HEADERS)
+diff -ruN ref32-orig/compile ref32-src/compile
+--- ref32-orig/compile	2026-12-04 01:50:40
++++ ref32-src/compile	2026-12-04 04:58:40
+@@ -1,3 +1,4 @@
++#!/bin/bash
+ exe=Tests/arc
+ for option; do if [[ $option == -DFREEARC_GUI ]]; then exe=Tests/freearc; fi; done
+ ctempdir=/tmp/out/FreeArc
+@@ -12,10 +13,12 @@
+ ./compile
+ cd ..
+ make
+-rm $exe
+-c_modules="$ctempdir/Environment.o $ctempdir/URL.o $ctempdir/Common.o $ctempdir/CompressionLibrary.o $ctempdir/C_PPMD.o $ctempdir/C_LZP.o $ctempdir/C_LZMA.o $ctempdir/C_BCJ.o $ctempdir/C_GRZip.o $ctempdir/C_Dict.o $ctempdir/C_REP.o $ctempdir/C_MM.o $ctempdir/C_TTA.o $ctempdir/C_Tornado.o $ctempdir/C_Delta.o $ctempdir/C_4x4.o $ctempdir/C_External.o $ctempdir/C_Encryption.o $ctempdir/Client7z.o -optl-s -lstdc++ -lncurses -lcurl"
++rm -f $exe
++c_modules="$ctempdir/Environment.o $ctempdir/URL.o $ctempdir/Common.o $ctempdir/CompressionLibrary.o $ctempdir/C_PPMD.o $ctempdir/C_LZP.o $ctempdir/C_LZ4.o $ctempdir/C_LZMA.o $ctempdir/C_BCJ.o $ctempdir/C_GRZip.o $ctempdir/C_Dict.o $ctempdir/C_REP.o $ctempdir/C_MM.o $ctempdir/C_TTA.o $ctempdir/C_Tornado.o $ctempdir/C_Delta.o $ctempdir/C_DisPack.o $ctempdir/C_4x4.o $ctempdir/C_External.o $ctempdir/C_Encryption.o $ctempdir/Client7z.o -optl-s -optl-Wl,-z,noexecstack -lstdc++ -lncurses -lcurl"
+ for option; do if [[ $option == -DFREEARC_GUI ]]; then c_modules="$c_modules $ctempdir/GuiEnvironment.o"; fi; done
+ options="-iCompression -iCompression/_TABI -threaded -fglasgow-exts -XUndecidableInstances -XOverlappingInstances -XNoMonomorphismRestriction -XBangPatterns"
+ ghc_rts_options="+RTS -A2m"
+ ghc --make $* Arc.hs $options $defines $c_modules -odir $tempdir -hidir $tempdir -o $exe $ghc_rts_options
+-rm Compression/CompressionLib_stub.? Compression/_TABI/TABI_stub.? >&/dev/null
++status=$?
++rm -f Compression/CompressionLib_stub.? Compression/_TABI/TABI_stub.?
++exit $status
+diff -ruN ref32-orig/compile-GUI ref32-src/compile-GUI
+--- ref32-orig/compile-GUI	2026-12-04 01:50:40
++++ ref32-src/compile-GUI	2026-12-04 04:58:40
+@@ -1 +1,2 @@
++#!/bin/bash
+ ./compile -DFREEARC_GUI $1 $2 $3
+diff -ruN ref32-orig/compile-GUI-O2 ref32-src/compile-GUI-O2
+--- ref32-orig/compile-GUI-O2	2026-12-04 01:50:40
++++ ref32-src/compile-GUI-O2	2026-12-04 04:58:40
+@@ -1 +1,2 @@
++#!/bin/bash
+ ./compile -O2 -DFREEARC_GUI $1 $2 $3
+diff -ruN ref32-orig/compile-O2 ref32-src/compile-O2
+--- ref32-orig/compile-O2	2026-12-04 01:50:40
++++ ref32-src/compile-O2	2026-12-04 04:58:40
+@@ -1 +1,2 @@
+-./compile -O2 $1 $2 $3
+\ No newline at end of file
++#!/bin/bash
++./compile -O2 $1 $2 $3
+diff -ruN ref32-orig/makefile ref32-src/makefile
+--- ref32-orig/makefile	2026-12-04 01:50:40
++++ ref32-src/makefile	2026-12-04 03:03:51
+@@ -4,7 +4,7 @@
+ 
+ CODE_FLAGS = -fno-exceptions -fno-rtti -Wall \
+                 -Wno-unknown-pragmas -Wno-sign-compare -Wno-conversion
+-OPT_FLAGS   = -O3 -march=i486 -mtune=pentiumpro \
++OPT_FLAGS   = -O3 \
+               -fomit-frame-pointer -fstrict-aliasing \
+               -ffast-math -fforce-addr
+ DEBUG_FLAGS = -g0
+@@ -19,8 +19,9 @@
+ $(TEMPDIR)/URL.o:  URL.cpp URL.h Compression/Common.h makefile
+ 	$(GCC) -c $(CFLAGS) -o $*.o $<
+ 
++# 7-Zip/p7zip 9.x sources are C++98 code (e.g. narrowing HRESULT constants in case labels)
+ $(TEMPDIR)/Client7z.o:  Client7z.cpp Client7zUpdate.cpp makefile
+-	$(GCC) -c $(CFLAGS) -O0 -o $*.o -w -I. -I7zip/CPP -I7zip/CPP/include_windows -I7zip/CPP/myWindows -ICompression/_TABI -fexceptions $<
++	$(GCC) -c $(CFLAGS) -std=gnu++98 -O0 -o $*.o -w -I. -I7zip/CPP -I7zip/CPP/include_windows -I7zip/CPP/myWindows -ICompression/_TABI -fexceptions $<
+ 
+ clean:
+ 	rm -rf $(TEMPDIR)-unarc/*.o
+diff -ruN ref32-orig/unix-common.mak ref32-src/unix-common.mak
+--- ref32-orig/unix-common.mak	2026-12-04 01:50:40
++++ ref32-src/unix-common.mak	2026-12-04 04:52:23
+@@ -1,4 +1,8 @@
+ #For Unix:
+-DEFINES  = -DFREEARC_UNIX -DFREEARC_INTEL_BYTE_ORDER -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -Wno-write-strings
++# -fno-strict-aliasing: the codecs (PPMd, LZMA, Tornado, ...) rely on type punning everywhere, and
++# modern GCC miscompiles them under strict aliasing (PPMd, for example, writes output forever).
++# -fwrapv: the codecs (TTA filters, hash functions, ...) assume that signed integer overflow wraps around.
++# Both live in DEFINES because every makefile puts $(DEFINES) after its own -fstrict-aliasing.
++DEFINES  = -DFREEARC_UNIX -DFREEARC_INTEL_BYTE_ORDER -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -Wno-write-strings -fno-strict-aliasing -fwrapv
+ TEMPDIR  = /tmp/out/FreeArc
+ GCC      = g++

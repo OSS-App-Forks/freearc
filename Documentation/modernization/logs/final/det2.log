@@ -1,0 +1,6 @@
+-m1: none(e=0 sz=6893226 ref) 165(e=0 sz=6893226 same) 77(e=0 sz=6893226 same) none2(e=0 sz=6893226 same)
+-m5: none(e=0 sz=6141567 ref) 165(e=0 sz=6141567 same) 77(e=0 sz=6141567 same) none2(e=0 sz=6141567 same)
+-m9: none(e=0 sz=6130409 ref) 165(e=0 sz=6130409 same) 77(e=0 sz=6130409 same) none2(e=0 sz=6130409 same)
+-m5x: none(e=0 sz=6186992 ref) 165(e=0 sz=6186992 same) 77(e=0 sz=6186992 same) none2(e=0 sz=6186992 same)
+-mx: none(e=0 sz=6130409 ref) 165(e=0 sz=6130409 same) 77(e=0 sz=6130409 same) none2(e=0 sz=6130409 same)
+== det2 done

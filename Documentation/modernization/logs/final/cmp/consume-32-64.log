@@ -1,0 +1,19 @@
+== consume: 32-bit binaries read the 64-bit outputs
+fazip done: ok=919 bad=16
+consume 32<-64: ok=1169 fail=16
+FAIL fz grzip:h29 ls.bin rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h29 text.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h29 src.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz tta s16.wav rc=1 ERROR: error when reading data 
+FAIL fz tta m8.wav rc=1 ERROR: error when reading data 
+FAIL fz tta s24.wav rc=1 ERROR: error when reading data 
+FAIL fz tta f32.wav rc=1 ERROR: error when reading data 
+FAIL fz tta raw16s.bin rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 s16.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 m8.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 s24.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 f32.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 raw16s.bin rc=1 ERROR: error when reading data 
+FAIL fz grzip:h30 ls.bin rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h30 text.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h30 src.txt rc=1 ERROR: can't allocate memory required for (de)compression 

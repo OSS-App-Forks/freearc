@@ -1,0 +1,10 @@
+== produce 32 (32-bit userland)
+/s/ref-compare.sh: line 88: 2740887 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740889 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740891 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740893 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740895 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+fazip: 946 streams, 27 nonzero exits
+arc: 52 archives, 1 nonzero exits
+enc: 10 archives, 0 nonzero exits
+sfx: for64.sfx exit=0

@@ -1,0 +1,180 @@
+== 06:26:08 (+0m) 1. runtime images + runtime tests (Debian and Ubuntu in parallel)
+docker-test debian exit=0
+== 06:27:13 (+1m) 2. toolchain image, dev container, test builds
+toolchain image exit=0
+11
+debconf: unable to initialize frontend: Dialog
+debconf: (TERM is not set, so the dialog frontend is not usable.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+Python 3.13.5
+dev-build exit=0
+hslua exit=0
+/usr/bin/ar: creating dist/build/libHShslua-0.3.a
+Installing library in /usr/local/lib/hslua-0.3/ghc-6.10.4
+Registering hslua-0.3...
+Reading package info from "dist/installed-pkg-config" ... done.
+Writing new package config file... done.
+arc exit=0
+257:[10 of 30] Compiling Errors           ( Errors.hs, /tmp/out/FreeArc-O2/Errors.o )
+-rwxr-xr-x 1 root root 4915248 Dec  4 06:28 Tests/arc
+unarc exit=0
+-rw-r--r-- 1 root root 191488 Dec  4 06:28 Unarc/arc-mini.linux.sfx
+-rw-r--r-- 1 root root 125832 Dec  4 06:28 Unarc/arc-tiny.linux.sfx
+-rw-r--r-- 1 root root 377184 Dec  4 06:28 Unarc/arc.linux.sfx
+-rwxr-xr-x 1 root root 364896 Dec  4 06:28 Unarc/unarc
+/src/Tests/arc: RW
+/src/Unarc/unarc: RW
+/src/Unarc/arc-mini.linux.sfx: RW
+/src/Unarc/arc-tiny.linux.sfx: RW
+/src/Unarc/arc.linux.sfx: RW
+image arc == dev build
+image unarc == dev build
+image arc.linux.sfx == dev build
+docker-test ubuntu exit=0
+== 06:28:09 (+2m) 3. test jobs (A: smoke/det/verify3/x4, B: unarc fuzz, C: matrices + ref-compare)
+B final-checks exit=0
+== 06:28:50 (+2m) B done
+A smoke-all exit=0
+A det2 exit=0
+C mx final exit=0
+C mx final-ubuntu exit=0
+A verify3 exit=0
+A x4verify exit=0
+== 06:43:28 (+17m) A done
+C mx final-user exit=0
+C mx final extra exit=0
+C cmp-arcs exit=0
+C ref-compare exit=0
+== 07:08:26 (+42m) C done
+== 07:08:26 (+42m) 4. summary
+-- docker-final
+build exit=0
+freearc-final:latest 144MB
+fails=0
+fails=0
+-- docker-final-ubuntu
+build exit=0
+freearc-final-ubuntu:latest 135MB
+fails=0
+fails=0
+-- ~/work/mx/final-full: PASS=61 other=1
+-mppmd:o16:m192            FAIL size=-         add=1   t=1   x=1   cmp=DIFF | unarc t=2   x=2   cmp=DIFF
+-- ~/work/mx/final-ubuntu-full: PASS=61 other=1
+-mppmd:o16:m192            FAIL size=-         add=1   t=1   x=1   cmp=DIFF | unarc t=2   x=2   cmp=DIFF
+-- ~/work/mx/user/final-user-full: PASS=61 other=1
+-mppmd:o16:m192            FAIL size=-         add=1   t=1   x=1   cmp=DIFF | unarc t=2   x=2   cmp=DIFF
+-- ~/work/mx/final-full-extra: PASS=1 other=0
+-- cmp-arcs
+MISSING-in-ref -m4x4_ppmd_.arc
+port(debian) vs ref32: identical=53 different=0 missing=1 (enc-* skipped: random salt)
+port(debian) vs port(ubuntu): identical=54 different=0
+All OK
+unarc-rc=0
+All OK
+
+arc-rc=0
+-- smoke-all
+== 1. unarc-smoke
+== 2. smoke2: arc a/t/x + unarc t/x per method (corpus includes WAV/BMP files)
+== 3. smoke2 with glibc malloc perturbation (uninitialised-memory check)
+== 4. encrypted archives: arc a/t/x (+ wrong password must fail)
+== 5. determinism: the same input archived twice must give identical archives
+-m1: exit=00 size=6893197 same
+-m2: exit=00 size=6388365 same
+-m3: exit=00 size=6158066 same
+-m4: exit=00 size=6151888 same
+-m5: exit=00 size=6141541 same
+-m9: exit=00 size=6128142 same
+-mx: exit=00 size=6128142 same
+-m5x: exit=00 size=6186072 same
+-mbmp: exit=00 size=6351031 same
+-mwav: exit=00 size=8051131 same
+-m4x4:lzma: exit=00 size=6146269 same
+-mlz4: exit=00 size=8902706 same
+== 6. timestamps (container TZ=unset, date: UTC)
+arc a exit=0
+== 7. Linux SFX modules
+== 8. unarc suites (codecs / encryption / REP)
+codecs exit=0
+enc exit=0 OK-lines=20
+rep exit=0
+== 9. 7z.so lookup: never from the current directory, quiet when absent
+== smoke-all done
+-- det2
+-m1: none(e=0 sz=6893226 ref) 165(e=0 sz=6893226 same) 77(e=0 sz=6893226 same) none2(e=0 sz=6893226 same)
+-m5: none(e=0 sz=6141567 ref) 165(e=0 sz=6141567 same) 77(e=0 sz=6141567 same) none2(e=0 sz=6141567 same)
+-m9: none(e=0 sz=6130409 ref) 165(e=0 sz=6130409 same) 77(e=0 sz=6130409 same) none2(e=0 sz=6130409 same)
+-m5x: none(e=0 sz=6186992 ref) 165(e=0 sz=6186992 same) 77(e=0 sz=6186992 same) none2(e=0 sz=6186992 same)
+-mx: none(e=0 sz=6130409 ref) 165(e=0 sz=6130409 same) 77(e=0 sz=6130409 same) none2(e=0 sz=6130409 same)
+== det2 done
+-- verify3
+== build /tmp/asanfz3 (ASan+UBSan)
+-rwxr-xr-x 1 root root 12249160 Dec  4 06:32 /tmp/asanfz3/Compression/_Examples/fazip.exe
+== build /tmp/fzrel (-O2)
+== mm/tta/lzma/tor round trips (ASan)
+rt total=110 bad=0
+== mm:r1 / mm:r2 must be rejected (ASan)
+== grz-verify all (ASan)
+rt total=231 bad=0
+rt total=209 bad=0
+total=480 hang=0 crash=0 asan=0
+== perturb (-O2)
+== verify3 done
+-- x4verify
+== short solid block (archive made by the pre-fix 4x4:ppmd: 249,308 bytes stored as 4 compressed bytes)
+OK   arc t broken archive: exit 2 after 0s: ERROR: Data error in "src/text.txt". File is broken.
+OK   arc x broken archive: exit 2 after 0s: ERROR: Data error in "src/text.txt". File is broken.
+OK   unarc t broken archive: exit 2: ERROR: file src/text.txt failed CRC check
+x4verify: pass=61 fail=0
+-- final-checks
+group                   ok     error    silent     CRASH      HANG TRAVERSAL CTRLCHARS     WRONG   HARNESS
+input 0                 88       222         0         0         0         0         0         0         0
+input 1                 81       229         0         0         0         0         0         0         0
+input 10                90       221         0         0         0         0         0         0         0
+input 11                73       241         0         0         0         0         0         0         0
+input 12                79       229         0         0         0         0         0         0         0
+input 13                83       224         0         0         0         0         0         0         0
+input 14                72       237         0         0         0         0         0         0         0
+input 15                98       208         0         0         0         0         0         0         0
+input 16                78       230         0         0         0         0         0         0         0
+input 2                 87       223         0         0         0         0         0         0         0
+input 3                 85       224         0         0         0         0         0         0         0
+input 4                 99       208         0         0         0         0         0         0         0
+input 5                 69       243         0         0         0         0         0         0         0
+input 6                 88       224         0         0         0         0         0         0         0
+input 7                 64       246         0         0         0         0         0         0         0
+input 8                 85       222         0         0         0         0         0         0         0
+input 9                 80       227         0         0         0         0         0         0         0
+synthetic-fixed        416       793         0         0         0         0         0         0         0
+synthetic-random       122       847         0         0         0         0         0         0         0
+synthetic-valid         37         0         0         0         0         0         0         0         0
+note: input 16 (enc.arc): structure-aware mutations disabled: footer compressed with unsupported method b'lzma:1mb:normal:bt4:32+aes-256/ctr:n1000:r0:s4f3c72c046480228690973465c871dae06f137c64c0865804ab5d293080f58d2:c64f5:if28db7b2a20f89ea662e1d124fc6cff5'
+
+RESULT: PASS - no crashes, hangs, path traversals, control chars or wrong results
+== final-checks done
+-- ref-compare
+fazip: 946 streams, 11 nonzero exits
+arc: 52 archives, 0 nonzero exits
+fazip: 946 streams, 27 nonzero exits
+arc: 52 archives, 1 nonzero exits
+consume 32<-32: ok=1103 fail=60
+consume 32<-64: ok=1169 fail=16
+consume 64<-32: ok=1115 fail=50
+consume 64<-64: ok=1183 fail=0
+fazip: same=852 diff=61 exit-differs=33 both-fail=0
+arc: same=51 diff=0 exit-differs=1
+consume 32<-32: ok=1103 fail=60
+   FAIL lines: 60
+consume 32<-64: ok=1169 fail=16
+   FAIL lines: 16
+consume 64<-32: ok=1115 fail=50
+   FAIL lines: 50
+consume 64<-64: ok=1183 fail=0
+   FAIL lines: 0
+== 07:08:26 (+42m) final-verify done

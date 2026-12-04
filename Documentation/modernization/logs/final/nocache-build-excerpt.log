@@ -1,0 +1,135 @@
+# Excerpt of the --no-cache build of the committed tree (tree 4050237, commit c3f60a2), run on the test host in ~/work:
+#   docker build --no-cache --progress=plain -t freearc-final-nocache ~/work/freearc-final > nocache-build.log 2>&1
+#   echo nocache-exit=$? >> nocache-build.log; date -u >> nocache-build.log
+# The full log has 2237 lines; 2119 of them are left out here, each gap marked with [... N lines omitted ...].
+# Kept: steps 0-7, 10, 12, 13, 14, 16, 17 and 18 in full; the first and last lines of steps 8 and 9 (apt-get);
+# step 11 (GHC) up to the unpacking of the checked tarball and from the gcc-nopie wrapper setup to the end;
+# step 15 (build) from the build-stage self-test to the end. Line-ending carriage returns were dropped, and the
+# ones inside progress output (the self-test's two progress lines) were turned into line breaks.
+
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.43kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 1.2s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/debian:trixie-slim
+#4 DONE 1.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 271B done
+#5 DONE 0.0s
+
+#6 [toolchain 1/5] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#6 CACHED
+
+#7 [internal] load build context
+#7 transferring context: 27.70kB 0.0s done
+#7 DONE 0.0s
+
+#8 [runtime 2/3] RUN apt-get update  && apt-get install -y --no-install-recommends libgmp10 libncurses6       $(apt-cache show libcurl4t64 >/dev/null 2>&1 && echo libcurl4t64 || echo libcurl4)  && rm -rf /var/lib/apt/lists/*
+[... 151 lines omitted ...]
+#8 DONE 5.7s
+
+#9 [toolchain 2/5] RUN apt-get update  && apt-get install -y --no-install-recommends       build-essential ca-certificates curl bzip2 perl patchelf       libgmp-dev libncurses-dev libcurl4-openssl-dev  && rm -rf /var/lib/apt/lists/*
+[... 683 lines omitted ...]
+#9 DONE 16.4s
+
+#10 [toolchain 3/5] RUN mkdir -p /opt/ghc/libexec && cat > /opt/ghc/libexec/gcc-nopie <<'EOF' && chmod +x /opt/ghc/libexec/gcc-nopie
+#10 DONE 0.2s
+
+#11 [toolchain 4/5] RUN set -eux;     curl -fsSL -o /tmp/ghc.tar.bz2 "https://downloads.haskell.org/~ghc/6.10.4/ghc-6.10.4-x86_64-unknown-linux-n.tar.bz2";     echo "b6e869602dc3eed25b926631c3f88cac700b8cd9927be502a71f02a6b7e0cc68  /tmp/ghc.tar.bz2" | sha256sum -c -;     tar xjf /tmp/ghc.tar.bz2 -C /tmp;     cd /tmp/ghc-6.10.4;     for f in $(find . -type f -perm -u+x); do       if head -c4 "$f" | grep -q ELF; then         patchelf --replace-needed libgmp.so.3 libgmp.so.10                  --replace-needed libncurses.so.5 libncursesw.so.6 "$f";       fi;     done;     ./configure --prefix=/opt/ghc;     make install;     cd /; rm -rf /tmp/ghc-6.10.4 /tmp/ghc.tar.bz2;     GCCW=/opt/ghc/libexec/gcc-nopie;     sed -i "s|-dynload wrapped|-dynload wrapped -pgmc $GCCW -pgma $GCCW -pgml $GCCW|" /opt/ghc/bin/ghc-6.10.4;     grep -q -- "-pgml $GCCW" /opt/ghc/bin/ghc-6.10.4;     /opt/ghc/bin/ghc --version
+#11 0.393 + curl -fsSL -o /tmp/ghc.tar.bz2 https://downloads.haskell.org/~ghc/6.10.4/ghc-6.10.4-x86_64-unknown-linux-n.tar.bz2
+#11 0.570 + echo b6e869602dc3eed25b926631c3f88cac700b8cd9927be502a71f02a6b7e0cc68  /tmp/ghc.tar.bz2
+#11 0.570 + sha256sum -c -
+#11 0.626 /tmp/ghc.tar.bz2: OK
+#11 0.626 + tar xjf /tmp/ghc.tar.bz2 -C /tmp
+[... 826 lines omitted ...]
+#11 24.37 + GCCW=/opt/ghc/libexec/gcc-nopie
+#11 24.37 + sed -i s|-dynload wrapped|-dynload wrapped -pgmc /opt/ghc/libexec/gcc-nopie -pgma /opt/ghc/libexec/gcc-nopie -pgml /opt/ghc/libexec/gcc-nopie| /opt/ghc/bin/ghc-6.10.4
+#11 24.37 + grep -q -- -pgml /opt/ghc/libexec/gcc-nopie /opt/ghc/bin/ghc-6.10.4
+#11 24.37 + /opt/ghc/bin/ghc --version
+#11 24.38 The Glorious Glasgow Haskell Compilation System, version 6.10.4
+#11 DONE 25.6s
+
+#12 [toolchain 5/5] RUN set -eux;     curl -fsSL -o /tmp/p7zip.tar.bz2 "https://downloads.sourceforge.net/project/p7zip/p7zip/9.04/p7zip_9.04_src_all.tar.bz2";     echo "ddfbb6795a14bcab1f9622096fe9385c239b43c3f6a9a80d85021849f738f9ab  /tmp/p7zip.tar.bz2" | sha256sum -c -;     tar xjf /tmp/p7zip.tar.bz2 -C /opt;     rm /tmp/p7zip.tar.bz2
+#12 0.224 + curl -fsSL -o /tmp/p7zip.tar.bz2 https://downloads.sourceforge.net/project/p7zip/p7zip/9.04/p7zip_9.04_src_all.tar.bz2
+#12 31.95 + echo ddfbb6795a14bcab1f9622096fe9385c239b43c3f6a9a80d85021849f738f9ab  /tmp/p7zip.tar.bz2
+#12 31.95 + sha256sum -c -
+#12 31.95 /tmp/p7zip.tar.bz2: OK
+#12 31.95 + tar xjf /tmp/p7zip.tar.bz2 -C /opt
+#12 32.21 + rm /tmp/p7zip.tar.bz2
+#12 DONE 32.3s
+
+#13 [build 1/4] COPY . /src/freearc
+#13 DONE 0.1s
+
+#14 [build 2/4] WORKDIR /src/freearc
+#14 DONE 0.0s
+
+#15 [build 3/4] RUN set -eux;     rm -rf 7zip && ln -s /opt/p7zip_9.04 7zip;     (cd HsLua && ghc --make Setup.hs -o /tmp/hslua-setup && /tmp/hslua-setup configure               && /tmp/hslua-setup build && /tmp/hslua-setup install);     ./compile-O2;     (cd Unarc && make unix);     test -x Tests/arc;     for f in unarc arc.linux.sfx arc-mini.linux.sfx arc-tiny.linux.sfx; do test -s Unarc/$f; done;     Tests/arc a -m4 /tmp/selftest.arc readme.txt Files.hs;     Tests/arc t /tmp/selftest.arc;     Unarc/unarc t /tmp/selftest.arc;     rm /tmp/selftest.arc
+[... 459 lines omitted ...]
+#15 49.23 + test -x Tests/arc
+#15 49.23 + test -s Unarc/unarc
+#15 49.23 + test -s Unarc/arc.linux.sfx
+#15 49.23 + test -s Unarc/arc-mini.linux.sfx
+#15 49.23 + test -s Unarc/arc-tiny.linux.sfx
+#15 49.23 + Tests/arc a -m4 /tmp/selftest.arc readme.txt Files.hs
+#15 49.24 FreeArc 0.67 (March 15 2014) creating archive: /tmp/selftest.arc
+#15 49.25 Compressing 2 files, 41,113 bytes. Processed   0%100%    
+                                                                           
+Compressed 2 files, 41,113 => 11,259 bytes. Ratio 27.39%                   
+#15 49.26 Compression time: cpu 0.00 sec/real 0.01 sec = 0%. Speed 3.21 mB/s
+#15 49.26 All OK
+#15 49.26 
+#15 49.26 + Tests/arc t /tmp/selftest.arc
+#15 49.27 FreeArc 0.67 (March 15 2014) testing archive: /tmp/selftest.arc
+#15 49.27 Testing 2 files, 41,113 bytes. Processed   0%100%    
+                                                                           
+Tested 2 files, 11,259 => 41,113 bytes. Ratio 27.39%                       
+#15 49.28 Testing time: cpu 0.00 sec/real 0.01 sec
+#15 49.28 All OK
+#15 49.28 
+#15 49.28 + Unarc/unarc t /tmp/selftest.arc
+#15 49.28 FreeArc 0.67 unpacker. Testing archive: selftest.arc
+#15 49.28 Testing Files.hs (36123 bytes)
+#15 49.28 Testing readme.txt (4990 bytes)
+#15 49.28 All OK
+#15 49.28 + rm /tmp/selftest.arc
+#15 DONE 49.9s
+
+#16 [build 4/4] RUN set -eux;     R=/stage;     install -D -m755 Tests/arc            $R/usr/local/bin/arc;     install -D -m755 Unarc/unarc          $R/usr/local/bin/unarc;     install -D -m644 Unarc/arc.linux.sfx  $R/usr/local/lib/FreeArc/freearc.sfx;     install -D -m644 Unarc/arc-mini.linux.sfx $R/usr/local/lib/FreeArc/freearc-mini.sfx;     install -D -m644 Unarc/arc-tiny.linux.sfx $R/usr/local/lib/FreeArc/freearc-tiny.sfx;     install -D -m644 config/arc.ini       $R/etc/FreeArc/arc.ini;     install -D -m644 config/arc.groups    $R/etc/FreeArc/arc.groups;     install -D -m644 -t $R/usr/local/share/doc/freearc LICENSE License.txt Contributors.txt readme.txt
+#16 0.272 + R=/stage
+#16 0.272 + install -D -m755 Tests/arc /stage/usr/local/bin/arc
+#16 0.276 + install -D -m755 Unarc/unarc /stage/usr/local/bin/unarc
+#16 0.277 + install -D -m644 Unarc/arc.linux.sfx /stage/usr/local/lib/FreeArc/freearc.sfx
+#16 0.278 + install -D -m644 Unarc/arc-mini.linux.sfx /stage/usr/local/lib/FreeArc/freearc-mini.sfx
+#16 0.279 + install -D -m644 Unarc/arc-tiny.linux.sfx /stage/usr/local/lib/FreeArc/freearc-tiny.sfx
+#16 0.280 + install -D -m644 config/arc.ini /stage/etc/FreeArc/arc.ini
+#16 0.280 + install -D -m644 config/arc.groups /stage/etc/FreeArc/arc.groups
+#16 0.281 + install -D -m644 -t /stage/usr/local/share/doc/freearc LICENSE License.txt Contributors.txt readme.txt
+#16 DONE 0.3s
+
+#17 [runtime 3/3] COPY --from=build /stage/ /
+#17 DONE 0.0s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.5s done
+#18 exporting manifest sha256:8279fc50a33193c9fea4efb66247e33c426fa7712783a1eea1e6b38c08fe99bc done
+#18 exporting config sha256:3e71835d3ce626000bcf8b34e8d8f2849b67ca993ed7e296b85f7f97b6b12f61 0.0s done
+#18 exporting attestation manifest sha256:98160a4298714f6b33d8cc9751edc2db263203fac75542c04b218203aeb27601 0.0s done
+#18 exporting manifest list sha256:bf7552404df926f37bfe71d7d38943c6f2dd47680a4426c82c7f678f42d437aa 0.0s done
+#18 naming to docker.io/library/freearc-final-nocache:latest done
+#18 unpacking to docker.io/library/freearc-final-nocache:latest 0.1s done
+#18 DONE 0.6s
+nocache-exit=0
+Fri Dec  4 06:41:20 UTC 2026

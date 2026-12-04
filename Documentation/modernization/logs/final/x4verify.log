@@ -1,0 +1,66 @@
+inputs: big.bin=19773778 s16.wav=1200044 text.txt=249308 
+== fazip raw streams: compress with the port, decompress with the port
+OK   fz 4x4:ppmd text.txt (249308 -> 9841 bytes)
+OK   fz 4x4:ppmd big.bin (19773778 -> 15411336 bytes)
+OK   fz 4x4:ppmd s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:t1:ppmd text.txt (249308 -> 9841 bytes)
+OK   fz 4x4:t1:ppmd big.bin (19773778 -> 15411336 bytes)
+OK   fz 4x4:t1:ppmd s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:ppmd:4:8mb text.txt (249308 -> 10039 bytes)
+OK   fz 4x4:ppmd:4:8mb big.bin (19773778 -> 16247819 bytes)
+OK   fz 4x4:ppmd:4:8mb s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:b1m:ppmd text.txt (249308 -> 9841 bytes)
+OK   fz 4x4:b1m:ppmd big.bin (19773778 -> 15880520 bytes)
+OK   fz 4x4:b1m:ppmd s16.wav (1200044 -> 1200064 bytes)
+OK   fz 4x4:b8m:ppmd text.txt (249308 -> 9841 bytes)
+OK   fz 4x4:b8m:ppmd big.bin (19773778 -> 15643994 bytes)
+OK   fz 4x4:b8m:ppmd s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:delta text.txt (249308 -> 249320 bytes)
+OK   fz 4x4:delta big.bin (19773778 -> 19773806 bytes)
+OK   fz 4x4:delta s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:mm text.txt (249308 -> 249320 bytes)
+OK   fz 4x4:mm big.bin (19773778 -> 19773806 bytes)
+OK   fz 4x4:mm s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:tta text.txt (249308 -> 249320 bytes)
+OK   fz 4x4:tta big.bin (19773778 -> 19062775 bytes)
+OK   fz 4x4:tta s16.wav (1200044 -> 847561 bytes)
+OK   fz 4x4:dispack text.txt (249308 -> 249320 bytes)
+OK   fz 4x4:dispack big.bin (19773778 -> 19772786 bytes)
+OK   fz 4x4:dispack s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:exe text.txt (249308 -> 249320 bytes)
+OK   fz 4x4:exe big.bin (19773778 -> 19773806 bytes)
+OK   fz 4x4:exe s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:lzma text.txt (249308 -> 7704 bytes)
+OK   fz 4x4:lzma big.bin (19773778 -> 6166059 bytes)
+OK   fz 4x4:lzma s16.wav (1200044 -> 1173192 bytes)
+OK   fz 4x4:tor:3 text.txt (249308 -> 19574 bytes)
+OK   fz 4x4:tor:3 big.bin (19773778 -> 16204267 bytes)
+OK   fz 4x4:tor:3 s16.wav (1200044 -> 1197009 bytes)
+OK   fz 4x4:lzp text.txt (249308 -> 249320 bytes)
+OK   fz 4x4:lzp big.bin (19773778 -> 17844508 bytes)
+OK   fz 4x4:lzp s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:grzip text.txt (249308 -> 10824 bytes)
+OK   fz 4x4:grzip big.bin (19773778 -> 15053421 bytes)
+OK   fz 4x4:grzip s16.wav (1200044 -> 1200056 bytes)
+OK   fz 4x4:b1m:lzma text.txt (249308 -> 7704 bytes)
+OK   fz 4x4:b1m:lzma big.bin (19773778 -> 14611891 bytes)
+OK   fz 4x4:b1m:lzma s16.wav (1200044 -> 1174620 bytes)
+OK   fz 4x4:t2:lzma text.txt (249308 -> 7704 bytes)
+OK   fz 4x4:t2:lzma big.bin (19773778 -> 6166059 bytes)
+OK   fz 4x4:t2:lzma s16.wav (1200044 -> 1173192 bytes)
+OK   fz 4x4:b3g:lzma refused (exit 1: ERROR: invalid compression method or parameters )
+== arc archives: arc a/lt/t/x and unarc t/x
+OK   arc -m4x4:ppmd (16491133 bytes) [] [Compressed bytes: 16,490,843]
+OK   arc -m4x4:ppmd:4:8mb (17425853 bytes) [] [Compressed bytes: 17,425,567]
+OK   arc -m4x4:b1m:ppmd (17111295 bytes) [] [Compressed bytes: 17,111,001]
+OK   arc -m4x4:delta+lzma (6150742 bytes) [] [Compressed bytes: 6,150,439]
+OK   arc -m4x4:lzma (6164341 bytes) [] [Compressed bytes: 6,164,044]
+OK   arc -m4x4:tor (14470333 bytes) [] [Compressed bytes: 14,470,049]
+OK   arc -mppmd (16475368 bytes) [] [Compressed bytes: 16,475,084]
+OK   arc -m4x4:ppmd -s- (16621542 bytes) [] [Compressed bytes: 16,621,233]
+OK   arc -m4x4:ppmd -mt2 (16491133 bytes) [] [Compressed bytes: 16,490,843]
+== short solid block (archive made by the pre-fix 4x4:ppmd: 249,308 bytes stored as 4 compressed bytes)
+OK   arc t broken archive: exit 2 after 0s: ERROR: Data error in "src/text.txt". File is broken.
+OK   arc x broken archive: exit 2 after 0s: ERROR: Data error in "src/text.txt". File is broken.
+OK   unarc t broken archive: exit 2: ERROR: file src/text.txt failed CRC check
+x4verify: pass=61 fail=0

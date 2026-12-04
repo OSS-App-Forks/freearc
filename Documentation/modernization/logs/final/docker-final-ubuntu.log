@@ -1,0 +1,237 @@
+== docker build BASE=ubuntu:24.04 TAG=freearc-final-ubuntu
+build exit=0
+      6 Coder.hpp:96:53: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      6 Coder.hpp:69:53: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      4 ../MultiThreading.h:274:51: warning: 'THREAD_FUNC_RET_TYPE RunWriterThread(void*)' defined but not used [-Wunused-function]
+      4 ../MultiThreading.h:273:51: warning: 'THREAD_FUNC_RET_TYPE RunWorkerThread(void*)' defined but not used [-Wunused-function]
+      4 ../Compression/PPMD/Coder.hpp:96:53: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      4 ../Compression/PPMD/Coder.hpp:69:53: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      3 SubAlloc.hpp:49:10: warning: unused variable 'PrefetchByte' [-Wunused-variable]
+      2 ../Compression/PPMD/SubAlloc.hpp:49:10: warning: unused variable 'PrefetchByte' [-Wunused-variable]
+      1 mmdet.cpp:811:13: warning: this 'while' clause does not guard... [-Wmisleading-indentation]
+      1 loslib.c:(.text+0x2a0): warning: the use of `tmpnam' is dangerous, better use `mkstemp'
+      1 C_LZP.cpp:150:46: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      1 C_LZ4.cpp:98:46: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      1 C_LZ4.cpp:34:55: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      1 C_Dict.cpp:19:37: warning: suggest parentheses around '&&' within '||' [-Wparentheses]
+      1 C/LzmaEnc.c:2193:8: warning: variable 'allocaDummy' set but not used [-Wunused-but-set-variable]
+      1 C/LzmaEnc.c:2176:19: warning: storing the address of local variable 'outStream' in '*(LzmaEncoder::CLzmaEnc*)pp.LzmaEncoder::CLzmaEnc::rc.LzmaEncoder::CRangeEnc::outStream' [-Wdangling-pointer=]
+      1 C/LzFindMt.c:608:8: warning: variable 'allocaDummy' set but not used [-Wunused-but-set-variable]
+      1 ../_TABI/tabi.h:117:33: warning: this 'for' clause does not guard... [-Wmisleading-indentation]
+      1 ../_TABI/tabi.h:116:33: warning: this 'for' clause does not guard... [-Wmisleading-indentation]
+      1 ../_TABI/tabi.h:115:33: warning: this 'for' clause does not guard... [-Wmisleading-indentation]
+      1 ../Compression/_Encryption/../MultiThreading.h:274:51: warning: 'THREAD_FUNC_RET_TYPE RunWriterThread(void*)' defined but not used [-Wunused-function]
+      1 ../Compression/_Encryption/../MultiThreading.h:273:51: warning: 'THREAD_FUNC_RET_TYPE RunWorkerThread(void*)' defined but not used [-Wunused-function]
+      1 ../Compression/Tornado/LZ77_Coder.cpp:503:29: warning: 'dbase' may be used uninitialized [-Wmaybe-uninitialized]
+      1 ../Compression/PPMD/../MultiThreading.h:274:51: warning: 'THREAD_FUNC_RET_TYPE RunWriterThread(void*)' defined but not used [-Wunused-function]
+      1 ../Compression/PPMD/../MultiThreading.h:273:51: warning: 'THREAD_FUNC_RET_TYPE RunWorkerThread(void*)' defined but not used [-Wunused-function]
+      1 ../Compression/MultiThreading.h:274:51: warning: 'THREAD_FUNC_RET_TYPE RunWriterThread(void*)' defined but not used [-Wunused-function]
+      1 ../Compression/MultiThreading.h:273:51: warning: 'THREAD_FUNC_RET_TYPE RunWorkerThread(void*)' defined but not used [-Wunused-function]
+      1 ../Compression/MM/tta.cpp:52:12: warning: 'bitvalues' defined but not used [-Wunused-variable]
+      1 ../Compression/MM/tta.cpp:49:12: warning: 'channels' defined but not used [-Wunused-variable]
+      1 ../Compression/DisPack/DisPack.cpp:242:13: warning: 'sInt FindMTF(sU32*, sU32)' defined but not used [-Wunused-function]
+freearc-final-ubuntu:latest 135MB
+== runtime tests as root
+-- id: 0:0 HOME=/root
+OK ldd /usr/local/bin/arc
+OK ldd /usr/local/bin/unarc
+/etc/FreeArc:
+drwxr-xr-x 2 root root 4096 Dec  4 06:27 .
+drwxr-xr-x 1 root root 4096 Dec  4 06:27 ..
+-rw-r--r-- 1 root root 4353 Dec  4 06:27 arc.groups
+-rw-r--r-- 1 root root 2085 Dec  4 06:27 arc.ini
+
+/usr/local/lib/FreeArc:
+drwxr-xr-x 2 root root   4096 Dec  4 06:27 .
+drwxr-xr-x 1 root root   4096 Dec  4 06:27 ..
+-rw-r--r-- 1 root root 198992 Dec  4 06:27 freearc-mini.sfx
+-rw-r--r-- 1 root root 137480 Dec  4 06:27 freearc-tiny.sfx
+-rw-r--r-- 1 root root 388720 Dec  4 06:27 freearc.sfx
+
+/usr/local/share/doc/freearc:
+drwxr-xr-x 2 root root  4096 Dec  4 06:27 .
+drwxr-xr-x 3 root root  4096 Dec  4 06:27 ..
+-rw-r--r-- 1 root root  1560 Dec  4 06:27 Contributors.txt
+-rw-r--r-- 1 root root 17987 Dec  4 06:27 LICENSE
+-rw-r--r-- 1 root root   419 Dec  4 06:27 License.txt
+-rw-r--r-- 1 root root  4990 Dec  4 06:27 readme.txt
+OK arc a -m1
+OK arc t -m1
+OK arc x -m1
+OK cmp arc -m1
+OK unarc t -m1
+OK unarc x -m1
+OK cmp unarc -m1
+OK arc a -m4
+OK arc t -m4
+OK arc x -m4
+OK cmp arc -m4
+OK unarc t -m4
+OK unarc x -m4
+OK cmp unarc -m4
+OK arc a -m5
+OK arc t -m5
+OK arc x -m5
+OK cmp arc -m5
+OK unarc t -m5
+OK unarc x -m5
+OK cmp unarc -m5
+OK arc a -mx
+OK arc t -mx
+OK arc x -mx
+OK cmp arc -mx
+OK unarc t -mx
+OK unarc x -mx
+OK cmp unarc -mx
+OK arc a -mppmd
+OK arc t -mppmd
+OK arc x -mppmd
+OK cmp arc -mppmd
+OK unarc t -mppmd
+OK unarc x -mppmd
+OK cmp unarc -mppmd
+OK arc a -mlz4
+OK arc t -mlz4
+OK arc x -mlz4
+OK cmp arc -mlz4
+OK unarc t -mlz4
+OK unarc x -mlz4
+OK cmp unarc -mlz4
+OK arc a -m4x4:ppmd
+OK arc t -m4x4:ppmd
+OK arc x -m4x4:ppmd
+OK cmp arc -m4x4:ppmd
+OK unarc t -m4x4:ppmd
+OK unarc x -m4x4:ppmd
+OK cmp unarc -m4x4:ppmd
+OK arc a -p (aes)
+OK arc t -p
+OK unarc t -p
+OK arc a -sfx -m4
+OK sfx -t
+OK sfx -x
+OK cmp sfx
+OK arc a -sfxfreearc-mini.sfx -mlzma
+OK sfxfreearc-mini.sfx -t
+OK sfxfreearc-mini.sfx -x
+OK cmp sfxfreearc-mini.sfx
+OK arc a -sfxfreearc-tiny.sfx -mlzma
+OK sfxfreearc-tiny.sfx -t
+OK sfxfreearc-tiny.sfx -x
+OK cmp sfxfreearc-tiny.sfx
+OK arc a -sfx (PATH)
+OK sfx via PATH -t
+OK sfx via PATH -x
+OK cmp sfx PATH
+OK arc a -sfxfreearc-mini.sfx (PATH)
+OK sfxfreearc-mini.sfx via PATH -t
+OK sfxfreearc-mini.sfx via PATH -x
+OK cmp sfxfreearc-mini.sfx PATH
+OK arc a -sfxfreearc-tiny.sfx (PATH)
+OK sfxfreearc-tiny.sfx via PATH -t
+OK sfxfreearc-tiny.sfx via PATH -x
+OK cmp sfxfreearc-tiny.sfx PATH
+OK arc t short solid block -> error rc=2
+fails=0
+== runtime tests as 4242:4242
+-- id: 4242:4242 HOME=/
+OK ldd /usr/local/bin/arc
+OK ldd /usr/local/bin/unarc
+/etc/FreeArc:
+drwxr-xr-x 2 root root 4096 Dec  4 06:27 .
+drwxr-xr-x 1 root root 4096 Dec  4 06:27 ..
+-rw-r--r-- 1 root root 4353 Dec  4 06:27 arc.groups
+-rw-r--r-- 1 root root 2085 Dec  4 06:27 arc.ini
+
+/usr/local/lib/FreeArc:
+drwxr-xr-x 2 root root   4096 Dec  4 06:27 .
+drwxr-xr-x 1 root root   4096 Dec  4 06:27 ..
+-rw-r--r-- 1 root root 198992 Dec  4 06:27 freearc-mini.sfx
+-rw-r--r-- 1 root root 137480 Dec  4 06:27 freearc-tiny.sfx
+-rw-r--r-- 1 root root 388720 Dec  4 06:27 freearc.sfx
+
+/usr/local/share/doc/freearc:
+drwxr-xr-x 2 root root  4096 Dec  4 06:27 .
+drwxr-xr-x 3 root root  4096 Dec  4 06:27 ..
+-rw-r--r-- 1 root root  1560 Dec  4 06:27 Contributors.txt
+-rw-r--r-- 1 root root 17987 Dec  4 06:27 LICENSE
+-rw-r--r-- 1 root root   419 Dec  4 06:27 License.txt
+-rw-r--r-- 1 root root  4990 Dec  4 06:27 readme.txt
+OK arc a -m1
+OK arc t -m1
+OK arc x -m1
+OK cmp arc -m1
+OK unarc t -m1
+OK unarc x -m1
+OK cmp unarc -m1
+OK arc a -m4
+OK arc t -m4
+OK arc x -m4
+OK cmp arc -m4
+OK unarc t -m4
+OK unarc x -m4
+OK cmp unarc -m4
+OK arc a -m5
+OK arc t -m5
+OK arc x -m5
+OK cmp arc -m5
+OK unarc t -m5
+OK unarc x -m5
+OK cmp unarc -m5
+OK arc a -mx
+OK arc t -mx
+OK arc x -mx
+OK cmp arc -mx
+OK unarc t -mx
+OK unarc x -mx
+OK cmp unarc -mx
+OK arc a -mppmd
+OK arc t -mppmd
+OK arc x -mppmd
+OK cmp arc -mppmd
+OK unarc t -mppmd
+OK unarc x -mppmd
+OK cmp unarc -mppmd
+OK arc a -mlz4
+OK arc t -mlz4
+OK arc x -mlz4
+OK cmp arc -mlz4
+OK unarc t -mlz4
+OK unarc x -mlz4
+OK cmp unarc -mlz4
+OK arc a -m4x4:ppmd
+OK arc t -m4x4:ppmd
+OK arc x -m4x4:ppmd
+OK cmp arc -m4x4:ppmd
+OK unarc t -m4x4:ppmd
+OK unarc x -m4x4:ppmd
+OK cmp unarc -m4x4:ppmd
+OK arc a -p (aes)
+OK arc t -p
+OK unarc t -p
+OK arc a -sfx -m4
+OK sfx -t
+OK sfx -x
+OK cmp sfx
+OK arc a -sfxfreearc-mini.sfx -mlzma
+OK sfxfreearc-mini.sfx -t
+OK sfxfreearc-mini.sfx -x
+OK cmp sfxfreearc-mini.sfx
+OK arc a -sfxfreearc-tiny.sfx -mlzma
+OK sfxfreearc-tiny.sfx -t
+OK sfxfreearc-tiny.sfx -x
+OK cmp sfxfreearc-tiny.sfx
+OK arc a -sfx (PATH)
+OK sfx via PATH -t
+OK sfx via PATH -x
+OK cmp sfx PATH
+OK arc a -sfxfreearc-mini.sfx (PATH)
+OK sfxfreearc-mini.sfx via PATH -t
+OK sfxfreearc-mini.sfx via PATH -x
+OK cmp sfxfreearc-mini.sfx PATH
+OK arc a -sfxfreearc-tiny.sfx (PATH)
+OK sfxfreearc-tiny.sfx via PATH -t
+OK sfxfreearc-tiny.sfx via PATH -x
+OK cmp sfxfreearc-tiny.sfx PATH
+OK arc t short solid block -> error rc=2
+fails=0

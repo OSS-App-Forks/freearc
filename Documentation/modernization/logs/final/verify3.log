@@ -1,0 +1,26 @@
+== build /tmp/asanfz3 (ASan+UBSan)
+-rwxr-xr-x 1 root root 12249160 Dec  4 06:32 /tmp/asanfz3/Compression/_Examples/fazip.exe
+== build /tmp/fzrel (-O2)
+-rwxr-xr-x 1 root root 3359056 Dec  4 06:32 /tmp/fzrel/Compression/_Examples/fazip.exe
+== mm/tta/lzma/tor round trips (ASan)
+rt total=110 bad=0
+== mm:r1 / mm:r2 must be rejected (ASan)
+OK mm:r1 s16.wav: rc=1 ERROR: invalid compression method or parameters 
+OK mm:r1 raw16s.bin: rc=1 ERROR: invalid compression method or parameters 
+OK mm:r1 text.txt: rc=1 ERROR: invalid compression method or parameters 
+OK mm:r2 s16.wav: rc=1 ERROR: invalid compression method or parameters 
+OK mm:r2 raw16s.bin: rc=1 ERROR: invalid compression method or parameters 
+OK mm:r2 text.txt: rc=1 ERROR: invalid compression method or parameters 
+OK mm:2*16:r1 s16.wav: rc=1 ERROR: invalid compression method or parameters 
+OK mm:2*16:r1 raw16s.bin: rc=1 ERROR: invalid compression method or parameters 
+OK mm:2*16:r1 text.txt: rc=1 ERROR: invalid compression method or parameters 
+== grz-verify all (ASan)
+### grzip round trips
+rt total=231 bad=0
+### other round trips
+rt total=209 bad=0
+### corrupt
+total=480 hang=0 crash=0 asan=0
+== perturb (-O2)
+total: PASS=256 FAIL=0
+== verify3 done

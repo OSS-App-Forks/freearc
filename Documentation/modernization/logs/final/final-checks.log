@@ -1,0 +1,35 @@
+== 1. ASan unarc build
+ASAN_BUILD_OK /tmp/asan-unarc/unarc
+== 3. ASan unarc fuzz campaign SEED=14
+inputs: /tmp/fuzz-arcs/a-m1.arc /tmp/fuzz-arcs/a-m2.arc /tmp/fuzz-arcs/a-m3.arc /tmp/fuzz-arcs/a-m4.arc /tmp/fuzz-arcs/a-mppmd.arc /tmp/fuzz-arcs/a-mlzma.arc /tmp/fuzz-arcs/a-m0.arc /tmp/fuzz-arcs/a-mx.arc /tmp/fuzz-arcs/a-mrep:256kb.arc /tmp/fuzz-arcs/a-mdelta.arc /tmp/fuzz-arcs/a-m4x4:tor.arc /tmp/fuzz-arcs/a-m4x4:lzma.arc /tmp/fuzz-arcs/a-m4x4:b512k:grzip.arc /tmp/fuzz-arcs/a-mtor:5.arc /tmp/fuzz-arcs/a-mtor:11.arc /tmp/fuzz-arcs/a-mtor:3.arc /tmp/fuzz-arcs/enc.arc
+fuzz-unarc: UNARC=/tmp/asan-unarc/unarc
+fuzz-unarc: SEED=14 ITER=150 SYNTH=300 TIMEOUT=10 JOBS=12 XFRAC=0.05 inputs=17
+fuzz-unarc: 3280 cases queued
+[   31s] 777/3280 cases left, 6066 unarc runs, failures: none
+
+================ fuzz-unarc summary (SEED=14, 34s, 7472 unarc runs) ================
+group                   ok     error    silent     CRASH      HANG TRAVERSAL CTRLCHARS     WRONG   HARNESS
+input 0                 88       222         0         0         0         0         0         0         0
+input 1                 81       229         0         0         0         0         0         0         0
+input 10                90       221         0         0         0         0         0         0         0
+input 11                73       241         0         0         0         0         0         0         0
+input 12                79       229         0         0         0         0         0         0         0
+input 13                83       224         0         0         0         0         0         0         0
+input 14                72       237         0         0         0         0         0         0         0
+input 15                98       208         0         0         0         0         0         0         0
+input 16                78       230         0         0         0         0         0         0         0
+input 2                 87       223         0         0         0         0         0         0         0
+input 3                 85       224         0         0         0         0         0         0         0
+input 4                 99       208         0         0         0         0         0         0         0
+input 5                 69       243         0         0         0         0         0         0         0
+input 6                 88       224         0         0         0         0         0         0         0
+input 7                 64       246         0         0         0         0         0         0         0
+input 8                 85       222         0         0         0         0         0         0         0
+input 9                 80       227         0         0         0         0         0         0         0
+synthetic-fixed        416       793         0         0         0         0         0         0         0
+synthetic-random       122       847         0         0         0         0         0         0         0
+synthetic-valid         37         0         0         0         0         0         0         0         0
+note: input 16 (enc.arc): structure-aware mutations disabled: footer compressed with unsupported method b'lzma:1mb:normal:bt4:32+aes-256/ctr:n1000:r0:s4f3c72c046480228690973465c871dae06f137c64c0865804ab5d293080f58d2:c64f5:if28db7b2a20f89ea662e1d124fc6cff5'
+
+RESULT: PASS - no crashes, hangs, path traversals, control chars or wrong results
+== final-checks done

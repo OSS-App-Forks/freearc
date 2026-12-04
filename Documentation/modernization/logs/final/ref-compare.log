@@ -1,0 +1,297 @@
+== build the 64-bit fazip (-O2) from the current port sources
+-rwxr-xr-x 1 root root 3359088 Dec  4 06:47 /tmp/fzfinal/Compression/_Examples/fazip.exe
+== setup
+~/work/cmp/bin64/arc: ELF class 2 4915248 bytes
+~/work/cmp/bin64/arc.linux.sfx: ELF class 2 377184 bytes
+~/work/cmp/bin64/fazip: ELF class 2 3359088 bytes
+~/work/cmp/bin64/unarc: ELF class 2 364896 bytes
+~/work/cmp/bin32/arc: ELF class 1 3926040 bytes
+~/work/cmp/bin32/arc.linux.sfx: ELF class 1 384196 bytes
+~/work/cmp/bin32/fazip: ELF class 1 601744 bytes
+~/work/cmp/bin32/unarc: ELF class 1 371908 bytes
+corpus: 15 files, 9986906 bytes
+== produce (both builds in parallel)
+== produce 64 (64-bit userland)
+fazip: 946 streams, 11 nonzero exits
+arc: 52 archives, 0 nonzero exits
+enc: 10 archives, 0 nonzero exits
+sfx: for32.sfx exit=0
+== produce 32 (32-bit userland)
+/s/ref-compare.sh: line 88: 2740887 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740889 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740891 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740893 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+/s/ref-compare.sh: line 88: 2740895 Floating point exceptiontimeout 300 $FZ -i1 "compress:$m" $CMP/corpus/d/$f $O/fz/$i.$f > $O/log/fz.$i.$f 2>&1
+fazip: 946 streams, 27 nonzero exits
+arc: 52 archives, 1 nonzero exits
+enc: 10 archives, 0 nonzero exits
+sfx: for64.sfx exit=0
+== consume (cross and self)
+== consume: 32-bit binaries read the 32-bit outputs
+fazip done: ok=859 bad=60
+consume 32<-32: ok=1103 fail=60
+FAIL fz tta s16.wav rc=1 ERROR: error when reading data 
+FAIL fz tta m8.wav rc=1 ERROR: error when reading data 
+FAIL fz tta s24.wav rc=1 ERROR: error when reading data 
+FAIL fz tta f32.wav rc=1 ERROR: error when reading data 
+FAIL fz tta raw16s.bin rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 s16.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 m8.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 s24.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 f32.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 raw16s.bin rc=1 ERROR: error when reading data 
+FAIL fz 4x4:ppmd ls.bin rc=0 
+FAIL fz 4x4:ppmd text.txt rc=0 
+FAIL fz 4x4:ppmd rand.bin rc=0 
+FAIL fz 4x4:ppmd nums.txt rc=0 
+FAIL fz 4x4:ppmd src.txt rc=0 
+FAIL fz 4x4:ppmd s16.wav rc=0 
+FAIL fz 4x4:ppmd m8.wav rc=0 
+FAIL fz 4x4:ppmd s24.wav rc=0 
+FAIL fz 4x4:ppmd f32.wav rc=0 
+FAIL fz 4x4:ppmd raw16s.bin rc=0 
+FAIL fz 4x4:ppmd bmp24.bmp rc=0 
+FAIL fz 4x4:t1:ppmd ls.bin rc=0 
+FAIL fz 4x4:t1:ppmd text.txt rc=0 
+FAIL fz 4x4:t1:ppmd rand.bin rc=0 
+FAIL fz 4x4:t1:ppmd nums.txt rc=0 
+FAIL fz 4x4:t1:ppmd src.txt rc=0 
+FAIL fz 4x4:t1:ppmd s16.wav rc=0 
+FAIL fz 4x4:t1:ppmd m8.wav rc=0 
+FAIL fz 4x4:t1:ppmd s24.wav rc=0 
+FAIL fz 4x4:t1:ppmd f32.wav rc=0 
+FAIL fz 4x4:t1:ppmd raw16s.bin rc=0 
+FAIL fz 4x4:t1:ppmd bmp24.bmp rc=0 
+FAIL fz 4x4:delta ls.bin rc=0 
+FAIL fz 4x4:delta text.txt rc=0 
+FAIL fz 4x4:delta rand.bin rc=0 
+FAIL fz 4x4:delta nums.txt rc=0 
+FAIL fz 4x4:delta src.txt rc=0 
+FAIL fz 4x4:delta s16.wav rc=0 
+FAIL fz 4x4:delta m8.wav rc=0 
+FAIL fz 4x4:delta s24.wav rc=0 
+== consume: 32-bit binaries read the 64-bit outputs
+fazip done: ok=919 bad=16
+consume 32<-64: ok=1169 fail=16
+FAIL fz grzip:h29 ls.bin rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h29 text.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h29 src.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz tta s16.wav rc=1 ERROR: error when reading data 
+FAIL fz tta m8.wav rc=1 ERROR: error when reading data 
+FAIL fz tta s24.wav rc=1 ERROR: error when reading data 
+FAIL fz tta f32.wav rc=1 ERROR: error when reading data 
+FAIL fz tta raw16s.bin rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 s16.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 m8.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 s24.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 f32.wav rc=1 ERROR: error when reading data 
+FAIL fz tta:m1 raw16s.bin rc=1 ERROR: error when reading data 
+FAIL fz grzip:h30 ls.bin rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h30 text.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+FAIL fz grzip:h30 src.txt rc=1 ERROR: can't allocate memory required for (de)compression 
+== consume: 64-bit binaries read the 32-bit outputs
+fazip done: ok=869 bad=50
+consume 64<-32: ok=1115 fail=50
+FAIL fz 4x4:ppmd ls.bin rc=0 
+FAIL fz 4x4:ppmd text.txt rc=0 
+FAIL fz 4x4:ppmd rand.bin rc=0 
+FAIL fz 4x4:ppmd nums.txt rc=0 
+FAIL fz 4x4:ppmd src.txt rc=0 
+FAIL fz 4x4:ppmd s16.wav rc=0 
+FAIL fz 4x4:ppmd m8.wav rc=0 
+FAIL fz 4x4:ppmd s24.wav rc=0 
+FAIL fz 4x4:ppmd f32.wav rc=0 
+FAIL fz 4x4:ppmd raw16s.bin rc=0 
+FAIL fz 4x4:ppmd bmp24.bmp rc=0 
+FAIL fz 4x4:t1:ppmd ls.bin rc=0 
+FAIL fz 4x4:t1:ppmd text.txt rc=0 
+FAIL fz 4x4:t1:ppmd rand.bin rc=0 
+FAIL fz 4x4:t1:ppmd nums.txt rc=0 
+FAIL fz 4x4:t1:ppmd src.txt rc=0 
+FAIL fz 4x4:t1:ppmd s16.wav rc=0 
+FAIL fz 4x4:t1:ppmd m8.wav rc=0 
+FAIL fz 4x4:t1:ppmd s24.wav rc=0 
+FAIL fz 4x4:t1:ppmd f32.wav rc=0 
+FAIL fz 4x4:t1:ppmd raw16s.bin rc=0 
+FAIL fz 4x4:t1:ppmd bmp24.bmp rc=0 
+FAIL fz 4x4:delta ls.bin rc=0 
+FAIL fz 4x4:delta text.txt rc=0 
+FAIL fz 4x4:delta rand.bin rc=0 
+FAIL fz 4x4:delta nums.txt rc=0 
+FAIL fz 4x4:delta src.txt rc=0 
+FAIL fz 4x4:delta s16.wav rc=0 
+FAIL fz 4x4:delta m8.wav rc=0 
+FAIL fz 4x4:delta s24.wav rc=0 
+FAIL fz 4x4:delta f32.wav rc=0 
+FAIL fz 4x4:delta raw16s.bin rc=0 
+FAIL fz 4x4:delta bmp24.bmp rc=0 
+FAIL fz 4x4:mm ls.bin rc=0 
+FAIL fz 4x4:mm text.txt rc=0 
+FAIL fz 4x4:mm rand.bin rc=0 
+FAIL fz 4x4:mm nums.txt rc=0 
+FAIL fz 4x4:mm src.txt rc=0 
+FAIL fz 4x4:mm s16.wav rc=0 
+FAIL fz 4x4:mm m8.wav rc=0 
+== consume: 64-bit binaries read the 64-bit outputs
+fazip done: ok=935 bad=0
+consume 64<-64: ok=1183 fail=0
+== compare
+== fazip raw streams (64-bit port vs 32-bit reference)
+EXIT tor:9 ls.bin: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 text.txt: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 rand.bin: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 nums.txt: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 src.txt: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 s16.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 m8.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 s24.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 f32.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 raw16s.bin: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:9 bmp24.bmp: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 ls.bin: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 text.txt: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 rand.bin: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 nums.txt: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 src.txt: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 s16.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 m8.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 s24.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 f32.wav: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 raw16s.bin: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+EXIT tor:10 bmp24.bmp: 64-bit exit=0, 32-bit exit=1 (32-bit address space)  [64: ] [32: ERROR: can't allocate memory required for (de)compression ]
+DIFF grzip:h29 ls.bin: 64978 vs 158660 bytes, byte 5, line 1 (32-bit address space)
+DIFF grzip:h29 text.txt: 9804 vs 249336 bytes, byte 5, line 1 (32-bit address space)
+DIFF grzip:h29 nums.txt: 260076 vs 1288923 bytes, byte 5, line 1 (32-bit address space)
+DIFF grzip:h29 src.txt: 70324 vs 400028 bytes, byte 5, line 1 (32-bit address space)
+DIFF grzip:h29 m8.wav: 132488 vs 300072 bytes, byte 5, line 1 (32-bit address space)
+DIFF grzip:h29 f32.wav: 2173815 vs 2400072 bytes, byte 5, line 1 (32-bit address space)
+DIFF grzip:h29 bmp24.bmp: 559537 vs 589906 bytes, byte 5, line 1 (32-bit address space)
+DIFF 4x4:ppmd ls.bin: 62809 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.ls.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd text.txt: 9841 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.text.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd rand.bin: 300012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.rand.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd nums.txt: 346497 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.nums.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd src.txt: 66409 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.src.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd s16.wav: 1200056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.s16.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd m8.wav: 138279 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.m8.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd s24.wav: 1800056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.s24.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd f32.wav: 2210073 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.f32.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd raw16s.bin: 1200012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.raw16s.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:ppmd bmp24.bmp: 568309 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/79.bmp24.bmp after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd ls.bin: 62809 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.ls.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd text.txt: 9841 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.text.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd rand.bin: 300012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.rand.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd nums.txt: 346497 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.nums.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd src.txt: 66409 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.src.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd s16.wav: 1200056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.s16.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd m8.wav: 138279 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.m8.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd s24.wav: 1800056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.s24.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd f32.wav: 2210073 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.f32.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd raw16s.bin: 1200012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.raw16s.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:t1:ppmd bmp24.bmp: 568309 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/81.bmp24.bmp after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta ls.bin: 158644 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.ls.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta text.txt: 249320 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.text.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta rand.bin: 300012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.rand.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta nums.txt: 1288907 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.nums.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta src.txt: 400012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.src.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta s16.wav: 1200056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.s16.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta m8.wav: 300056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.m8.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta s24.wav: 1800056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.s24.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta f32.wav: 2400056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.f32.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta raw16s.bin: 1200012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.raw16s.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:delta bmp24.bmp: 589890 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/82.bmp24.bmp after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm ls.bin: 158644 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.ls.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm text.txt: 249320 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.text.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm rand.bin: 300012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.rand.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm nums.txt: 1288907 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.nums.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm src.txt: 400012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.src.txt after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm s16.wav: 1200056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.s16.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm m8.wav: 300056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.m8.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm s24.wav: 1800056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.s24.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm f32.wav: 2400056 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.f32.wav after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm raw16s.bin: 1200012 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.raw16s.bin after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF 4x4:mm bmp24.bmp: 589890 vs 4 bytes, cmp: EOF on ~/work/cmp/out32/fz/83.bmp24.bmp after byte 4, in line 1 (reference bug: empty 4x4 stream)
+DIFF grzip:h30 ls.bin: 64978 vs 158660 bytes, byte 5, line 1 (expected)
+DIFF grzip:h30 text.txt: 9804 vs 249336 bytes, byte 5, line 1 (expected)
+DIFF grzip:h30 nums.txt: 260076 vs 1288923 bytes, byte 5, line 1 (expected)
+DIFF grzip:h30 src.txt: 70324 vs 400028 bytes, byte 5, line 1 (expected)
+DIFF grzip:h30 m8.wav: 132488 vs 300072 bytes, byte 5, line 1 (expected)
+DIFF grzip:h30 f32.wav: 2173815 vs 2400072 bytes, byte 5, line 1 (expected)
+DIFF grzip:h30 bmp24.bmp: 559537 vs 589906 bytes, byte 5, line 1 (expected)
+DIFF grzip:l32767 ls.bin: 65161 vs 71470 bytes, byte 6, line 1 (expected)
+DIFF grzip:l32767 text.txt: 9253 vs 3522 bytes, byte 6, line 1 (expected)
+DIFF grzip:l32767 src.txt: 70264 vs 97627 bytes, byte 6, line 1 (expected)
+EXIT mm:r1 ls.bin: 64-bit exit=1, 32-bit exit=136 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 text.txt: 64-bit exit=1, 32-bit exit=136 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 rand.bin: 64-bit exit=1, 32-bit exit=136 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 nums.txt: 64-bit exit=1, 32-bit exit=136 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 src.txt: 64-bit exit=1, 32-bit exit=136 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 s16.wav: 64-bit exit=1, 32-bit exit=0 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 m8.wav: 64-bit exit=1, 32-bit exit=0 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 s24.wav: 64-bit exit=1, 32-bit exit=0 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 f32.wav: 64-bit exit=1, 32-bit exit=0 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 raw16s.bin: 64-bit exit=1, 32-bit exit=0 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+EXIT mm:r1 bmp24.bmp: 64-bit exit=1, 32-bit exit=0 (expected)  [64: ERROR: invalid compression method or parameters ] [32: ]
+fazip: same=852 diff=61 exit-differs=33 both-fail=0
+== arc archives (fixed corpus and mtimes)
+same -m0 (9987372 bytes)
+same -m1 (6893198 bytes)
+same -m2 (6388502 bytes)
+same -m3 (6157708 bytes)
+same -m4 (6151703 bytes)
+same -m5 (6130167 bytes)
+same -m6 (6135005 bytes)
+same -m7 (6135005 bytes)
+same -m8 (6135005 bytes)
+same -m9 (6135005 bytes)
+same -mx (6135005 bytes)
+same -m1x (6653819 bytes)
+same -m2x (6440019 bytes)
+same -m3x (6244182 bytes)
+same -m4x (6207016 bytes)
+same -m5x (6186226 bytes)
+same -m9x (6183301 bytes)
+same -m3d (6244687 bytes)
+same -m1xx (8973847 bytes)
+same -m4xx (6430004 bytes)
+same -mppmd (8132082 bytes)
+same -mppmd:8:192mb (6946755 bytes)
+same -mlzma (6134020 bytes)
+same -mlzma:max (6170269 bytes)
+same -mtor (6812597 bytes)
+same -mtor:3 (8099998 bytes)
+same -mlzp (8680021 bytes)
+same -mgrzip (7231580 bytes)
+same -mdict (9987385 bytes)
+same -mrep (8681735 bytes)
+same -mdelta (10085408 bytes)
+same -mmm (9987527 bytes)
+same -mtta (8151266 bytes)
+same -mwav (8151266 bytes)
+same -mbmp (6355187 bytes)
+same -m4x4:lzma (6134036 bytes)
+same -m4x4:tor (6794671 bytes)
+same -mlz4 (8920858 bytes)
+same -mlz4hc (8781673 bytes)
+same -mxlz4 (8920908 bytes)
+same -mdispack (9986558 bytes)
+same -mexe+lzma (6132160 bytes)
+same -mrep+lzma (6122810 bytes)
+same -mdict+lzp+ppmd (6936088 bytes)
+EXIT -m4x4:ppmd: 64-bit exit=0, 32-bit exit=124
+same -m4 -s- (6152413 bytes)
+same -m5 -s10f (6130167 bytes)
+same -m3 -mt1 (6167853 bytes)
+same -m4 -rr4% (6399671 bytes)
+same -m2 --archive-comment=hello (6388508 bytes)
+same -m5 -lc200 -ld200 (6130167 bytes)
+same -m9 -lc1000 -ld1000 (6135005 bytes)
+arc: same=51 diff=0 exit-differs=1
+== cross-extraction
+consume 32<-32: ok=1103 fail=60
+   FAIL lines: 60
+consume 32<-64: ok=1169 fail=16
+   FAIL lines: 16
+consume 64<-32: ok=1115 fail=50
+   FAIL lines: 50
+consume 64<-64: ok=1183 fail=0
+   FAIL lines: 0

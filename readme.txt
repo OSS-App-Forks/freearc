@@ -39,6 +39,8 @@ Notes:
    vulnerabilities. arc loads it only from ~/.FreeArc, /usr/lib/FreeArc or
    /usr/local/lib/FreeArc, never from the current directory.
  - The archive format stores 32-bit timestamps, so file times after 2038 are clamped.
+ - Documentation/modernization/README.md describes how this port was made and tested;
+   the supporting documents, test scripts and logs are next to it.
 
 
 == ON WINDOWS ===========================================================================

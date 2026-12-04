@@ -1,0 +1,45 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.43kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.7s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/debian:trixie-slim
+#4 DONE 0.7s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 271B done
+#5 DONE 0.0s
+
+#6 [toolchain 1/5] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#6 DONE 0.0s
+
+#7 [toolchain 2/5] RUN apt-get update  && apt-get install -y --no-install-recommends       build-essential ca-certificates curl bzip2 perl patchelf       libgmp-dev libncurses-dev libcurl4-openssl-dev  && rm -rf /var/lib/apt/lists/*
+#7 CACHED
+
+#8 [toolchain 3/5] RUN mkdir -p /opt/ghc/libexec && cat > /opt/ghc/libexec/gcc-nopie <<'EOF' && chmod +x /opt/ghc/libexec/gcc-nopie
+#8 CACHED
+
+#9 [toolchain 4/5] RUN set -eux;     curl -fsSL -o /tmp/ghc.tar.bz2 "https://downloads.haskell.org/~ghc/6.10.4/ghc-6.10.4-x86_64-unknown-linux-n.tar.bz2";     echo "b6e869602dc3eed25b926631c3f88cac700b8cd9927be502a71f02a6b7e0cc68  /tmp/ghc.tar.bz2" | sha256sum -c -;     tar xjf /tmp/ghc.tar.bz2 -C /tmp;     cd /tmp/ghc-6.10.4;     for f in $(find . -type f -perm -u+x); do       if head -c4 "$f" | grep -q ELF; then         patchelf --replace-needed libgmp.so.3 libgmp.so.10                  --replace-needed libncurses.so.5 libncursesw.so.6 "$f";       fi;     done;     ./configure --prefix=/opt/ghc;     make install;     cd /; rm -rf /tmp/ghc-6.10.4 /tmp/ghc.tar.bz2;     GCCW=/opt/ghc/libexec/gcc-nopie;     sed -i "s|-dynload wrapped|-dynload wrapped -pgmc $GCCW -pgma $GCCW -pgml $GCCW|" /opt/ghc/bin/ghc-6.10.4;     grep -q -- "-pgml $GCCW" /opt/ghc/bin/ghc-6.10.4;     /opt/ghc/bin/ghc --version
+#9 CACHED
+
+#10 [toolchain 5/5] RUN set -eux;     curl -fsSL -o /tmp/p7zip.tar.bz2 "https://downloads.sourceforge.net/project/p7zip/p7zip/9.04/p7zip_9.04_src_all.tar.bz2";     echo "ddfbb6795a14bcab1f9622096fe9385c239b43c3f6a9a80d85021849f738f9ab  /tmp/p7zip.tar.bz2" | sha256sum -c -;     tar xjf /tmp/p7zip.tar.bz2 -C /opt;     rm /tmp/p7zip.tar.bz2
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:e5f66d961742a79b51e3e0359d40e617f4f6a0b4b094c77a922ffb5bfe2c147c done
+#11 exporting config sha256:e979a160a3ea029343f820f5876bc6d51f041a83e9a0a9a2d6226570df53ddb7 done
+#11 exporting attestation manifest sha256:41feabd115558157bc19a11ff69e86ea5448b348d79897ab04c00a51ddf493d0 0.0s done
+#11 exporting manifest list sha256:bbf6682c560be3fc68564b2fa26e695f5473a2caa35ed77ea7a8fc19b0917062 0.0s done
+#11 naming to docker.io/library/freearc-final-tc:latest done
+#11 unpacking to docker.io/library/freearc-final-tc:latest done
+#11 DONE 0.1s

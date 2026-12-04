@@ -1,0 +1,8 @@
+# UBSan suppressions for unarc fuzzing (UBSAN_OPTIONS=suppressions=/s/ubsan.supp). Known, pre-existing, benign reports only:
+# memcpy(NULL, p, 0) from the zero-size "wait for data" probe Input[0]->Read(NULL,0) in multi_de_compress_thread (CompressionLibrary.cpp)
+nonnull-attribute:ReadWriteMem
+nonnull-attribute:Channels::Read
+# LibTomCrypt LTC_FAST (x86/x64 only) XORs 8-byte words at unaligned pt/ct after a partial CTR/CFB block
+alignment:ctr_encrypt
+alignment:cfb_encrypt
+alignment:cfb_decrypt

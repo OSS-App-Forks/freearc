@@ -1,0 +1,52 @@
+i686-w64-mingw32-g++ (GCC) 14-win32
+== per-unit results
+unarc-exe    orig  exit=0 errors=0 fatal=0
+arc-sfx      orig  exit=0 errors=0 fatal=0
+tiny-sfx     orig  exit=0 errors=0 fatal=0
+gui-sfx      orig  exit=1 errors=1 fatal=0
+gui-mini     orig  exit=1 errors=1 fatal=0
+gui-tiny     orig  exit=1 errors=1 fatal=0
+installer    orig  exit=1 errors=1 fatal=0
+inst-nodel   orig  exit=1 errors=1 fatal=0
+unarcdll     orig  exit=0 errors=0 fatal=0
+farplugin    orig  exit=1 errors=1 fatal=0
+u-env        orig  exit=0 errors=0 fatal=0
+u-common     orig  exit=0 errors=0 fatal=0
+a-env        orig  exit=0 errors=0 fatal=0
+a-common     orig  exit=0 errors=0 fatal=0
+a-urlcpp     orig  exit=1 errors=2 fatal=0
+a-client7z   orig  exit=1 errors=1 fatal=1
+unarc-exe    port  exit=0 errors=0 fatal=0
+arc-sfx      port  exit=0 errors=0 fatal=0
+tiny-sfx     port  exit=0 errors=0 fatal=0
+gui-sfx      port  exit=0 errors=0 fatal=0
+gui-mini     port  exit=0 errors=0 fatal=0
+gui-tiny     port  exit=0 errors=0 fatal=0
+installer    port  exit=0 errors=0 fatal=0
+inst-nodel   port  exit=0 errors=0 fatal=0
+unarcdll     port  exit=0 errors=0 fatal=0
+farplugin    port  exit=1 errors=1 fatal=0
+u-env        port  exit=0 errors=0 fatal=0
+u-common     port  exit=0 errors=0 fatal=0
+a-env        port  exit=0 errors=0 fatal=0
+a-common     port  exit=0 errors=0 fatal=0
+a-urlcpp     port  exit=1 errors=2 fatal=0
+a-client7z   port  exit=1 errors=1 fatal=1
+== comparison (port vs orig)
+   a-client7z: orig=1 port=1
+   a-common: orig=0 port=0
+   a-env: orig=0 port=0
+   a-urlcpp: orig=2 port=2
+   arc-sfx: orig=0 port=0
+   farplugin: orig=1 port=1
+   gui-mini: orig=1 port=0
+   gui-sfx: orig=1 port=0
+   gui-tiny: orig=1 port=0
+   inst-nodel: orig=1 port=0
+   installer: orig=1 port=0
+   tiny-sfx: orig=0 port=0
+   u-common: orig=0 port=0
+   u-env: orig=0 port=0
+   unarc-exe: orig=0 port=0
+   unarcdll: orig=0 port=0
+UNITS_WORSE=0

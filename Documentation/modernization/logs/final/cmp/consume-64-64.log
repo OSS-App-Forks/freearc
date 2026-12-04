@@ -1,0 +1,3 @@
+== consume: 64-bit binaries read the 64-bit outputs
+fazip done: ok=935 bad=0
+consume 64<-64: ok=1183 fail=0

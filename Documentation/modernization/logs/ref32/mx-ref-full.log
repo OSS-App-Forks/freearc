@@ -1,0 +1,64 @@
+-m0                        PASS size=25638010  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m1                        PASS size=11337406  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m2                        PASS size=7048337   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m3                        PASS size=6447656   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4                        PASS size=6415642   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m5                        PASS size=6355562   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m6                        PASS size=6349211   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m9                        PASS size=6349211   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mx                        PASS size=6349211   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mstoring                  PASS size=25638010  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mlzma                     PASS size=8748177   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:3                    PASS size=11574455  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mppmd                     PASS size=8330251   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mlz4                      PASS size=19755063  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mrep+lzma                 PASS size=8802785   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mdelta+lzma               PASS size=8390936   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mexe+lzma                 PASS size=8761539   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m7                        PASS size=6349211   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m8                        PASS size=6349211   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m1x                       PASS size=10814025  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m2x                       PASS size=9361096   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m3x                       PASS size=7616994   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4x                       PASS size=7350526   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m5x                       PASS size=7042289   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m6x                       PASS size=6996602   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m7x                       PASS size=6996602   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m8x                       PASS size=6996602   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m9x                       PASS size=6996602   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mlzma:max                 PASS size=8738947   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mlzma:mfbt4:d64m          PASS size=8703617   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mppmd:o16:m192            FAIL size=-         add=1   t=1   x=1   cmp=DIFF | unarc t=2   x=2   cmp=DIFF
+-mlzp                      PASS size=24138051  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mlzp+ppmd                 PASS size=8368483   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mgrzip                    PASS size=8295177   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mgrzip:m4                 PASS size=7975220   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:1                    PASS size=23588119  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:5                    PASS size=9781749   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:7                    PASS size=9765569   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:9                    PASS size=9838166   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:11                   PASS size=9267757   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:12                   PASS size=9221087   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mtor:16                   PASS size=9097200   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mlz4:hc                   PASS size=14169383  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mrep:1g+tor               PASS size=9784220   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mdict+lzp+ppmd            PASS size=8368515   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mmm+tor                   PASS size=9521079   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mdispack+lzma             PASS size=8762006   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4x4:lzma                 PASS size=8748193   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4x4:tor:3                PASS size=11583112  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4x4:ppmd                 FAIL size=-         add=124 t=1   x=1   cmp=DIFF | unarc t=2   x=2   cmp=DIFF
+-mtta                      PASS size=24958109  add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-mmm+tta                   FAIL size=24951916  add=0   t=2   x=2   cmp=DIFF | unarc t=2   x=2   cmp=ok  
+-mx -s-                    PASS size=6351378   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4 -s-                    PASS size=6420835   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+-m4 -s1m                   PASS size=6420238   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-default                PASS size=6448112   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-aes                    PASS size=6448100   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-blowfish               PASS size=6448204   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-twofish                PASS size=6448106   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-serpent                PASS size=6448103   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-aes+serpent            PASS size=6448472   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+enc-hp-headers             PASS size=6448462   add=0   t=0   x=0   cmp=ok   | unarc t=0   x=0   cmp=ok  
+---
+TOTAL: 59 PASS, 3 FAIL

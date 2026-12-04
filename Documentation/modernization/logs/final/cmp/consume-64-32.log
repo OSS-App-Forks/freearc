@@ -1,0 +1,43 @@
+== consume: 64-bit binaries read the 32-bit outputs
+fazip done: ok=869 bad=50
+consume 64<-32: ok=1115 fail=50
+FAIL fz 4x4:ppmd ls.bin rc=0 
+FAIL fz 4x4:ppmd text.txt rc=0 
+FAIL fz 4x4:ppmd rand.bin rc=0 
+FAIL fz 4x4:ppmd nums.txt rc=0 
+FAIL fz 4x4:ppmd src.txt rc=0 
+FAIL fz 4x4:ppmd s16.wav rc=0 
+FAIL fz 4x4:ppmd m8.wav rc=0 
+FAIL fz 4x4:ppmd s24.wav rc=0 
+FAIL fz 4x4:ppmd f32.wav rc=0 
+FAIL fz 4x4:ppmd raw16s.bin rc=0 
+FAIL fz 4x4:ppmd bmp24.bmp rc=0 
+FAIL fz 4x4:t1:ppmd ls.bin rc=0 
+FAIL fz 4x4:t1:ppmd text.txt rc=0 
+FAIL fz 4x4:t1:ppmd rand.bin rc=0 
+FAIL fz 4x4:t1:ppmd nums.txt rc=0 
+FAIL fz 4x4:t1:ppmd src.txt rc=0 
+FAIL fz 4x4:t1:ppmd s16.wav rc=0 
+FAIL fz 4x4:t1:ppmd m8.wav rc=0 
+FAIL fz 4x4:t1:ppmd s24.wav rc=0 
+FAIL fz 4x4:t1:ppmd f32.wav rc=0 
+FAIL fz 4x4:t1:ppmd raw16s.bin rc=0 
+FAIL fz 4x4:t1:ppmd bmp24.bmp rc=0 
+FAIL fz 4x4:delta ls.bin rc=0 
+FAIL fz 4x4:delta text.txt rc=0 
+FAIL fz 4x4:delta rand.bin rc=0 
+FAIL fz 4x4:delta nums.txt rc=0 
+FAIL fz 4x4:delta src.txt rc=0 
+FAIL fz 4x4:delta s16.wav rc=0 
+FAIL fz 4x4:delta m8.wav rc=0 
+FAIL fz 4x4:delta s24.wav rc=0 
+FAIL fz 4x4:delta f32.wav rc=0 
+FAIL fz 4x4:delta raw16s.bin rc=0 
+FAIL fz 4x4:delta bmp24.bmp rc=0 
+FAIL fz 4x4:mm ls.bin rc=0 
+FAIL fz 4x4:mm text.txt rc=0 
+FAIL fz 4x4:mm rand.bin rc=0 
+FAIL fz 4x4:mm nums.txt rc=0 
+FAIL fz 4x4:mm src.txt rc=0 
+FAIL fz 4x4:mm s16.wav rc=0 
+FAIL fz 4x4:mm m8.wav rc=0 
