@@ -318,6 +318,7 @@ static int process (char *method)
   else if (start_with(method,"decompress:"))   ENCODE = false, use_header = false, method = start_with(method,"decompress:");
   else if (strcasecmp (method, "d") != EQUAL)  ENCODE = true,  use_header = true;
   else                                         ENCODE = false, use_header = true;
+  if (!use_header)  checksum_update = none_update;   // raw mode has no header, so the checksum was never initialized (NULL call)
 
   if (ENCODE)
   {

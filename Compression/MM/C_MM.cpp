@@ -75,7 +75,9 @@ COMPRESSION_METHOD* parse_MM (char** parameters)
         case 'c':  p->num_chan    = parseInt (param+1, &error); continue;
         case 'w':  p->word_size   = parseInt (param+1, &error); continue;
         case 'o':  p->offset      = parseInt (param+1, &error); continue;
-        case 'r':  p->reorder     = parseInt (param+1, &error); continue;
+        // Reordering was never finished: mm_decompress() rejects reordered streams, so refuse to create them
+        // (and reorder_bytes() divided by zero when autodetection fell back to storing)
+        case 'r':  p->reorder     = parseInt (param+1, &error);  if (p->reorder)  error=1;  continue;
       }
       // Сюда мы попадаем, если в параметре не указано его название
       // Если этот параметр удастся разобрать как c*w,

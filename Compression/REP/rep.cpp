@@ -550,6 +550,7 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
 
     // Фактический размер словаря сохранён во входных данных
     READ4(BlockSize);
+    if (BlockSize == 0)  ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);   // rep_compress never writes an empty dictionary
 
     // Цикл, выделяющий память для словаря отдельными кусками как можно большего размера
     {
@@ -582,11 +583,15 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
     byte *last_data = datap[0];       // Начало незаписанной части данных
     byte *data      = datap[0];       // Текущий указатель данных
     byte *end       = endp[0];        // Конец текущего буфера     (start <= last_data <= data <= end)
+    bool wrapped    = false;          // true once the whole dictionary has been filled with data
     for(;;)
     {
         // Прочитаем один блок сжатых данных
         READ4(ComprSize);
         if (ComprSize == 0)  break;    // EOF flag (see above)
+        // A block holds at least num and datalens[0] and decodes to at most BlockSize bytes. The INT_MAX limit keeps READ's size positive
+        if (ComprSize < 2*sizeof(int32)  ||  ComprSize > (MemSize)INT_MAX-1024  ||  ComprSize > 16*(uint64)BlockSize+1*mb)
+            ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);
 
         if (ComprSize > bufsize)
         {
@@ -599,6 +604,9 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
 
         // Заголовок блока содержит размер таблиц lens/offsets/datalens; затем идут сами эти таблицы и наконец несжавшиеся данные
         int         num = *(int32*)buf;  buf += sizeof(int32);           // Количество совпадений (= количеству записей в таблицах lens/offsets/datalens)
+        if (num < 0  ||  (uint64)num*3*sizeof(int32) + 2*sizeof(int32) > ComprSize)   // the tables must fit into the block
+            ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);
+        byte *bufend = buf0 + ComprSize;                                // end of the literal data
         int32*     lens =  (int32*)buf;  buf += num*sizeof(int32);
         int32*  offsets =  (int32*)buf;  buf += num*sizeof(int32);
         int32* datalens =  (int32*)buf;  buf += (num+1)*sizeof(int32);   // Точнее, datalens содержит num+1 записей
@@ -606,6 +614,7 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
         // Каждая итерация этого цикла копирует одну строку несжатых данных и один match, которые interleaved в нашей реализации процесса упаковки
         for (int i=0; ; i++) {
             int len = datalens[i];
+            if (len < 0  ||  len > bufend-buf)  ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);   // literal data must lie inside the block
             // Пока копируемая строка пересекает границу буфера
             while (end-data < len)
             {   //printf("  str: %d %d %d %d\n", BlockSize, data-datap[0], end-data, len);
@@ -617,7 +626,7 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
                 WRITE(last_data, data-last_data);
 
                 // Место в этом буфере кончилось, переходим на следующий
-                if (++current_block >= total_blocks)   current_block = 0;
+                if (++current_block >= total_blocks)   current_block = 0, wrapped = true;
                 last_data = start = data = datap[current_block];
                 end = endp[current_block];
             }
@@ -629,6 +638,9 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
 
 
             int offset = offsets[i];  len = lens[i];
+            // The match source must lie inside the dictionary and, until the dictionary is filled once, inside the data decoded so far
+            if (len < 0  ||  offset <= 0  ||  (MemSize)offset > (wrapped? BlockSize : (MemSize)(data-start)+cumulative_size[current_block]))
+                ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);
             debug (verbose>1 && printf ("Match %d %d %d\n", -offset, data-start+cumulative_size[current_block], len));
             // Пока одна из копируемых строк пересекает границу буфера
             while ((offset > data-start && len)  ||  end-data < len)
@@ -657,7 +669,7 @@ int rep_decompress (unsigned BlockSize, int MinCompression, int ChunkSize, int M
                 {
                     WRITE(last_data, data-last_data);
 
-                    if (++current_block >= total_blocks)   current_block = 0;
+                    if (++current_block >= total_blocks)   current_block = 0, wrapped = true;
                     last_data = start = data = datap[current_block];
                     end = endp[current_block];
                 }

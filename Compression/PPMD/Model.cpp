@@ -33,14 +33,15 @@ static _THREAD1 struct PPM_CONTEXT {        // Notes:
     WORD SummFreq;                          //  number of symbols minus 1
     struct STATE {                          // 2. sizeof(WORD) > sizeof(BYTE)
         BYTE Symbol, Freq;                  // 3. contexts example:
-        PPM_CONTEXT* Successor;             // MaxOrder:
-    } _PACK_ATTR * Stats;                   //  ABCD    context
-    PPM_CONTEXT* Suffix;                    //   BCD    suffix
-    inline void encodeBinSymbol(int symbol);//   BCDE   successor
-    inline void   encodeSymbol1(int symbol);// other orders:
-    inline void   encodeSymbol2(int symbol);//   BCD    context
-    inline void           decodeBinSymbol();//    CD    suffix
-    inline void             decodeSymbol1();//   BCDE   successor
+        HREF<PPM_CONTEXT> Successor;        // MaxOrder:
+    } _PACK_ATTR;                           //  ABCD    context
+    HREF<STATE> Stats;                      //   BCD    suffix
+    HREF<PPM_CONTEXT> Suffix;               //   BCDE   successor
+    inline void encodeBinSymbol(int symbol);// other orders:
+    inline void   encodeSymbol1(int symbol);//   BCD    context
+    inline void   encodeSymbol2(int symbol);//    CD    suffix
+    inline void           decodeBinSymbol();//   BCDE   successor
+    inline void             decodeSymbol1();
     inline void             decodeSymbol2();
     inline void           update1(STATE* p);
     inline void           update2(STATE* p);
@@ -52,6 +53,10 @@ static _THREAD1 struct PPM_CONTEXT {        // Notes:
     STATE& oneState() const { return (STATE&) SummFreq; }
 } _THREAD _PACK_ATTR* MaxContext;
 #pragma pack()
+// The model relies on these exact sizes (units are 12 bytes, oneState() overlays SummFreq+Stats)
+typedef char PPMD_ASSERT_CONTEXT_SIZE[sizeof(PPM_CONTEXT) == UNIT_SIZE? 1 : -1];
+typedef char PPMD_ASSERT_STATE_SIZE  [sizeof(PPM_CONTEXT::STATE) == 6? 1 : -1];
+typedef char PPMD_ASSERT_MEMBLK_SIZE [sizeof(MEM_BLK) == UNIT_SIZE? 1 : -1];
 
 static BYTE NS2BSIndx[256], QTable[260];    // constants
 static _THREAD1 PPM_CONTEXT::STATE* _THREAD FoundState;      // found next state transition
@@ -62,7 +67,7 @@ static _THREAD1 MR_METHOD _THREAD MRMethod;
 
 inline void SWAP(PPM_CONTEXT::STATE& s1,PPM_CONTEXT::STATE& s2)
 {
-    WORD t1=(WORD&) s1;                     PPM_CONTEXT* t2=s1.Successor;
+    WORD t1=(WORD&) s1;                     HREF<PPM_CONTEXT> t2=s1.Successor;
     (WORD&) s1 = (WORD&) s2;                s1.Successor=s2.Successor;
     (WORD&) s2 = t1;                        s2.Successor=t2;
 }
@@ -146,7 +151,7 @@ PPM_CONTEXT* PPM_CONTEXT::cutOff(int Order)
     int i, tmp;
     STATE* p;
     if ( !NumStats ) {
-        if ((BYTE*) (p=&oneState())->Successor >= UnitsStart) {
+        if ((BYTE*) (PPM_CONTEXT*) (p=&oneState())->Successor >= UnitsStart) {
             if (Order < MaxOrder)           P_CALL(cutOff);
             else                            p->Successor=NULL;
             if (!p->Successor && Order > O_BOUND)
@@ -159,7 +164,7 @@ REMOVE:     SpecialFreeUnit(this);          return NULL;
     PrefetchData(Stats);
     Stats = (STATE*) MoveUnitsUp(Stats,tmp=(NumStats+2) >> 1);
     for (p=Stats+(i=NumStats);p >= Stats;p--)
-            if ((BYTE*) p->Successor < UnitsStart) {
+            if ((BYTE*) (PPM_CONTEXT*) p->Successor < UnitsStart) {
                 p->Successor=NULL;          SWAP(*p,Stats[i--]);
             } else if (Order < MaxOrder)    P_CALL(cutOff);
             else                            p->Successor=NULL;
@@ -179,7 +184,7 @@ PPM_CONTEXT* PPM_CONTEXT::removeBinConts(int Order)
     STATE* p;
     if ( !NumStats ) {
         p=&oneState();
-        if ((BYTE*) p->Successor >= UnitsStart && Order < MaxOrder)
+        if ((BYTE*) (PPM_CONTEXT*) p->Successor >= UnitsStart && Order < MaxOrder)
                 P_CALL(removeBinConts);
         else                                p->Successor=NULL;
         if (!p->Successor && (!Suffix->NumStats || Suffix->Flags == 0xFF)) {
@@ -188,7 +193,7 @@ PPM_CONTEXT* PPM_CONTEXT::removeBinConts(int Order)
     }
     PrefetchData(Stats);
     for (p=Stats+NumStats;p >= Stats;p--)
-            if ((BYTE*) p->Successor >= UnitsStart && Order < MaxOrder)
+            if ((BYTE*) (PPM_CONTEXT*) p->Successor >= UnitsStart && Order < MaxOrder)
                     P_CALL(removeBinConts);
             else                            p->Successor=NULL;
     return this;
@@ -533,7 +538,7 @@ inline void PPM_CONTEXT::update2(STATE* p)
 }
 inline SEE2_CONTEXT* PPM_CONTEXT::makeEscFreq2()
 {
-    BYTE* pb=(BYTE*) Stats;                 UINT t=2*NumStats;
+    BYTE* pb=(BYTE*) (STATE*) Stats;        UINT t=2*NumStats;
     PrefetchData(pb);                       PrefetchData(pb+t);
     PrefetchData(pb += 2*t);                PrefetchData(pb+t);
     SEE2_CONTEXT* psee2c;
@@ -618,7 +623,7 @@ void _STDCALL EncodeFile(_PPMD_FILE* EncodedFile,_PPMD_FILE* DecodedFile,
             } while (MinContext->NumStats == NumMasked);
             MinContext->encodeSymbol2(c);   ariEncodeSymbol();
         }
-        if (!OrderFall && (BYTE*) FoundState->Successor >= UnitsStart)
+        if (!OrderFall && (BYTE*) (PPM_CONTEXT*) FoundState->Successor >= UnitsStart)
                 PrefetchData(MaxContext=FoundState->Successor);
         else {
             UpdateModel(MinContext);        PrefetchData(MaxContext);
@@ -647,7 +652,7 @@ void _STDCALL DecodeFile(_PPMD_FILE* DecodedFile,_PPMD_FILE* EncodedFile,
             MinContext->decodeSymbol2();    ariRemoveSubrange();
         }
         _PPMD_D_PUTC(FoundState->Symbol,DecodedFile);
-        if (!OrderFall && (BYTE*) FoundState->Successor >= UnitsStart)
+        if (!OrderFall && (BYTE*) (PPM_CONTEXT*) FoundState->Successor >= UnitsStart)
                 PrefetchData(MaxContext=FoundState->Successor);
         else {
             UpdateModel(MinContext);        PrefetchData(MaxContext);

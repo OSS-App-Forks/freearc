@@ -81,7 +81,7 @@ loop:
     }
     else if (_size <= size)  // данных в буфере достаточно для выполнения чтения
     {
-      memcpy (_buf, buf, _size);
+      if (_size)  memcpy (_buf, buf, _size);   // Read(NULL,0) only waits for data (memcpy(NULL,..,0) is UB)
       buf  += _size;
       size -= _size;
       read.Release();        // возвращаем разрешение на чтение
@@ -89,7 +89,7 @@ loop:
     }
     else // size < _size     // данных в буфере недостаточно для выполнения чтения
     {
-      memcpy (_buf, buf, size);
+      if (size)  memcpy (_buf, buf, size);
       _buf  += size;
       _size -= size;
       prev  += size;
@@ -468,12 +468,14 @@ static int multi_de_compress_callback (const char *what, void *_buf, int size, v
   if (start_with(what,"read")) {
     int xxx  =  what[4]? atoi(what+4) : 0;
     if (xxx >= Local->NumInputs)  return FREEARC_ERRCODE_READ;
+    if (size<0)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;    // Channels::Read() and MultiReader::Read() can't handle negative sizes
     return Local->Input[xxx]->Read (buf, size); }
 
   // writeXXX: записать результат обработки в выходной поток номер XXX, 0 по умолчанию
   else if (start_with(what,"write")) {
     int xxx  =  what[5]? atoi(what+5) : 0;
     if (xxx >= Local->NumOutputs)  return FREEARC_ERRCODE_WRITE;
+    if (size<0)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;    // Channels::Read() would memcpy() a negative size
     return Local->Output[xxx]->Write (buf, size); }
 
   // progress: пропустить поскольку мы пока не умеем комбинировать "progress" от цепочки упаковщиков
@@ -658,6 +660,7 @@ int ReadWriteMem (const char *what, void *buf, int size, void *_membuf)
 {
   MemBuf *membuf = (MemBuf*)_membuf;
   if (strequ(what,"read")  &&  membuf->readPtr) {
+    if (size<0)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;    // negative size may be computed from broken compressed data
     // Скопировать данные из readPtr в buf и продвинуть указатель чтения
     int read_bytes = membuf->readLeft<size ? membuf->readLeft : size;
     memcpy (buf, membuf->readPtr, read_bytes);
@@ -666,6 +669,7 @@ int ReadWriteMem (const char *what, void *buf, int size, void *_membuf)
     return read_bytes;
   } else if (strequ(what,"write")  &&  membuf->writePtr) {
     // Скопировать данные из buf в writePtr и продвинуть указатель записи
+    if (size<0)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;    // negative size may be computed from broken compressed data
     if (size > membuf->writeLeft)  return FREEARC_ERRCODE_OUTBLOCK_TOO_SMALL;
     memcpy (membuf->writePtr, buf, size);
     membuf->writePtr  += size;
@@ -754,7 +758,7 @@ int CompressionService (char *method, char *what, int param, void *data, CALLBAC
 // Проверить, что данный компрессор включает алгоритм шифрования
 int compressorIsEncrypted (COMPRESSOR c)
 {
-  char compressor[MAX_COMPRESSOR_STRLEN];  strcpy (compressor, c);
+  char compressor[MAX_COMPRESSOR_STRLEN];  strncopy (compressor, c, MAX_COMPRESSOR_STRLEN);   // callers reject longer strings; never overflow
 
   // Разобьём компрессор на отдельные алгоритмы и поищем среди них алгоритм шифрования
   CMETHOD arr[MAX_METHODS_IN_COMPRESSOR];

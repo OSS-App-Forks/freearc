@@ -112,7 +112,7 @@ struct LZ77_ByteDecoder : InputByteStream
     uint     flagpos;
 
     // Init decoder
-    LZ77_ByteDecoder (CALLBACK_FUNC *callback, void *auxdata, UINT bufsize) : InputByteStream(callback, auxdata, bufsize)  {flagpos=1;}
+    LZ77_ByteDecoder (CALLBACK_FUNC *callback, void *auxdata, UINT bufsize) : InputByteStream(callback, auxdata, bufsize)  {flagpos=1; flags=0;}
 
     // Decode next element and return true if it's a literal
     uint is_literal (void)

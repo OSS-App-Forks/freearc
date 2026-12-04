@@ -127,6 +127,10 @@ struct EncryptionMode
         // 7-zip code implements only AES-CTR with default number of rounds
         if (strequ(cipher_descriptor[cipher].name,"aes")  &&  mode==CTR  &&  rounds==0)
         {
+            aesctr = NULL;
+            // Aes_SetKey_Enc supports only these key sizes; any other value crashes it or overflows aesbuf[]
+            if (keysize!=16 && keysize!=24 && keysize!=32)  return CRYPT_INVALID_KEYSIZE;
+
             // Init the AES-CTR library
             static Mutex exclusive_access;
             {
@@ -232,7 +236,9 @@ int docrypt (enum TEncrypt DoEncryption, int cipher, int mode, BYTE *key, int ke
              CALLBACK_FUNC *callback, void *auxdata)
 {
     EncryptionMode encryptor(mode);
-    encryptor.start (cipher, iv, key, keysize, rounds);
+    // Invalid key size or number of rounds: the encryptor isn't initialized, so return without calling encryptor.done()
+    if (encryptor.start (cipher, iv, key, keysize, rounds) != CRYPT_OK)
+        return FREEARC_ERRCODE_INVALID_COMPRESSOR;
 
     int InSize = FREEARC_ERRCODE_NOT_ENOUGH_MEMORY;  // количество прочитанных байт или код ошибки
     int RemainderSize = 0;                           // необработанный остаток предыдущего блока (всегда 0 в нынешней реализации)
@@ -300,8 +306,8 @@ int ENCRYPTION_METHOD::doit (char *what, int param, void *data, CALLBACK_FUNC *c
 // Функция распаковки
 int ENCRYPTION_METHOD::decompress (CALLBACK_FUNC *callback, void *auxdata)
 {
-    BYTE key_bytes[MAXKEYSIZE];  fixed? decode16 (key, key_bytes) : buggy_decode16 (key, key_bytes);
-    BYTE iv_bytes [MAXKEYSIZE];  fixed? decode16 (iv,  iv_bytes)  : buggy_decode16 (iv,  iv_bytes);
+    BYTE key_bytes[MAXKEYSIZE] = {0};  fixed? decode16 (key, key_bytes) : buggy_decode16 (key, key_bytes);
+    BYTE iv_bytes [MAXKEYSIZE] = {0};  fixed? decode16 (iv,  iv_bytes)  : buggy_decode16 (iv,  iv_bytes);
     return docrypt (DECRYPT, cipher, mode, key_bytes, strlen(key)/2, rounds, iv_bytes, callback, auxdata);
 }
 
@@ -310,8 +316,8 @@ int ENCRYPTION_METHOD::decompress (CALLBACK_FUNC *callback, void *auxdata)
 // Функция упаковки
 int ENCRYPTION_METHOD::compress (CALLBACK_FUNC *callback, void *auxdata)
 {
-    BYTE key_bytes[MAXKEYSIZE];  fixed? decode16 (key, key_bytes) : buggy_decode16 (key, key_bytes);
-    BYTE iv_bytes [MAXKEYSIZE];  fixed? decode16 (iv,  iv_bytes)  : buggy_decode16 (iv,  iv_bytes);
+    BYTE key_bytes[MAXKEYSIZE] = {0};  fixed? decode16 (key, key_bytes) : buggy_decode16 (key, key_bytes);
+    BYTE iv_bytes [MAXKEYSIZE] = {0};  fixed? decode16 (iv,  iv_bytes)  : buggy_decode16 (iv,  iv_bytes);
     return docrypt (ENCRYPT, cipher, mode, key_bytes, strlen(key)/2, rounds, iv_bytes, callback, auxdata);
 }
 
@@ -357,6 +363,9 @@ COMPRESSION_METHOD* parse_ENCRYPTION (char** parameters)
     int cipher  = find_cipher(parts[0]);
     int keySize = parts[1]? parseInt (parts[1], &error)/8 : 0;
     if (mode<0 || cipher<0 || error)   return NULL;   // Это не метод ENCRYPTION
+    // Key size not supported by the cipher (it would also overflow the MAXKEYSIZE-byte key buffers)
+    if (keySize  &&  (keySize < cipher_descriptor[cipher].min_key_length  ||  keySize > cipher_descriptor[cipher].max_key_length))
+        return NULL;
 
     ENCRYPTION_METHOD *p = new ENCRYPTION_METHOD;
     p->cipher  = cipher;

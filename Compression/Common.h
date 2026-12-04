@@ -561,7 +561,10 @@ extern jmp_buf jumper;
 #  elif defined(FREEARC_WIN)
 #    define CHECK(e,a,b)           {if (!(a))  {if (jmpready) longjmp(jumper,1);  char *s=(char*)malloc_msg(MY_FILENAME_MAX*4),  *oem=(char*)malloc_msg(MY_FILENAME_MAX*4);  sprintf b;  utf8_to_oem(s,oem);  printf("\n%s",oem);  ON_CHECK_FAIL();  exit(FREEARC_EXIT_ERROR);}}
 #  else
-#    define CHECK(e,a,b)           {if (!(a))  {if (jmpready) longjmp(jumper,1);  char s[MY_FILENAME_MAX*4];  sprintf b;  printf("\n%s",s);  ON_CHECK_FAIL();  exit(FREEARC_EXIT_ERROR);}}
+     // The message buffer is malloc'ed (as in the Windows versions and unarcdll.cpp) rather than being a 256 KB local array:
+     // GCC doesn't share stack slots among the many CHECKs inlined into a single function, which overflowed the 8 MB stack.
+     // Plain malloc() instead of malloc_msg() since the latter itself uses CHECK
+#    define CHECK(e,a,b)           {if (!(a))  {if (jmpready) longjmp(jumper,1);  char *s=(char*)malloc(MY_FILENAME_MAX*4);  if (s) {sprintf b;  printf("\n%s",s);}  ON_CHECK_FAIL();  exit(FREEARC_EXIT_ERROR);}}
 #  endif
 #endif
 
@@ -636,9 +639,12 @@ void MidFree(void *address) throw();
 void *BigAlloc (int64 size, LPType LargePageMode=DEFAULT) throw();
 void BigFree(void *address) throw();
 #else
-#define MidAlloc(size) MyAlloc(size)
+// On Windows MidAlloc/BigAlloc are VirtualAlloc, which always returns zero-filled memory, and some
+// codecs rely on that (e.g. the TTA bit writer). Keep the same guarantee here.
+void *MyAllocZeroed(size_t size) throw();
+#define MidAlloc(size) MyAllocZeroed(size)
 #define MidFree(address) MyFree(address)
-#define BigAlloc(size) MyAlloc(size)
+#define BigAlloc(size) MyAllocZeroed(size)
 #define BigFree(address) MyFree(address)
 #endif // !FREEARC_WIN
 
@@ -866,19 +872,20 @@ struct MYFILE
 
 #ifdef FREEARC_WIN
 #  ifdef FREEARC_GUI                 // Win32 GUI *****************************************
-  void setname (FILENAME _filename)  {strcpy (utf8lastname, _filename);
+  void setname (FILENAME _filename)  {if (_filename != utf8lastname)  strcpy (utf8lastname, _filename);
                                       utf8_to_utf16 (utf8name, filename);}
   CFILENAME displayname (void)       {return filename;}
 
 #  else                              // Win32 console *************************************
-  void setname (FILENAME _filename)  {strcpy (utf8lastname, _filename);
+  void setname (FILENAME _filename)  {if (_filename != utf8lastname)  strcpy (utf8lastname, _filename);
                                       utf8_to_utf16 (utf8name, filename);
                                       CharToOemW (filename, oemname);}
   FILENAME displayname (void)        {return oemname;}
 #  endif
 
 #else                                // Linux *********************************************
-  void setname (FILENAME _filename)  {strcpy (utf8lastname, _filename);  filename = utf8name;}
+  void setname (FILENAME _filename)  {if (_filename != utf8lastname)  strcpy (utf8lastname, _filename);   // setname(utf8lastname) is used to refresh derived names
+                                      filename = utf8name;}
   FILENAME displayname (void)        {return utf8name;}
 
 #endif                               // END ***********************************************
@@ -900,8 +907,8 @@ struct MYFILE
                                            char *p = strrchr(utf8lastname, '.');
                                            if (p)  *p='\0';
 #endif
-                                           strcat  (utf8lastname, ".");
-                                           strcat  (utf8lastname, ext);
+                                           if (strlen(utf8name) + 1 + strlen(ext) < MY_FILENAME_MAX*4)   // never overflow the name buffer
+                                             strcat (utf8lastname, "."),  strcat (utf8lastname, ext);
                                            setname (utf8lastname);}
 
   MYFILE ()                               {init();}
@@ -1034,6 +1041,8 @@ struct Array
 #ifdef FREEARC_WIN
 HWND FindWindowHandleByTitle (char *title);
 void Taskbar_SetWindowProgressValue (HWND hwnd, uint64 ullCompleted, uint64 ullTotal);
+#else
+void Taskbar_SetWindowProgressValue (void *hwnd, uint64 ullCompleted, uint64 ullTotal);   // no-op, called unconditionally from UIBase.hs
 #endif
 void Taskbar_SetProgressValue (uint64 ullCompleted, uint64 ullTotal);
 void Taskbar_Normal();

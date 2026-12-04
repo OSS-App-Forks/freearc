@@ -34,7 +34,7 @@
 
 #define mymax(a,b)               ((a)>(b)? (a) : (b))
 
-const unsigned long bit_mask32[33] = {
+const uint32 bit_mask32[33] = {
     0x00000000, 0x00000001, 0x00000003, 0x00000007,
     0x0000000f, 0x0000001f, 0x0000003f, 0x0000007f,
     0x000000ff, 0x000001ff, 0x000003ff, 0x000007ff,
@@ -46,7 +46,7 @@ const unsigned long bit_mask32[33] = {
     0xffffffff
 };
 
-const unsigned long bit_shift[40] = {
+const uint32 bit_shift[40] = {
     0x00000001, 0x00000002, 0x00000004, 0x00000008,
     0x00000010, 0x00000020, 0x00000040, 0x00000080,
     0x00000100, 0x00000200, 0x00000400, 0x00000800,
@@ -59,38 +59,43 @@ const unsigned long bit_shift[40] = {
     0x80000000, 0x80000000, 0x80000000, 0x80000000
 };
 
-const unsigned long *shift_16 = bit_shift + 4;
+const uint32 *shift_16 = bit_shift + 4;
 
 unsigned char *bit_array_read;
-unsigned long bit_array_read_size, bit_array_read_bits;
+uint32 bit_array_read_size, bit_array_read_bits;
 
 unsigned char *bit_array_write;
-unsigned long bit_array_write_size, bit_array_write_bits;
+uint32 bit_array_write_size, bit_array_write_bits;
 
 void
-init_bit_array_write (unsigned long size) {
+init_bit_array_write (uint32 size) {
+    // malloc1d() = BigAlloc() returns zero-filled memory, which put_unary() relies on: it may leave
+    // the word holding its terminating 0 bit unwritten, and the next put_*() keeps that bit as it is
     bit_array_write = (unsigned char *) malloc1d (size, sizeof(char));
     bit_array_write_bits = 0;
     bit_array_write_size = size;
 }
 
 void
-init_bit_array_read (unsigned long size) {
+init_bit_array_read (uint32 size) {
     bit_array_read_size = size;
-    bit_array_read = (unsigned char *) malloc1d (bit_array_read_size, sizeof(char));
+    // 8 zero bytes of padding: get_binary/get_unary read whole 32-bit words, and the zero word
+    // also stops get_unary's run of 0xFFFFFFFF words at the end of corrupted data
+    bit_array_read = (unsigned char *) malloc1d (bit_array_read_size + 8, sizeof(char));
+    memset (bit_array_read + bit_array_read_size, 0, 8);
     bit_array_read_bits = 0;
 }
 
-long
+sint32
 get_len (void) {
     return (bit_array_write_bits >> 3) + ((bit_array_write_bits & 7UL)? 1:0);
 }
 
 __inline void
-put_binary (unsigned long value, unsigned long bits) {
-    unsigned long fbit = bit_array_write_bits & 0x1FUL;
-    unsigned long rbit = 32 - fbit;
-    unsigned long pos = bit_array_write_bits >> 5;
+put_binary (uint32 value, uint32 bits) {
+    uint32 fbit = bit_array_write_bits & 0x1FUL;
+    uint32 rbit = 32 - fbit;
+    uint32 pos = bit_array_write_bits >> 5;
 
     if ((pos << 2) + 8 > bit_array_write_size) {
         //bit_array_write = (unsigned char *) realloc (bit_array_write, bit_array_write_size += STEP_SIZE);
@@ -98,7 +103,7 @@ put_binary (unsigned long value, unsigned long bits) {
         bit_array_write_bits = UINT_MAX;  // Signal to use original (uncompressed) data instead
         return;
     }
-    unsigned long *s = ((unsigned long *)bit_array_write) + pos;
+    uint32 *s = ((uint32 *)bit_array_write) + pos;
 
     *s &= bit_mask32[fbit];
     *s |= (value & bit_mask32[bits]) << fbit;
@@ -108,10 +113,10 @@ put_binary (unsigned long value, unsigned long bits) {
 }
 
 __inline void
-put_unary (unsigned long value) {
-    unsigned long fbit = bit_array_write_bits & 0x1FUL;
-    unsigned long rbit = 32 - fbit;
-    unsigned long pos = bit_array_write_bits >> 5;
+put_unary (uint32 value) {
+    uint32 fbit = bit_array_write_bits & 0x1FUL;
+    uint32 rbit = 32 - fbit;
+    uint32 pos = bit_array_write_bits >> 5;
 
     if ((pos << 2) + 8 + value/8 > bit_array_write_size) {
         //bit_array_write = (unsigned char *) realloc (bit_array_write, bit_array_write_size += mymax(STEP_SIZE,value/8+8));
@@ -119,12 +124,12 @@ put_unary (unsigned long value) {
         bit_array_write_bits = UINT_MAX;  // Signal to use original (uncompressed) data instead
         return;
     }
-    unsigned long *s = ((unsigned long *)bit_array_write) + pos;
+    uint32 *s = ((uint32 *)bit_array_write) + pos;
 
     *s &= bit_mask32[fbit];
     if (value < rbit) *s |= (bit_mask32[value]) << fbit;
     else {
-        unsigned long unary = value;
+        uint32 unary = value;
         *s++ |= (bit_mask32[rbit]) << fbit; unary -= rbit;
         for (;unary > 32; unary -= 32) *s++ = bit_mask32[32];
         if (unary) *s = bit_mask32[unary];
@@ -134,15 +139,15 @@ put_unary (unsigned long value) {
 }
 
 __inline void
-get_binary (unsigned long *value, unsigned long bits) {
-    unsigned long fbit = bit_array_read_bits & 0x1FUL;
-    unsigned long rbit = 32 - fbit;
-    unsigned long pos = bit_array_read_bits >> 5;
-    unsigned long *s = ((unsigned long *) bit_array_read) + pos;
+get_binary (uint32 *value, uint32 bits) {
+    uint32 fbit = bit_array_read_bits & 0x1FUL;
+    uint32 rbit = 32 - fbit;
+    uint32 pos = bit_array_read_bits >> 5;
+    uint32 *s = ((uint32 *) bit_array_read) + pos;
 
     *value = 0;
 
-    if (pos > bit_array_read_size) return;
+    if ((pos << 2) >= bit_array_read_size) return;   // corrupted data: don't read past the buffer
 
     if (bits <= rbit)
         *value = (*s >> fbit) & bit_mask32[bits];
@@ -155,16 +160,16 @@ get_binary (unsigned long *value, unsigned long bits) {
 }
 
 __inline void
-get_unary (unsigned long *value) {
-    unsigned long fbit = bit_array_read_bits & 0x1FUL;
-    unsigned long rbit = 32 - fbit;
-    unsigned long pos = bit_array_read_bits >> 5;
-    unsigned long *s = ((unsigned long *) bit_array_read) + pos;
-    unsigned long mask = 1;
+get_unary (uint32 *value) {
+    uint32 fbit = bit_array_read_bits & 0x1FUL;
+    uint32 rbit = 32 - fbit;
+    uint32 pos = bit_array_read_bits >> 5;
+    uint32 *s = ((uint32 *) bit_array_read) + pos;
+    uint32 mask = 1;
 
     *value = 0;
 
-    if (pos > bit_array_read_size) return;
+    if ((pos << 2) >= bit_array_read_size) return;   // corrupted data: don't read past the buffer
 
     if ((*s >> fbit) == bit_mask32[rbit]) {
         *value += rbit; fbit = 0;
@@ -176,16 +181,16 @@ get_unary (unsigned long *value) {
 }
 
 void
-encode_frame (long *data, unsigned long len) {
-    long *p;
-    unsigned long value;
-    unsigned long unary, binary;
+encode_frame (sint32 *data, uint32 len) {
+    sint32 *p;
+    uint32 value;
+    uint32 unary, binary;
 
-    unsigned long k;
-    unsigned long k0 = 10;
-    unsigned long k1 = 10;
-    unsigned long sum0 = shift_16[k0];
-    unsigned long sum1 = shift_16[k1];
+    uint32 k;
+    uint32 k0 = 10;
+    uint32 k1 = 10;
+    uint32 sum0 = shift_16[k0];
+    uint32 sum1 = shift_16[k1];
 
 
     for (p = data; p < data + len; p++) {
@@ -231,15 +236,15 @@ encode_frame (long *data, unsigned long len) {
 }
 
 void
-decode_frame (long *data, unsigned long len) {
-    long *p, value;
-    unsigned long unary, binary;
+decode_frame (sint32 *data, uint32 len) {
+    sint32 *p, value;
+    uint32 unary, binary;
 
-    unsigned long k;
-    unsigned long k0 = 10;
-    unsigned long k1 = 10;
-    unsigned long sum0 = shift_16[k0];
-    unsigned long sum1 = shift_16[k1];
+    uint32 k;
+    uint32 k0 = 10;
+    uint32 k1 = 10;
+    uint32 sum0 = shift_16[k0];
+    uint32 sum1 = shift_16[k1];
     int depth;
 
     for (p = data; p < data + len; p++) {
@@ -264,17 +269,19 @@ decode_frame (long *data, unsigned long len) {
             value = unary;
         }
 
+        // k0/k1 <= 31 is never exceeded by valid streams (samples are at most 24-bit); the limit only stops corrupted
+        // data from indexing past bit_shift[]/bit_mask32[] and shifting by 32+ bits
         switch (depth) {
         case 1:
         	sum1 += value - (sum1 >> 4);
         	if (k1 > 0 && sum1 < shift_16[k1])   k1--;
-        	else if (sum1 > shift_16[k1 + 1])    k1++;
+        	else if (k1 < 31 && sum1 > shift_16[k1 + 1])    k1++;
         	value += bit_shift[k0];
                 // no break!
         default:
         	sum0 += value - (sum0 >> 4);
         	if (k0 > 0 && sum0 < shift_16[k0])   k0--;
-        	else if (sum0 > shift_16[k0 + 1])    k0++;
+        	else if (k0 < 31 && sum0 > shift_16[k0 + 1])    k0++;
         }
 
         *p = DEC(value);

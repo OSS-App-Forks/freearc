@@ -8,11 +8,26 @@
 enum { UNIT_SIZE=12, N1=4, N2=4, N3=4, N4=(128+3-1*N1-2*N2-3*N3)/4,
         N_INDEXES=N1+N2+N3+N4 };
 
+/* 64-bit port: links between the model structures that live in the heap are
+ * stored as 32-bit offsets from HeapBase instead of raw pointers. This keeps
+ * every structure at its original 32-bit size (UNIT_SIZE=12, sizeof(STATE)=6)
+ * on LP64/LLP64 systems, so the model, and therefore the compressed stream, is
+ * identical to the one produced by 32-bit builds. Offset 0 means NULL; the
+ * first unit of the allocation is never used, so no real object has offset 0. */
+static _THREAD1 BYTE* _THREAD HeapBase;
 #pragma pack(1)
+template <class T> struct HREF {
+    DWORD Offset;
+    T*     get()  const { return Offset? (T*) (HeapBase+Offset) : (T*) NULL; }
+    operator T*() const { return get(); }
+    T* operator->() const { return get(); }
+    HREF& operator=(T* p) { Offset = p? (DWORD) ((BYTE*) p-HeapBase) : 0;  return *this; }
+} _PACK_ATTR;
+
 static _THREAD1 struct BLK_NODE {
     DWORD Stamp;
-    BLK_NODE* next;
-    BOOL   avail()      const { return (next != NULL); }
+    HREF<BLK_NODE> next;
+    BOOL   avail()      const { return (next.Offset != 0); }
     void    link(BLK_NODE* p) { p->next=next; next=p; }
     void  unlink()            { next=next->next; }
     void* remove()            {
@@ -36,7 +51,7 @@ inline void PrefetchData(void* Addr)
 }
 inline void BLK_NODE::insert(void* pv,int NU) {
     MEM_BLK* p=(MEM_BLK*) pv;               link(p);
-    p->Stamp=~0UL;                          p->NU=NU;
+    p->Stamp=~DWORD(0);                     p->NU=NU;
     Stamp++;
 }
 inline UINT U2B(UINT NU) { return 8*NU+4*NU; }
@@ -59,15 +74,21 @@ DWORD _STDCALL GetUsedMemory()
 }
 void _STDCALL StopSubAllocator() {
     if ( SubAllocatorSize ) {
-        SubAllocatorSize=0;                 BigFree(HeapStart);
+        SubAllocatorSize=0;                 BigFree(HeapBase);
+        HeapBase=HeapStart=NULL;
     }
 }
 BOOL _STDCALL StartSubAllocator(UINT t)
 {
     if (SubAllocatorSize == t)              return TRUE;
     StopSubAllocator();
-    HeapStart = (BYTE*) BigAlloc(t);
-    if (HeapStart == NULL)                  return FALSE;
+    if (t < MIN_MEM || t > MAX_MEM)         return FALSE;   // offsets must fit in 32 bits
+    // Layout: [unused unit: offset 0 = NULL] [t bytes of heap] [zeroed guard unit].
+    // The guard stops GlueFreeBlocks()/ExpandTextArea() from reading past the heap end.
+    HeapBase = (BYTE*) BigAlloc(int64(t)+2*UNIT_SIZE);
+    if (HeapBase == NULL)                   return FALSE;
+    HeapStart = HeapBase+UNIT_SIZE;
+    memset(HeapBase,0,UNIT_SIZE);           memset(HeapStart+t,0,UNIT_SIZE);
     SubAllocatorSize=t;                     return TRUE;
 }
 static inline void InitSubAllocator()
@@ -86,7 +107,7 @@ static void GlueFreeBlocks()
             while ( BList[i].avail() ) {
                 p=(MEM_BLK*) BList[i].remove();
                 if ( !p->NU )               continue;
-                while ((p1=p+p->NU)->Stamp == ~0UL) {
+                while ((p1=p+p->NU)->Stamp == ~DWORD(0)) {
                     p->NU += p1->NU;        p1->NU=0;
                 }
                 p0->link(p);                p0=p;
@@ -171,7 +192,7 @@ inline void FreeUnits(void* ptr,UINT NU) {
 inline void SpecialFreeUnit(void* ptr)
 {
     if ((BYTE*) ptr != UnitsStart)          BList->insert(ptr,1);
-    else { *(DWORD*) ptr=~0UL;              UnitsStart += UNIT_SIZE; }
+    else { *(DWORD*) ptr=~DWORD(0);         UnitsStart += UNIT_SIZE; }
 }
 inline void* MoveUnitsUp(void* OldPtr,UINT NU)
 {
@@ -188,7 +209,7 @@ static inline void ExpandTextArea()
 {
     BLK_NODE* p;
     UINT Count[N_INDEXES];                  memset(Count,0,sizeof(Count));
-    while ((p=(BLK_NODE*) UnitsStart)->Stamp == ~0UL) {
+    while ((p=(BLK_NODE*) UnitsStart)->Stamp == ~DWORD(0)) {
         MEM_BLK* pm=(MEM_BLK*) p;           UnitsStart=(BYTE*) (pm+pm->NU);
         Count[Units2Indx[pm->NU-1]]++;      pm->Stamp=0;
     }

@@ -145,7 +145,7 @@ int mm_compress (int mode, int skip_header, int is_float, int num_chan, int word
     const int BUFSIZE = 1*mb;
     BYTE* buf = (BYTE*) malloc(BUFSIZE+1);  // buffer for data processed, 1 more byte for diff24 safeness
     void* base = NULL;                      // previous values for all channels what will be substracted from next ones
-
+    if (buf==NULL)  return FREEARC_ERRCODE_NOT_ENOUGH_MEMORY;
     int errcode,                            // код, возвращённый последней операцией чтения/записи
         bytes;                              // how many bytes was read to buf
     // Прочитаем первый мегабайт для детектирования типа мультимедии
@@ -174,6 +174,7 @@ int mm_compress (int mode, int skip_header, int is_float, int num_chan, int word
     if (offset>bytes)   offset=bytes;    // otherwise we try to write negative amount of data :)
     int byte_size = (word_size+7)/8;     // bytes per word
     int N = num_chan*byte_size;          // bytes per sample
+    if (N==0)  reorder=0;                // stored data: nothing to reorder (reorder_bytes() would divide by zero)
     int chunk =  roundDown(BUFSIZE,N);   // How many bytes should be processed each time
     int rest = bytes;
     bytes -= offset;                // First 'offset' bytes will be copied intact w/o any processing
@@ -221,7 +222,9 @@ int mm_compress (int mode, int skip_header, int is_float, int num_chan, int word
 
         // Starting from second iteration, we will process data in 64k chunks
         chunk = N>1? roundDown(BUFFER_SIZE,N) : BUFFER_SIZE;
-        buf   = (BYTE*) realloc (buf, chunk+1);       // +1 is for processing 24-bit chunks using 32-bit operations
+        BYTE *newbuf = (BYTE*) realloc (buf, chunk+1);   // +1 is for processing 24-bit chunks using 32-bit operations
+        if (newbuf==NULL)  {errcode=FREEARC_ERRCODE_NOT_ENOUGH_MEMORY; break;}
+        ptr = buf = newbuf;                               // realloc() may move the buffer, so ptr must follow it
 
         // Read next data chunk. This time, bytes+rest should be exactly == chunk, unless we at the end of data
         errcode = bytes = callback ("read", buf+rest, chunk-rest, auxdata);
@@ -246,6 +249,7 @@ int mm_decompress (CALLBACK_FUNC *callback, void *auxdata)
     void* base = NULL;                            // room for previous values for all channels what will be substracted from next ones
     int errcode,                                  // код, возвращённый последней операцией чтения/записи
         bytes;                                    // how many bytes was read to buf
+    if (buf==NULL)  return FREEARC_ERRCODE_NOT_ENOUGH_MEMORY;
 
     READ (header,1);
     if (header[0] == 0) {
@@ -264,7 +268,10 @@ int mm_decompress (CALLBACK_FUNC *callback, void *auxdata)
         // Copy original file header
         int offset;
         READ4 (offset);
-        buf1 = malloc(offset);
+        // The compressor never writes offset > BUFFER_SIZE; a negative or huge value means corrupted data
+        if (offset < 0  ||  offset > (1<<30))  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
+        buf1 = malloc(offset+1);
+        if (buf1==NULL)  {errcode=FREEARC_ERRCODE_NOT_ENOUGH_MEMORY; goto finished;}
         READ (buf1, offset);
         WRITE (buf1, offset);
         FreeAndNil (buf1);
@@ -274,8 +281,10 @@ int mm_decompress (CALLBACK_FUNC *callback, void *auxdata)
         int word_size = header[2];                    // size of one sample in one channel, in bits
         int byte_size = (word_size+7)/8;              // bytes per word
         int N         = num_chan*byte_size;           // bytes per sample
+        if (N==0)  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}   // corrupted data: would divide by zero
         int chunk     = roundDown (BUFFER_SIZE, N);   // size of data processing chunks
         base = calloc (num_chan, byte_size==3? 4:byte_size);  // room for previous values for all channels what will be substracted from next ones
+        if (base==NULL)  {errcode=FREEARC_ERRCODE_NOT_ENOUGH_MEMORY; goto finished;}
         READ (base, roundUp(3+4+offset,N) - (3+4+offset));  // skip alignment bytes
 
         // Process data in chunks

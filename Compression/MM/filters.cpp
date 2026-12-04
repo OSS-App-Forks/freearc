@@ -34,15 +34,15 @@
 #include "filters.h"
 
 typedef struct {
-    long order;
-    long mode;
-    long shift;
-    long round;
-    long qm[MAX_ORDER];
-    long dx[BUF_SIZE];
-    long dl[BUF_SIZE];
-    long *px;
-    long *pl;
+    sint32 order;
+    sint32 mode;
+    sint32 shift;
+    sint32 round;
+    sint32 qm[MAX_ORDER];
+    sint32 dx[BUF_SIZE];
+    sint32 dl[BUF_SIZE];
+    sint32 *px;
+    sint32 *pl;
 } fltst;
 
 ///////// Filters Settings /////////
@@ -61,9 +61,9 @@ static int flt_set [3][3][4][3] = {
 };
 
 __inline void
-filter_compress (fltst *fs, long *in) {
-    long *pA, *pB, *pE;
-    long out, sum;
+filter_compress (fltst *fs, sint32 *in) {
+    sint32 *pA, *pB, *pE;
+    sint32 out, sum;
 
     pA = fs->pl;
     pB = fs->qm;
@@ -133,21 +133,21 @@ filter_compress (fltst *fs, long *in) {
 
     if (fs->px + fs->order == fs->dx + (BUF_SIZE-1)) {
         memcpy(fs->dx, fs->px + 1, fs->order *
-            sizeof(long)); fs->px = fs->dx;
+            sizeof(sint32)); fs->px = fs->dx;
     } else  fs->px++;
 
     if (fs->pl + fs->order ==  fs->dl + (BUF_SIZE-1)) {
         memcpy(fs->dl, fs->pl + 1, fs->order *
-            sizeof(long)); fs->pl = fs->dl;
+            sizeof(sint32)); fs->pl = fs->dl;
     } else fs->pl++;
 
     *in = out;
 }
 
 __inline void
-filter_decompress (fltst *fs, long *in) {
-    long *pA, *pB, *pE;
-    long out, sum;
+filter_decompress (fltst *fs, sint32 *in) {
+    sint32 *pA, *pB, *pE;
+    sint32 out, sum;
 
     pA = fs->pl;
     pB = fs->qm;
@@ -217,12 +217,12 @@ filter_decompress (fltst *fs, long *in) {
 
     if (fs->px + fs->order == fs->dx + (BUF_SIZE - 1)) {
         memcpy(fs->dx, fs->px + 1, fs->order *
-            sizeof(long)); fs->px = fs->dx;
+            sizeof(sint32)); fs->px = fs->dx;
     } else  fs->px++;
 
     if (fs->pl + fs->order ==  fs->dl + (BUF_SIZE - 1)) {
         memcpy(fs->dl, fs->pl + 1, fs->order *
-            sizeof(long)); fs->pl = fs->dl;
+            sizeof(sint32)); fs->pl = fs->dl;
     } else fs->pl++;
 
     *in = out;
@@ -235,16 +235,16 @@ filter_init (fltst *fs, int order, int shift, int mode) {
     fs->pl = fs->dl;
     fs->order = order;
     fs->shift = shift;
-    fs->round = 1 << (shift - 1);
+    fs->round = shift>0? 1 << (shift - 1) : 0;   // unused filters have order=shift=0 (avoid shifting by -1)
     fs->mode = mode;
 }
 
 void
-filters_compress (long *data, unsigned long len, long level, long byte_size) {
+filters_compress (sint32 *data, uint32 len, sint32 level, sint32 byte_size) {
     fltst fst1, fst2, fst3;
 
-    long *p = data;
-    long tmp, last;
+    sint32 *p = data;
+    sint32 tmp, last;
 
     int *f1 = flt_set[0][level-1][byte_size-1];
     int *f2 = flt_set[1][level-1][byte_size-1];
@@ -272,11 +272,11 @@ filters_compress (long *data, unsigned long len, long level, long byte_size) {
 }
 
 void
-filters_decompress (long *data, unsigned long len, long level, long byte_size) {
+filters_decompress (sint32 *data, uint32 len, sint32 level, sint32 byte_size) {
     fltst fst1, fst2, fst3;
 
-    long *p = data;
-    long last;
+    sint32 *p = data;
+    sint32 last;
 
     int *f1 = flt_set[0][level-1][byte_size-1];
     int *f2 = flt_set[1][level-1][byte_size-1];

@@ -141,8 +141,11 @@ struct DataTables
    DataTables();
    ~DataTables()   {MidFree(tables);}
 
-   // Add description of one more datatable to the list
-   void add (int _table_type, BYTE *_table_start, int _table_len);
+   // Add description of one more datatable to the list (returns FALSE if the list can't be extended)
+   bool add (int _table_type, BYTE *_table_start, int _table_len);
+
+   // Check that table starting at p would overlap the last table in the list (encoders never produce that)
+   bool overlaps (BYTE *p)  {return curtable>tables  &&  p - curtable[-1].table_start  <  int64(curtable[-1].table_type) * curtable[-1].table_len;}
 
    // Check that list is already filled so data should be written to outstream
    // (within frame of undiff/diff calls) prior to further processing
@@ -170,16 +173,19 @@ DataTables::DataTables()
 {
     ENTRIES    = 10000;
     tables     = (DataTableEntry *) MidAlloc (sizeof(DataTableEntry) * ENTRIES);
+    if (!tables)  ENTRIES = 0;     // tor_decompress0() checks for this
     curtable   = tables;
     tables_end = tables + ENTRIES;
 }
 
-// Add description of one more datatable to the list
-void DataTables::add (int _table_type, BYTE *_table_start, int _table_len)
+// Add description of one more datatable to the list (returns FALSE if the list can't be extended)
+bool DataTables::add (int _table_type, BYTE *_table_start, int _table_len)
 {
     if (curtable >= tables_end) {
+        if (ENTRIES<=0 || ENTRIES>INT_MAX/2)  return FALSE;
+        DataTableEntry *newtables  =  (DataTableEntry *) MidAlloc (sizeof(DataTableEntry) * size_t(ENTRIES) * 2);
+        if (!newtables)  return FALSE;
         ENTRIES *= 2;
-        DataTableEntry *newtables  =  (DataTableEntry *) MidAlloc (sizeof(DataTableEntry) * ENTRIES);
         memcpy (newtables, tables, (char*)curtable - (char*)tables);
         MidFree(tables);
         curtable   = newtables + (curtable - tables);
@@ -191,6 +197,7 @@ void DataTables::add (int _table_type, BYTE *_table_start, int _table_len)
     curtable->table_start = _table_start;
     curtable->table_len   = _table_len;
     curtable++;
+    return TRUE;
 }
 
 // Check that list is already filled so data should be written to outstream

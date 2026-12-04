@@ -22,7 +22,7 @@ int routine (int ENCODE, int order, MemSize mem, int MRMethod, MemSize, CALLBACK
   locking;                                                                                                                    \
   _PPMD_FILE fpIn (callback, auxdata, BUFFER_SIZE);                                                                           \
   _PPMD_FILE fpOut(callback, auxdata, BUFFER_SIZE);                                                                           \
-  if ( !StartSubAllocator(mem) ) {                                                                                            \
+  if ( mem > MAX_MEM  ||  !StartSubAllocator(mem) ) {                                                                         \
     return FREEARC_ERRCODE_NOT_ENOUGH_MEMORY;                                                                                 \
   }                                                                                                                           \
   ENCODE? EncodeFile (&fpOut, &fpIn, order, MR_METHOD(MRMethod))                                                              \
@@ -121,6 +121,7 @@ int PPMD_METHOD::compress (CALLBACK_FUNC *callback, void *auxdata)
 void PPMD_METHOD::SetCompressionMem (MemSize _mem)
 {
   if (_mem==0)  return;
+  _mem = mymin (_mem, MemSize(MAX_MEM));
   _mem = (_mem>1*mb+MIN_MEM? _mem-1*mb : MIN_MEM);
   order  =  mymax(MIN_O, mymin(MAX_O, order + int (log(double(_mem)/mem) / log(double(2)) * 4)));
   mem = _mem;
@@ -171,7 +172,7 @@ COMPRESSION_METHOD* parse_PPMD (char** parameters)
       if (!error) p->order = n;
       else        error=0, p->mem = parseMem (param, &error);
     }
-    if (error || p->mem<MIN_MEM || p->order<MIN_O || p->order>MAX_O)  {delete p; return NULL;}  // Ошибка при парсинге параметров метода или значение параметра за пределами допустимого
+    if (error || p->mem<MIN_MEM || p->mem>MAX_MEM || p->order<MIN_O || p->order>MAX_O)  {delete p; return NULL;}  // Ошибка при парсинге параметров метода или значение параметра за пределами допустимого
     return p;
   } else
     return NULL;   // Это не метод ppmd

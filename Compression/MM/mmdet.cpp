@@ -96,14 +96,16 @@ struct Model
     long           (*stats)[STATSIZE];  // Current stats (counters for each channel and value)
 
     // Create new model for experiments :)
-    Model (void *_buf=0, unsigned _bufsize=0) {buf=_buf, bufsize=_bufsize;};
+    Model (void *_buf=0, unsigned _bufsize=0) {buf=_buf, bufsize=_bufsize;
+                                               channels=bitwidth=offset=diff=0; bits=0; xbits=0; result=0; stats=NULL;};
     // Start gathering statistics for model
     void start_count (int _channels, int _bitwidth, int _offset, int _diff);
     // Count value in 0..STATSIZE range
-    inline void lcount (int channel, unsigned long x);
-    // Count one more, unsigned/signed value
-    inline void ucount (int channel, unsigned long x);
-    inline void count  (int channel, long x);
+    inline void lcount (int channel, uint32 x);
+    // Count one more, unsigned/signed value.
+    // Values are 32-bit: the algorithm was written for 32-bit long and relies on 32-bit wraparound
+    inline void ucount (int channel, uint32 x);
+    inline void count  (int channel, sint32 x);
     // Calculate results of the model as level of compression using order-0 arithmetic coder
     void calc_results();
     // Run through arbitrary buffer without diffing for various bitsizes
@@ -146,7 +148,7 @@ void Model::start_count (int _channels, int _bitwidth, int _offset, int _diff)
 }
 
 // Simple linear counting
-inline void Model::lcount (int channel, unsigned long x)
+inline void Model::lcount (int channel, uint32 x)
 {
     stats[channel][x]++;
 }
@@ -159,7 +161,7 @@ inline void Model::lcount (int channel, unsigned long x)
 // model - such calculation may be performed by run(1,8,0) ).
 // Each channel has its own set of slots, which accounts for independent encoding
 // of each channel.
-inline void Model::ucount (int channel, unsigned long x)
+inline void Model::ucount (int channel, uint32 x)
 {
     if      (x < (1<<8))   stats[channel][x]++;
     else if (x < (1<<16))  stats[channel][256 + (x>>8 )]++,  xbits += 8;
@@ -168,9 +170,10 @@ inline void Model::ucount (int channel, unsigned long x)
 }
 
 // Count for signed value (difference)
-inline void Model::count (int channel, long x)
+inline void Model::count (int channel, sint32 x)
 {
-    ucount (channel, x>=0? x*2 : (-x)*2-1);
+    // Same result as the original 32-bit (x*2 : (-x)*2-1), computed without signed overflow
+    ucount (channel, x>=0? uint32(x)*2 : (0u-uint32(x))*2-1);
 }
 
 // Calculate results of the model as level of compression its output using order-0 arithmetic coder
@@ -261,7 +264,7 @@ void Model::_24bit_run (void *buf, unsigned bufsize, int N)
 void Model::_32bit_run (void *buf, unsigned bufsize, int N)
 {
     void *bufend = (char*)buf + bufsize;
-    for (long *p=(long*)buf; p+N<=bufend; p+=N)
+    for (sint32 *p=(sint32*)buf; p+N<=bufend; p+=N)
         for (int i=0; i<N; i++)
             count (i, p[i]);
 }
@@ -347,16 +350,16 @@ void Model::_24bit_diff_run (void *buf, unsigned bufsize, int N)
     void *bufend = (char*)buf + bufsize;
     for (char *p=(char*)buf; p+3*N*2<=bufend; p+=3*N)
         for (int i=0; i<N; i++)
-            count (i, (long)unsigned24bit(p+3*N+i) - (long)unsigned24bit(p+i));
+            count (i, (sint32)unsigned24bit(p+3*N+i) - (sint32)unsigned24bit(p+i));
 }
 
 // Run through buffer with diffing for 32-bit elements
 void Model::_32bit_diff_run (void *buf, unsigned bufsize, int N)
 {
     void *bufend = (char*)buf + bufsize;
-    for (long *p=(long*)buf; p+N*2<=bufend; p+=N)
+    for (sint32 *p=(sint32*)buf; p+N*2<=bufend; p+=N)
         for (int i=0; i<N; i++)
-            count (i, p[N+i] - p[i]);
+            count (i, sint32(uint32(p[N+i]) - uint32(p[i])));   // 32-bit wraparound difference
 }
 
 
@@ -612,16 +615,17 @@ default:
 // WAV header recognition
 int autodetect_wav_header (void *buf, long size, int *is_float, int *num_chan, int *word_size, int *offset)
 {
+    // On-disk WAV header layout: the 32-bit fields must be uint32 (unsigned long is 8 bytes on 64-bit Unix)
     struct wave_hdr_t {
-        unsigned long   ChunkID;
-        unsigned long   ChunkSize;
-        unsigned long   Format;
-        unsigned long   Subchunk1ID;
-        unsigned long   Subchunk1Size;
+        uint32          ChunkID;
+        uint32          ChunkSize;
+        uint32          Format;
+        uint32          Subchunk1ID;
+        uint32          Subchunk1Size;
         unsigned short  AudioFormat;
         unsigned short  NumChannels;
-        unsigned long   SampleRate;
-        unsigned long   ByteRate;
+        uint32          SampleRate;
+        uint32          ByteRate;
         unsigned short  BlockAlign;
         unsigned short  BitsPerSample;
     } *wave_hdr = (wave_hdr_t*)buf;
@@ -654,8 +658,8 @@ int autodetect_wav_header (void *buf, long size, int *is_float, int *num_chan, i
 
     // Skip any extra subchunks and header of wave data subchunk itself
     struct subchunk_hdr {
-        unsigned long   SubchunkID;
-        unsigned long   SubchunkSize;
+        uint32          SubchunkID;
+        uint32          SubchunkSize;
     };
 
     if (sizeof(subchunk_hdr) >= (BYTE*)buf+size-p)   return 0;  // detection fails

@@ -45,6 +45,7 @@ struct OutputByteStream
         last_qwrite = output = buf = (byte*) BigAlloc (chunk+pad+512+4096);
         errcode = buf==NULL?  FREEARC_ERRCODE_NOT_ENOUGH_MEMORY : FREEARC_OK;
         shifted_out = 0;
+        anchor = NULL;    // only LZ77_ByteCoder uses the anchor
     }
     ~OutputByteStream()       {BigFree(buf);}
     // Returns error code if there was any problems in stream work
@@ -97,7 +98,7 @@ void OutputByteStream::flush()
            finish (n);
            memcpy (buf, buf+n, output-(buf+n));
            output -= n;                     // Shift write pointer
-           anchor -= n;                     // Shift data placed in buffer anchor too
+           if (anchor)  anchor -= n;        // Shift data placed in buffer anchor too
            shifted_out += n;
         }
     }
@@ -116,6 +117,7 @@ struct InputByteStream
 //  byte          *dataend;     // End of real data in buf[]
     uint64        shifted_out;  // Bytes shifted out of buffer after saved by write callback
     int           errcode;      // Value returned by last "read" callback
+    int           empty_reads;  // Number of "read" calls that returned no data
 
     // In order to improve speed, we use MAXELEM bytes at the buffer beginning
     // to hold last bytes of previous data chunk read. This allows us
@@ -125,16 +127,28 @@ struct InputByteStream
     InputByteStream (CALLBACK_FUNC *_callback, void *_auxdata, UINT _bufsize)
     {
         callback   = _callback;  auxdata = _auxdata;
-        bufsize    = compress_all_at_once? _bufsize+(_bufsize/4) : LARGE_BUFFER_SIZE;  // For all-at-once compression input buffer should be large enough to hold all compressed data
-        buf        = (byte*) BigAlloc (MAXELEM+bufsize);
+        uint64 size = compress_all_at_once? uint64(_bufsize)+(_bufsize/4) : LARGE_BUFFER_SIZE;  // For all-at-once compression input buffer should be large enough to hold all compressed data
+        // _bufsize comes from the compressed data: fill() needs chunks of at least MAXELEM bytes, and "read" callback accepts only int sizes
+        bufsize    = size<MAXELEM? MAXELEM : size<=INT_MAX-MAXELEM? UINT(size) : 0;
+        buf        = bufsize? (byte*) BigAlloc (MAXELEM+bufsize) : NULL;
         errcode    = buf==NULL?  FREEARC_ERRCODE_NOT_ENOUGH_MEMORY : FREEARC_OK;
-        input      = buf + MAXELEM;
-        read_point = buf + bufsize;
-        if (error()==FREEARC_OK)   errcode = callback ("read", buf+MAXELEM, bufsize, auxdata);
+        input      = buf? buf + MAXELEM : NULL;
+        read_point = buf? buf + bufsize : NULL;
+        empty_reads = 0;
+        shifted_out = 0;
+        if (error()==FREEARC_OK)   read_chunk();
     }
     ~InputByteStream()  {BigFree(buf);}
     // Returns error code if there is any problem in stream work
     int error()  {return errcode<0? errcode : FREEARC_OK;}
+
+    // Read next chunk of data into buf+MAXELEM. Decoders never look more than a few bytes past the end of compressed data,
+    // so second "read" returning no data means broken data (decoder may loop forever over the stale buffer contents otherwise)
+    void read_chunk()
+    {
+        errcode = callback ("read", buf+MAXELEM, bufsize, auxdata);
+        if (errcode==0 && ++empty_reads>=2)  errcode = FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
+    }
 
     // Reads next data chunk if lookahead is not enough for get64() execution
     void fill()
@@ -143,7 +157,7 @@ struct InputByteStream
         // then move these bytes to the buffer start and read next portion of data
         if (input >= read_point) {
            memcpy (buf, buf+bufsize, MAXELEM);
-           if (error()==FREEARC_OK)   errcode = callback ("read", buf+MAXELEM, bufsize, auxdata);
+           if (error()==FREEARC_OK)   read_chunk();
            input       -= bufsize;
            shifted_out += bufsize;
         }
@@ -154,10 +168,18 @@ struct InputByteStream
     // Reads 8-64 bits from the buffer
     uint   getc   ()  {fill(); return *input++;}
     uint   get8   ()  {fill(); return *input++;}
+#ifdef FREEARC_INTEL_BYTE_ORDER
+    // input isn't aligned, so use memcpy() (compiled into a single load) instead of value16() and so on
+    uint   get16  ()  {fill(); uint16 n; memcpy (&n, input, 2); input+=2; return n;}
+    uint32 get24  ()  {fill(); uint32 n; memcpy (&n, input, 4); input+=3; return n & 0xffffff;}
+    uint32 get32  ()  {fill(); uint32 n; memcpy (&n, input, 4); input+=4; return n;}
+    uint64 get64  ()  {fill(); uint64 n; memcpy (&n, input, 8); input+=8; return n;}
+#else
     uint   get16  ()  {fill(); uint   n = value16(input); input+=2; return n;}
     uint32 get24  ()  {fill(); uint32 n = value24(input); input+=3; return n;}
     uint32 get32  ()  {fill(); uint32 n = value32(input); input+=4; return n;}
     uint64 get64  ()  {fill(); uint64 n = value64(input); input+=8; return n;}
+#endif
 };
 
 
@@ -507,7 +529,7 @@ struct HuffmanDecoder : InputBitStream
         while (1) {
             x = huf.Decode (needbits (huf.maxbits));
             dumpbits (huf.bits[x]);
-            if (x != EOB) break;
+            if (x != EOB || error() != FREEARC_OK) break;   // don't loop forever on broken data
             huf.build_tree (getbits(3));  // Rebuild huffman tree on EOB code
         }
         huf.Inc (x);
@@ -628,17 +650,18 @@ private:
   unsigned int buffer;
 
 public:
-  TRangeDecoder (CALLBACK_FUNC *callback, void *auxdata, UINT bufsize) : InputByteStream (callback, auxdata, bufsize), range(0xffffffff)
+  TRangeDecoder (CALLBACK_FUNC *callback, void *auxdata, UINT bufsize) : InputByteStream (callback, auxdata, bufsize), range(0xffffffff), buffer(0)
   {
-    for (int i = 0; i < 5; i++)
-      buffer = (buffer << 8) + getc();
+    if (error()==FREEARC_OK)   // buf may be NULL otherwise
+      for (int i = 0; i < 5; i++)
+        buffer = (buffer << 8) + getc();
   }
 
   unsigned int GetCount(unsigned int bits)
   {
     unsigned int count = buffer / (range >>= bits);
-    if (count >= (1<<bits))
-      fprintf(stderr, "data error\n"), exit(1);
+    if (count >= (1<<bits))    // broken data: report error instead of exit() and continue with a valid count until the caller checks error()
+      errcode = FREEARC_ERRCODE_BAD_COMPRESSED_DATA,  count = (1<<bits)-1;
     return (count);
   }
 

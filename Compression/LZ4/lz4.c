@@ -69,7 +69,13 @@
 
 // Little Endian or Big Endian ?
 // Note : overwrite the below #define if you know your architecture endianess
-#if (defined(__BIG_ENDIAN__) || defined(__BIG_ENDIAN) || defined(_BIG_ENDIAN) || defined(_ARCH_PPC) || defined(__PPC__) || defined(__PPC) || defined(PPC) || defined(__powerpc__) || defined(__powerpc) || defined(powerpc) || ((defined(__BYTE_ORDER__)&&(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))) )
+// FreeArc: glibc's <endian.h> (and the BSDs' headers) define __BIG_ENDIAN/_BIG_ENDIAN as byte-order *constants*
+// on every platform, so the original defined(__BIG_ENDIAN) test picked big-endian mode on x86 Linux whenever a libc
+// header came first: offsets were written byte-swapped and match lengths were miscounted, i.e. corrupted output.
+// Trust the build's FREEARC_*_BYTE_ORDER define or the compiler's __BYTE_ORDER__ instead (keep in sync with lz4hc.c).
+#if defined(FREEARC_INTEL_BYTE_ORDER) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))
+// Little Endian
+#elif (defined(FREEARC_MOTOROLA_BYTE_ORDER) || defined(__BIG_ENDIAN__) || defined(_ARCH_PPC) || defined(__PPC__) || defined(__PPC) || defined(PPC) || defined(__powerpc__) || defined(__powerpc) || defined(powerpc) || ((defined(__BYTE_ORDER__)&&(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__))) )
 #  define LZ4_BIG_ENDIAN 1
 #else
 // Little Endian assumed. PDP Endian and other very rare endian format are unsupported.
@@ -132,6 +138,7 @@
 //**************************************
 #include <stdlib.h>   // for malloc
 #include <string.h>   // for memset
+#include <stddef.h>   // for ptrdiff_t
 #include "lz4.h"
 
 
@@ -251,7 +258,7 @@ struct refTables
 //****************************
 #if LZ4_ARCH64
 
-static inline int LZ4_NbCommonBytes (register U64 val)
+static inline int LZ4_NbCommonBytes (U64 val)
 {
 #if defined(LZ4_BIG_ENDIAN)
     #if defined(_MSC_VER) && !defined(LZ4_FORCE_SW_BITCOUNT)
@@ -283,7 +290,7 @@ static inline int LZ4_NbCommonBytes (register U64 val)
 
 #else
 
-static inline int LZ4_NbCommonBytes (register U32 val)
+static inline int LZ4_NbCommonBytes (U32 val)
 {
 #if defined(LZ4_BIG_ENDIAN)
     #if defined(_MSC_VER) && !defined(LZ4_FORCE_SW_BITCOUNT)
@@ -746,8 +753,8 @@ int LZ4_uncompress_unknownOutputSize(
         if unlikely(op-ref<STEPSIZE)
         {
 #if LZ4_ARCH64
-            size_t dec2table[]={0, 0, 0, -1, 0, 1, 2, 3};
-            size_t dec2 = dec2table[op-ref];
+            static const ptrdiff_t dec2table[]={0, 0, 0, -1, 0, 1, 2, 3};   // signed: -1 means "step forward by one"
+            ptrdiff_t dec2 = dec2table[op-ref];
 #else
             const int dec2 = 0;
 #endif

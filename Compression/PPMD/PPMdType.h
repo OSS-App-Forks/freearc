@@ -26,6 +26,7 @@ const DWORD PPMdSignature=0x84ACAF8F, Variant='I';
 const int MIN_O=2;                           /* minimum allowed model order  */
 const int MAX_O=128;                         /* maximum allowed model order  */
 const int MIN_MEM=2048;                      /* minimum allowed memory usage */
+const DWORD MAX_MEM=0xFFFFFFFF-12*3;         /* maximum allowed memory usage: heap offsets are 32-bit */
 
 #define _USE_PREFETCHING                    /* for puzzling mainly          */
 

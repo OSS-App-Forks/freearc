@@ -99,10 +99,10 @@ uint tornado_compressor_outbuf_size (uint buffer, int bytes_to_compress = -1)
         compress_all_at_once?  buffer+(buffer/4)+512 :
                                mymin (buffer+512, LARGE_BUFFER_SIZE);}
 
-// Output buffer size for decompressor
-uint tornado_decompressor_outbuf_size (uint buffer)
-{return compress_all_at_once?  buffer+(buffer/8)+512 :
-                               mymax (buffer, LARGE_BUFFER_SIZE);}
+// Output buffer size for decompressor (computed in 64 bits since buffer may come from a corrupted stream)
+uint64 tornado_decompressor_outbuf_size (uint buffer)
+{return compress_all_at_once?  uint64(buffer)+(buffer/8)+512 :
+                               mymax (uint64(buffer), uint64(LARGE_BUFFER_SIZE));}
 
 
 #ifndef FREEARC_DECOMPRESS_ONLY
@@ -501,7 +501,9 @@ int tor_decompress0 (CALLBACK_FUNC *callback, void *auxdata, int _bufsize, int m
     int errcode = FREEARC_OK;                             // Error code of last "write" call
     Decoder decoder (callback, auxdata, _bufsize);        // LZ77 decoder parses raw input bitstream and returns literals&matches
     if (decoder.error() != FREEARC_OK)  return decoder.error();
-    uint bufsize = tornado_decompressor_outbuf_size (_bufsize);  // Size of output buffer
+    uint64 bufsize64 = tornado_decompressor_outbuf_size (_bufsize);   // _bufsize comes from the stream, so check that the size arithmetic below can't overflow
+    if (bufsize64 > UINT_MAX - PAD_FOR_TABLES*2)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
+    uint bufsize = uint(bufsize64);                               // Size of output buffer
     BYTE *outbuf = (byte*) BigAlloc (bufsize+PAD_FOR_TABLES*2);  // Circular buffer for decompressed data
     if (!outbuf)  return FREEARC_ERRCODE_NOT_ENOUGH_MEMORY;
     outbuf += PAD_FOR_TABLES;       // We need at least PAD_FOR_TABLES bytes available before and after outbuf in order to simplify datatables undiffing
@@ -513,6 +515,7 @@ int tor_decompress0 (CALLBACK_FUNC *callback, void *auxdata, int _bufsize, int m
     int offset_overflow = 0;              // Flags that offset was overflowed so we can't use it for match checking
     uint64 prev_insize = 0;               // Bytes read at the moment of latest write operation
     DataTables tables;                    // Info about data tables that should be undiffed
+    if (!tables.tables)  {errcode=FREEARC_ERRCODE_NOT_ENOUGH_MEMORY; goto finished;}
     for (;;) {
         // Check whether next input element is a literal or a match
         if (decoder.is_literal()) {
@@ -527,6 +530,8 @@ int tor_decompress0 (CALLBACK_FUNC *callback, void *auxdata, int _bufsize, int m
             UINT len  = decoder.getlen(minlen);
             UINT dist = decoder.getdist();
             print_match (output-outbuf+offset, len, dist);
+            // Encoders never produce len==0 (broken data may, e.g. with minlen==0), and both copy loops below need len>0
+            if (len==0)  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
 
             // Check for simple match (i.e. match not requiring any special handling, >99% of matches fall into this category)
             if (output-outbuf>=dist && write_end-output>len) {
@@ -537,7 +542,8 @@ int tor_decompress0 (CALLBACK_FUNC *callback, void *auxdata, int _bufsize, int m
             // Check that it's a proper match
             } else if (len<IMPOSSIBLE_LEN) {
                 // Check that compressed data are not broken
-                if (dist>bufsize || len>2*_bufsize || (output-outbuf+offset<dist && !offset_overflow))  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
+                // (dist==0 is never produced by encoders; in compress_all_at_once mode it would let p skip the wraparound check below)
+                if (dist==0 || dist>bufsize || len>2*uint64(uint(_bufsize)) || (output-outbuf+offset<dist && !offset_overflow))  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
                 // Slow match copying route for cases when output-dist points before buffer beginning,
                 // or p may wrap at buffer end, or output pointer may run over write point
                 BYTE *p  =  output-outbuf>=dist? output-dist : output-dist+bufsize;
@@ -555,10 +561,13 @@ int tor_decompress0 (CALLBACK_FUNC *callback, void *auxdata, int _bufsize, int m
             // Otherwise it's a special code used to represent info about diffed data tables
             } else {
                 len -= IMPOSSIBLE_LEN;
-                if (len==0 || dist*len > 2*_bufsize)  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
+                // Encoders emit non-overlapping tables with 2/4-byte rows. Up to 3 rows minus 1 byte of a table divided by a buffer shift
+                // are kept before outbuf (DataTables::diff_tables/shift), so a row may not be longer than (PAD_FOR_TABLES+1)/3
+                if (len==0 || len>(PAD_FOR_TABLES+1)/3 || dist==0 || dist>INT_MAX || uint64(dist)*len > 2*uint64(uint(_bufsize)) || tables.overlaps(output))  {errcode=FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
+                if (decoder.error() != FREEARC_OK)  goto finished;   // table codes don't produce output, so they may loop forever on broken data in compress_all_at_once mode
                 stat_only (printf ("\n%d: Start %x, end %x, length %d      ", len, int(output-outbuf+offset), int(output-outbuf+offset+len*dist), len*dist));
                 // Add new table to list: len is row length of table and dist is number of rows
-                tables.add (len, output, dist);
+                if (!tables.add (len, output, dist))  {errcode=FREEARC_ERRCODE_NOT_ENOUGH_MEMORY; goto finished;}
                 // If list of data tables is full then flush it by preprocessing
                 // and writing to outstream already filled part of outbuf
                 WRITE_DATA_IF (tables.filled() && !compress_all_at_once);
@@ -583,6 +592,7 @@ int tor_decompress (CALLBACK_FUNC *callback, void *auxdata, void *buf, int bytes
    {uint encoding_method = header[0];
     uint minlen          = header[1];
     uint bufsize;         READ4 (bufsize);
+    if (bufsize==0)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;   // tor_compress() never writes 0 here
 
     switch (encoding_method) {
     case BYTECODER:

@@ -86,7 +86,7 @@ class TABI_MAP
 		void dump(char *title=NULL, int n=0)
 		{
 			fprintf(dumpfile, title? "  %s: " : "  TABI_MAP: ", title);
-			for (int i=0; i<n?n:100; i++)
+			for (int i=0; i<(n?n:100); i++)
 			{
 				if (p[i].name == NULL)
 					break;
@@ -110,7 +110,7 @@ class TABI_MAP
 		void memory_dump(int n=0)
 		{
 			fprintf(dumpfile, "dumping TABI_MAP:\n");
-			for (int i=0; i<n?n:100; i++)
+			for (int i=0; i<(n?n:100); i++)
 			{
 				for (int j= 0; j< 4; j++)   fprintf(dumpfile, "%02x ", *((unsigned char*)(p+i)+j)); fprintf(dumpfile, "  ");
 				for (int j= 4; j< 8; j++)   fprintf(dumpfile, "%02x ", *((unsigned char*)(p+i)+j)); fprintf(dumpfile, "  ");

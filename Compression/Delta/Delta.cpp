@@ -334,15 +334,16 @@ static inline void reorder_table (int N, BYTE *table_start, int table_len, bool 
                 *p++ = *q;
 }
 
-// Undo effect of reorder_table()
-static void unreorder_table (int N, BYTE *table_start, int table_len, bool immutable[], Buffer &tempbuf)
+// Undo effect of reorder_table(). Returns false if there is not enough memory
+static bool unreorder_table (int N, BYTE *table_start, int table_len, bool immutable[], Buffer &tempbuf)
 {
     // Count number of immutable columns. Exit if reordering isn't required
     int imm_columns=0; iterate_var(i,N) imm_columns+=immutable[i];
-    if (imm_columns==0 || imm_columns==N)  return;
+    if (imm_columns==0 || imm_columns==N)  return true;
 
     // First, copy all data into temporary area
     tempbuf.reserve (N*table_len);
+    if (tempbuf.buf == NULL)  return false;   // realloc() failed
     memcpy (tempbuf.buf, table_start, N*table_len);
 
     // Gather immutable and mutable columns together
@@ -350,6 +351,7 @@ static void unreorder_table (int N, BYTE *table_start, int table_len, bool immut
     for (int i=0; i<table_len; i++)
         for (int k=0; k<N; k++)
             *p++ = immutable[k]? *q++ : *q1++;
+    return true;
 }
 
 
@@ -620,24 +622,29 @@ int delta_decompress (MemSize BlockSize, int ExtendedTables, CALLBACK_FUNC *call
         // Прочитаем один блок данных и описание заключённых в нём таблиц
         int DataSize;              READ4_OR_EOF(DataSize);       // Size of data block
         int TableSize;             READ4(TableSize);             // Size of each table describing data tables
-        TSkip.reserve(TableSize);  READ (TSkip.buf, TableSize);  // Read table descriptions (see below)
-        TType.reserve(TableSize);  READ (TType.buf, TableSize);
-        TRows.reserve(TableSize);  READ (TRows.buf, TableSize);
-        Data .reserve(DataSize);   READ (Data.buf,  DataSize);   // Finally, read block contents itself
+        // The sizes come from the (possibly corrupted) compressed stream
+        if (DataSize < 0  ||  TableSize < 0  ||  TableSize % sizeof(int32))  ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);
+        TSkip.reserve(TableSize);  if (!TSkip.buf)  ReturnErrorCode (FREEARC_ERRCODE_NOT_ENOUGH_MEMORY);  READ (TSkip.buf, TableSize);  // Read table descriptions (see below)
+        TType.reserve(TableSize);  if (!TType.buf)  ReturnErrorCode (FREEARC_ERRCODE_NOT_ENOUGH_MEMORY);  READ (TType.buf, TableSize);
+        TRows.reserve(TableSize);  if (!TRows.buf)  ReturnErrorCode (FREEARC_ERRCODE_NOT_ENOUGH_MEMORY);  READ (TRows.buf, TableSize);
+        Data .reserve(DataSize);   if (!Data.buf)   ReturnErrorCode (FREEARC_ERRCODE_NOT_ENOUGH_MEMORY);  READ (Data.buf,  DataSize);   // Finally, read block contents itself
 
         // Undiff all data tables in this block
-        BYTE *p = Data.buf;
+        BYTE *p = Data.buf,  *DataEnd = Data.buf + DataSize;
         for (int i=TableSize/sizeof(int32); i; i--)
         {
             int skip = TSkip.get32();   // How many bytes to skip after previous data table
             int type = TType.get32();   // Type of data table (actually, just number of bytes in each element)
             int rows = TRows.get32();   // Number of rows in table
 
+            // Every table must fit into the data block, and its element size must fit into doDiff[]/immutable[]
+            if (uint32(type) >= (uint32(2) << MAX_ELEMENT_SIZE)  ||  skip < 0  ||  skip > DataEnd-p)  ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);
             int N; bool doDiff[MAX_ELEMENT_SIZE], immutable[MAX_ELEMENT_SIZE];
             decode_type (type, N, doDiff, immutable);
             p += skip;
+            if (rows < 0  ||  int64(N)*rows > DataEnd-p)  ReturnErrorCode (FREEARC_ERRCODE_BAD_COMPRESSED_DATA);
             stat_only (verbose>0 && printf("%08x-%08x %d*%d\n", int(p-Data.buf+offset), int(p-Data.buf+N*rows+offset), N, rows));
-            unreorder_table (N, p, rows, immutable, ReorderingBuffer);
+            if (!unreorder_table (N, p, rows, immutable, ReorderingBuffer))  ReturnErrorCode (FREEARC_ERRCODE_NOT_ENOUGH_MEMORY);
             undiff_table    (N, p, rows, doDiff);
             p += N*rows;
         }

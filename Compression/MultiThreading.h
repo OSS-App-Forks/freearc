@@ -359,7 +359,14 @@ template <class Job, typename Worker>  void MTCompressor<Job,Worker>::WorkerThre
     for(;;)
     {
         Job *job = WorkerJobs.Get();                // Acquire next (de)compression job
-        if (job == NULL  ||  ErrCode)       break;  // Quit on EOF or error in other thread
+        if (job == NULL)                    break;  // Quit on EOF
+        if (ErrCode) {                              // Error in other thread: skip the job, but still hand it over to the Writer thread,
+            job->OutBuf = NULL;                     //   which otherwise would wait for it forever (e.g. when ReaderThread fails on corrupted data)
+            job->OutSize = 0;
+            job->result = ErrCode;
+            job->ReadyToWrite.Signal();
+            continue;                               // Keep draining the queue until EOF so that no queued job is left unsignalled
+        }
         job->OutBuf = OutputBuffers.Get();          // Acquire output buffer
         Process (*job, local);                      // *** COMPRESS OR DECOMPRESS THE DATA ***
         SetErrCode (job->result);                   // Set errcode if we have an error
@@ -378,6 +385,10 @@ template <class Job, typename Worker>  void MTCompressor<Job,Worker>::WriterThre
         Job *job = WriterJobs.Get();                // Acquire next writer job
         if (job == NULL)                    break;  // Break on EOF
         job->ReadyToWrite.Wait();                   // Wait until (de)compression will be finished
+        if (job->OutBuf == NULL) {                  // The job was skipped by WorkerThread due to an error
+            SetErrCode (job->result);
+            break;
+        }
         Write (*job);                               // *** WRITE OUTPUT DATA ***
         if (SetErrCode(job->result) < 0)    break;  // Break on error (after we've wrote data - assuming they were produced before error)
         if (!ImmediatelyFreeInbuf)

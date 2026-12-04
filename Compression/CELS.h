@@ -282,8 +282,9 @@ struct Buffer
     void   reserve(uint n)   {
                                if (remainingSpace() < n)
                                {
-                                 uint newsize = mymax(p+n-buf, (bufend-buf)*2);
+                                 size_t newsize = mymax(p+n-buf, (bufend-buf)*2);
                                  byte* newbuf = (byte*) realloc (buf, newsize);
+                                 if (!newbuf)  {free(buf);  buf=p=end=bufend=NULL;  return;}   // out of memory: callers check buf==NULL; never keep stale pointers
                                  bufend = newbuf + newsize;
                                  p   += newbuf-buf;
                                  end += newbuf-buf;

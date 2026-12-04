@@ -41,6 +41,18 @@ void MyFree(void *address) throw()
   ::free(address);
 }
 
+#ifndef FREEARC_WIN
+// Unix counterpart of MidAlloc/BigAlloc: zero-filled like VirtualAlloc (see Common.h).
+// Large blocks come from mmap, which glibc's calloc doesn't need to clear again.
+void *MyAllocZeroed(size_t size) throw()
+{
+  if (size == 0)
+    return 0;
+  alloc_debug_printf((stderr, "  AllocZeroed %10d bytes; count = %10d\n", size, g_allocCount++));
+  return ::calloc(1, size);
+}
+#endif
+
 #ifdef FREEARC_WIN
 
 void *MidAlloc(size_t size) throw()
@@ -452,10 +464,13 @@ CFILENAME GetTempDir (void)
     GetTempPathW(MY_FILENAME_MAX, TempDir);
     realloc (TempDir, (_tcslen(TempDir)+1) * sizeof(*TempDir));
 #else
-    TempDir = tempnam(NULL,NULL);
-    CFILENAME basename = drop_dirname(TempDir);
-    if (basename > TempDir)
-      basename[-1] = '\0';
+    // Same directory that tempnam(NULL,NULL) would use, without the linker warning about tempnam()
+    const char *dir = getenv("TMPDIR");
+    if (!dir || !*dir || access(dir, W_OK) != 0)
+      dir = P_tmpdir;
+    TempDir = strdup(dir);
+    for (int len = strlen(TempDir);  len > 1  &&  TempDir[len-1] == '/';  len--)
+      TempDir[len-1] = '\0';                       // no trailing '/'
 #endif
   }
   return TempDir;
@@ -699,9 +714,10 @@ int RunCommand (CFILENAME command, CFILENAME curdir, int wait_finish, SIMPLE_CAL
 {
   char *olddir = (char*) malloc_msg (),
        *cmd    = (char*) malloc_msg (strlen(command)+10);
-  getcwd(olddir, MY_FILENAME_MAX);
+  if (getcwd(olddir, MY_FILENAME_MAX) == NULL)  olddir[0] = '\0';
 
-  chdir(curdir);
+  // Never run the command in a wrong directory (an empty curdir means the current one)
+  if (curdir  &&  *curdir  &&  chdir(curdir) != 0)  {free(cmd);  free(olddir);  return -1;}
   const char *prefix = (memcmp(command,"/"  ,1) == 0)?    "" :
                        (memcmp(command,"\"/",2) == 0)?    "" :
                        (memcmp(command,"\"" ,1) == 0)?    (command++, "\"./") :
@@ -712,7 +728,7 @@ int RunCommand (CFILENAME command, CFILENAME curdir, int wait_finish, SIMPLE_CAL
   if (callback)
     callback(auxdata);    // Action that should be executed BEFORE waiting for process finish
 
-  chdir(olddir);
+  if (*olddir  &&  chdir(olddir) != 0)  {}   // the old directory has vanished: nothing better to do
   free(cmd);
   free(olddir);
   return ExitCode;
@@ -934,7 +950,13 @@ double GetThreadCPUTime (void)
 unsigned time_based_random(void)
 {
   double t = GetGlobalTime();
-  return (unsigned)t + (unsigned)(t*1000000000);
+  if (!(t > 0))  t = 0;                         // GetGlobalTime() returns -1 on failure (also catches NaN)
+  // Converting a double that doesn't fit into the target integer type is UB (t*1e9 easily exceeds 2^32),
+  // so reduce modulo 2^64 first and keep only the low 32 bits, as the 32-bit x87 build effectively did
+  const double two64 = 18446744073709551616.0;
+  uint64 sec  = (uint64) fmod(t,            two64);
+  uint64 nsec = (uint64) fmod(t*1000000000, two64);
+  return (unsigned)sec + (unsigned)nsec;
 }
 #endif // !FREEARC_NO_TIMING
 
@@ -1112,6 +1134,7 @@ HWND FindWindowHandleByTitle(char *title)                             {return Fi
 
 #else // !FREEARC_WIN
 
+void Taskbar_SetWindowProgressValue (void*, uint64, uint64) {}
 void Taskbar_SetProgressValue (uint64, uint64) {}
 void Taskbar_Normal() {}
 void Taskbar_Error () {}

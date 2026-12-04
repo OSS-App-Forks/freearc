@@ -52,7 +52,7 @@ static int channels[] = {1,2,0};
 static int bitvalues[] = {8,16,0};
 
 
-void tta_error (long error, const char *name)
+void tta_error (sint32 error, const char *name)
 {
     switch (error) {
     case COMMAND_ERROR:
@@ -83,28 +83,28 @@ void *malloc1d (size_t num, size_t size)
     return (array);
 }
 
-long **malloc2d (long num, unsigned long len)
+sint32 **malloc2d (sint32 num, uint32 len)
 {
-    long    i, **array, *tmp;
+    sint32    i, **array, *tmp;
 
-    array = (long **) BigAlloc (num * (sizeof(long *) + len * sizeof(long)));
+    array = (sint32 **) BigAlloc (num * (sizeof(sint32 *) + len * sizeof(sint32)));
     if (array == NULL)   tta_error (MEMORY_ERROR, NULL);
 
-    for(i = 0, tmp = (long *) array + num; i < num; i++)
+    for(i = 0, tmp = (sint32 *) (array + num); i < num; i++)
         array[i] = tmp + i * len;
 
     return (array);
 }
 
 #ifndef FREEARC_DECOMPRESS_ONLY
-static long read_wave (long *data, void *rest, void **bufferptr, void *prevbuf, long prevsize, long byte_size, long num_chan, unsigned long len, CALLBACK_FUNC *callback, void *auxdata)
+static sint32 read_wave (sint32 *data, void *rest, void **bufferptr, void *prevbuf, sint32 prevsize, sint32 byte_size, sint32 num_chan, uint32 len, CALLBACK_FUNC *callback, void *auxdata)
 {
-    long i, rest_bytes, elements;
+    sint32 i, rest_bytes, elements;
     char *buffer = (char*) malloc1d (len + 2, num_chan*byte_size);
-    long wanted = len*num_chan*byte_size;
-    long use_prevsize = mymin(prevsize,wanted);
+    sint32 wanted = len*num_chan*byte_size;
+    sint32 use_prevsize = mymin(prevsize,wanted);
     memcpy (buffer, prevbuf, use_prevsize);
-    long bytes_read =  wanted <= prevsize?  0  :  callback ("read", buffer+prevsize, wanted-prevsize, auxdata);
+    sint32 bytes_read =  wanted <= prevsize?  0  :  callback ("read", buffer+prevsize, wanted-prevsize, auxdata);
 
     if (bytes_read >= 0) {  // If read ok
         bytes_read += use_prevsize;
@@ -116,25 +116,25 @@ static long read_wave (long *data, void *rest, void **bufferptr, void *prevbuf, 
         case 1: {
                     unsigned char *sbuffer = (unsigned char *)buffer;
                     for (i = 0; i < elements; i++)
-                        data[i] = (long) sbuffer[i] - 0x80;
+                        data[i] = (sint32) sbuffer[i] - 0x80;
                     break;
                 }
         case 2: {
                     short *sbuffer = (short*)buffer;
                     for (i = 0; i < elements; i++)
-                        data[i] = (long) sbuffer[i];
+                        data[i] = (sint32) sbuffer[i];
                     break;
                 }
         case 3: {
                     unsigned char *sbuffer = (unsigned char *)buffer;
                     for (i = 0; i < elements; i++) {
-                        unsigned long t = *((long *)(sbuffer + i * byte_size));
-                        data[i] = (long) (t << 8) >> 8;
+                        uint32 t = *((sint32 *)(sbuffer + i * byte_size));
+                        data[i] = (sint32) (t << 8) >> 8;
                     }
                     break;
                 }
         case 4: {
-                    long *sbuffer = (long*)buffer;
+                    sint32 *sbuffer = (sint32*)buffer;
                     for (i = 0; i < elements; i++)
                         data[i] = sbuffer[i];
                     break;
@@ -146,10 +146,10 @@ static long read_wave (long *data, void *rest, void **bufferptr, void *prevbuf, 
 }
 #endif
 
-static long write_wave (long **data, long byte_size, long num_chan, unsigned long len, CALLBACK_FUNC *callback, void *auxdata)
+static sint32 write_wave (sint32 **data, sint32 byte_size, sint32 num_chan, uint32 len, CALLBACK_FUNC *callback, void *auxdata)
 {
-    long    n;
-    long    i, res;
+    sint32    n;
+    sint32    i, res;
     void    *buffer;
 
     buffer = malloc1d (len * num_chan + 2, byte_size);
@@ -171,11 +171,11 @@ static long write_wave (long **data, long byte_size, long num_chan, unsigned lon
                 unsigned char *sbuffer = (unsigned char *)buffer;
                 for (i = 0; i < (len * num_chan); i+= num_chan)
                 for (n = 0; n < num_chan; n++)
-                    *((long *)(sbuffer + (i+n) * byte_size)) = data[n][i/num_chan];
+                    *((sint32 *)(sbuffer + (i+n) * byte_size)) = data[n][i/num_chan];
                 break;
             }
     case 4: {
-                long *sbuffer = (long*)buffer;
+                sint32 *sbuffer = (sint32*)buffer;
                 for (i = 0; i < (len * num_chan); i+= num_chan)
                 for (n = 0; n < num_chan; n++) sbuffer[i+n] = data[n][i/num_chan];
                 break;
@@ -188,9 +188,9 @@ static long write_wave (long **data, long byte_size, long num_chan, unsigned lon
 }
 
 #ifndef FREEARC_DECOMPRESS_ONLY
-void split_int (long *data, long frame_len, long num_chan, long **buffer)
+void split_int (sint32 *data, sint32 frame_len, sint32 num_chan, sint32 **buffer)
 {
-    long    i, j, n;
+    sint32    i, j, n;
 
     for (i = 0; i < frame_len; i++)
     for (j = 0; j < num_chan; j++) {
@@ -206,9 +206,9 @@ void split_int (long *data, long frame_len, long num_chan, long **buffer)
 }
 #endif
 
-void combine_int (long frame_len, long num_chan, long **buffer)
+void combine_int (sint32 frame_len, sint32 num_chan, sint32 **buffer)
 {
-    long    i, j, n;
+    sint32    i, j, n;
 
     if (num_chan > 1)
     for (i = 0, n = (num_chan - 1); i < frame_len; i++) {
@@ -219,16 +219,16 @@ void combine_int (long frame_len, long num_chan, long **buffer)
 }
 
 #ifndef FREEARC_DECOMPRESS_ONLY
-void split_float (long *data, long frame_len, long num_chan, long **buffer)
+void split_float (sint32 *data, sint32 frame_len, sint32 num_chan, sint32 **buffer)
 {
-    long    i, j;
+    sint32    i, j;
 
     for (i = 0; i < frame_len; i++)
     for (j = 0; j < num_chan; j++) {
-        unsigned long t = data[i * num_chan + j];
-        unsigned long negative = (t & 0x80000000)? -1:1;
-        unsigned long data_hi = (t & 0x7FFF0000) >> 16;
-        unsigned long data_lo = (t & 0x0000FFFF);
+        uint32 t = data[i * num_chan + j];
+        uint32 negative = (t & 0x80000000)? -1:1;
+        uint32 data_hi = (t & 0x7FFF0000) >> 16;
+        uint32 data_lo = (t & 0x0000FFFF);
 
         buffer[j][i] = data_hi - 0x3F80;
         buffer[j+num_chan][i] = (SWAP16(data_lo) + 1) * negative;
@@ -236,15 +236,15 @@ void split_float (long *data, long frame_len, long num_chan, long **buffer)
 }
 #endif
 
-void combine_float (long frame_len, long num_chan, long **buffer)
+void combine_float (sint32 frame_len, sint32 num_chan, sint32 **buffer)
 {
-    long    i, j;
+    sint32    i, j;
 
     for (i = 0; i < frame_len; i++)
     for (j = 0; j < num_chan; j++) {
-        unsigned long negative = buffer[j+num_chan][i] & 0x80000000;
-        unsigned long data_hi = buffer[j][i];
-        unsigned long data_lo = abs(buffer[j+num_chan][i]) - 1;
+        uint32 negative = buffer[j+num_chan][i] & 0x80000000;
+        uint32 data_hi = buffer[j][i];
+        uint32 data_lo = abs(buffer[j+num_chan][i]) - 1;
 
         data_hi += 0x3F80;
         buffer[j][i] = (data_hi << 16) | SWAP16(data_lo) | negative;
@@ -255,11 +255,11 @@ void combine_float (long frame_len, long num_chan, long **buffer)
 #ifndef FREEARC_DECOMPRESS_ONLY
 int tta_compress (int level, int skip_header, int is_float, int num_chan, int word_size, int offset, int raw_data, CALLBACK_FUNC *callback, void *auxdata)
 {
-    long            *data=NULL, **buffer=NULL;
+    sint32            *data=NULL, **buffer=NULL;
     void            *rest=NULL, *origdata=NULL;
     char            *prevptr=NULL, *prevbuf=NULL;
-    unsigned long   i, j, bytes_read, prevsize=0;
-    unsigned long   frame_size, frame_len, bit_array_size;
+    uint32   i, j, bytes_read, prevsize=0;
+    uint32   frame_size, frame_len, bit_array_size;
     unsigned char   header[4];
     int             errcode, byte_size;
     bit_array_write = NULL;
@@ -326,13 +326,13 @@ storing:
     //printf ("offset ok\n");
 
     // grab some space for buffers
-    data = (long *) malloc1d (num_chan * frame_size, sizeof (long));
+    data = (sint32 *) malloc1d (num_chan * frame_size, sizeof (sint32));
     rest = malloc1d (num_chan, byte_size);
     buffer = malloc2d (num_chan << is_float, frame_size);
     //printf ("malloc ok\n");
 
     while (1) {
-        // Read next input block and convert it into long values
+        // Read next input block and convert it into sint32 values
         bytes_read = read_wave (data, rest, &origdata, prevptr, prevsize, byte_size, num_chan, frame_size, callback, auxdata);
         frame_len = bytes_read/(num_chan*byte_size);
         if (bytes_read>=prevsize) {
@@ -363,10 +363,10 @@ storing:
                 if (raw_data==2)
                     // Convert signed values to unsigned ones
                     for (j = 0; j < frame_len; j++) {
-                        long t = buffer[i][j];
+                        sint32 t = buffer[i][j];
                         buffer[i][j] =  t>=0 ? t*2 : (-t)*2-1;
                     }
-                WRITE (buffer[i], frame_len*sizeof(long));
+                WRITE (buffer[i], frame_len*sizeof(sint32));
             }
         }
         //printf ("Data encoded\n");
@@ -402,11 +402,11 @@ finished:
 
 int tta_decompress (CALLBACK_FUNC *callback, void *auxdata)
 {
-    long    **buffer=NULL;
+    sint32    **buffer=NULL;
     void    *rest=NULL;
     void    *prevbuf=NULL;
-    unsigned long   i, level, raw_data, num_chan, word_size, byte_size, bytes_read, offset;
-    unsigned long   is_float, frame_len, bit_array_size;
+    uint32   i, level, raw_data, num_chan, word_size, byte_size, bytes_read, offset;
+    uint32   is_float, frame_len, bit_array_size;
     unsigned char   header[4];
     int errcode;
     bit_array_read = NULL;
@@ -426,6 +426,9 @@ int tta_decompress (CALLBACK_FUNC *callback, void *auxdata)
         (is_float && byte_size != 4) ||
        (!is_float && byte_size >= 4))     return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
 
+    // Only stored data (level 0, written as 4 zero bytes) may have zero channels/word size: compressed data would divide by zero below
+    if (level > 0  &&  (num_chan == 0 || byte_size == 0))   return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
+
     // If TTA header signals that this is stored data, then just copy input to output
     if (level==0) {
         prevbuf = malloc1d (1*mb, 1);
@@ -438,6 +441,7 @@ int tta_decompress (CALLBACK_FUNC *callback, void *auxdata)
 
     // Copy uncompressed header of original data
     READ4 (offset);
+    if (offset > INT_MAX)  {errcode = FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}   // READ/WRITE take int sizes
     if (offset)
     {
         void *buf1 = malloc1d(1,offset);
@@ -449,10 +453,12 @@ int tta_decompress (CALLBACK_FUNC *callback, void *auxdata)
     rest = malloc1d (num_chan, byte_size);
 
     while (1) {
-        // read block header which stores uncompressed size of block
-        READ4 (bytes_read);
-        if (bytes_read > (1 << 30))
-            tta_error (FILE_ERROR, NULL);
+        // read block header which stores uncompressed size of block.
+        // tta_compress() ends the stream right after the last block without any terminator,
+        // so clean EOF here means "no more blocks" (a partial header is still a read error)
+        READ4_OR_EOF (bytes_read);
+        if (bytes_read > (1 << 30))                  // corrupted data: return an error instead of exit() in tta_error()
+            {errcode = FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
         frame_len = bytes_read/(num_chan*byte_size);
 
         // read block data
@@ -460,7 +466,7 @@ int tta_decompress (CALLBACK_FUNC *callback, void *auxdata)
             // Read second part of block header which stores *compressed* size of block
             READ4 (bit_array_size);
             if (bit_array_size > (1 << 30))
-                tta_error (FILE_ERROR, NULL);
+                {errcode = FREEARC_ERRCODE_BAD_COMPRESSED_DATA; goto finished;}
             if (bit_array_size == 0) {               // This is a stored block:
                 prevbuf = malloc1d (bytes_read, 1);  //   copy bytes_read bytes
                 READ  (prevbuf, bytes_read);         //     from input stream
@@ -477,7 +483,7 @@ int tta_decompress (CALLBACK_FUNC *callback, void *auxdata)
 
         for (i = 0; i < (num_chan << is_float); i++) {
             if (raw_data) {
-                READ (buffer[i], frame_len*sizeof(long));
+                READ (buffer[i], frame_len*sizeof(sint32));
             } else {
                 decode_frame (buffer[i], frame_len);
             }

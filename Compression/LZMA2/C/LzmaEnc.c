@@ -1431,7 +1431,11 @@ static UInt32 GetOptimum(CLzmaEnc *p, UInt32 position, UInt32 *backRes)
       while (startLen > matches[offs])
         offs += 2;
       curBack = matches[offs + 1];
-      GetPosSlot2(curBack, posSlot);
+      /* posSlot is used only for curBack >= kNumFullDistances (just like below), and the
+         LZMA_LOG_BSR version of GetPosSlot2 is undefined for curBack < 2 (lb(0), shift by -1) */
+      posSlot = 0;
+      if (curBack >= kNumFullDistances)
+        GetPosSlot2(curBack, posSlot);
       for (lenTest = /*2*/ startLen; ; lenTest++)
       {
         UInt32 curAndLenPrice = normalMatchPrice + p->lenEnc.prices[posState][lenTest - LZMA_MATCH_LEN_MIN];
