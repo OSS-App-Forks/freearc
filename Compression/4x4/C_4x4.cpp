@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 
 #include "C_4x4.h"
 #include "../Compression.h"
@@ -11,6 +12,18 @@
 
 #define _4x4_VERSION     0  /* version of compressed data format */
 #define _4x4_HEADER_SIZE 8  /* size of compressed block header (two int32 values) */
+
+// Block size used when neither :b nor the dictionary size of the inner method is available (ppmd, delta, mm, tta...).
+// Previously BlockSize became 0 here and compression silently produced an empty stream (all data lost).
+// 7mb is the value used by the upstream alias "xppmd = 4x4:b7mb:ppmd". The decompressor reads block sizes
+// from the stream, so this doesn't affect the compressed data format.
+#define _4x4_DEFAULT_BLOCK_SIZE (7*mb)
+
+// Block size used for compression: explicit :b, else dictionary of the inner method, else default
+static MemSize _4x4_compression_block_size (MemSize BlockSize, MemSize Dictionary)
+{
+  return BlockSize? BlockSize : Dictionary? Dictionary : _4x4_DEFAULT_BLOCK_SIZE;
+}
 
 // Размер одного входного/выходного буфера
 MemSize _4x4_BUFFER_SIZE (COMPRESSION direction, COMPRESSION_METHOD *cm, MemSize BlockSize)
@@ -48,7 +61,8 @@ struct _4x4MTCompressor : MTCompressor <_4x4Job, void*>
     {
         direction = _direction;  callback = _callback;  auxdata = _auxdata;
         cmethod   =  ParseCompressionMethod (method->Method);
-        BlockSize =  method->BlockSize || cmethod==NULL?  method->BlockSize  :  cmethod->GetDictionary();
+        MemSize bs = cmethod==NULL?  method->BlockSize  :  _4x4_compression_block_size (method->BlockSize, cmethod->GetDictionary());
+        BlockSize  = bs <= MemSize(INT_MAX - _4x4_HEADER_SIZE)?  int(bs) : -1;   // block sizes are stored as int32 in the block headers
         MinOrder0Ratio = method->MinOrder0Percents / 100.0;  // ratio = percents/100
     }
 
@@ -60,6 +74,8 @@ struct _4x4MTCompressor : MTCompressor <_4x4Job, void*>
     int ReaderThread()
     {
         if (cmethod == NULL)  return FREEARC_ERRCODE_INVALID_COMPRESSOR;
+        // BlockSize is an int: refuse sizes that don't fit instead of reading 0/negative bytes and losing the data
+        if (direction==COMPRESS  &&  BlockSize <= 0)  return FREEARC_ERRCODE_INVALID_COMPRESSOR;
 
         int errcode = FREEARC_OK;
         if (direction==COMPRESS)  {WRITE4(_4x4_VERSION); PROGRESS(0,4);}
@@ -80,6 +96,8 @@ struct _4x4MTCompressor : MTCompressor <_4x4Job, void*>
             } else {
                 READ4_OR_EOF (job->OutSize);
                 READ4        (job->InSize);
+                // Sizes come from the (possibly corrupted) stream: only the OutSize==-1 "stored block" mark may be negative
+                if (job->InSize < 0  ||  job->OutSize < -1)  return FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
                 // Now BlockSize is known so we are going to allocate buffers (extra space is allocated since incompressible blocks may be inflated a bit)
                 if (buf0==NULL)
                 {
@@ -185,7 +203,10 @@ void _4x4MTCompressor::Process (_4x4Job &job, void* &CodecState)
         } else {
             int OutputSize = job.OutSize;
             job.result = cmethod->DeCompressMem (DECOMPRESS, job.InBuf, job.InSize, job.OutBuf, &OutputSize, _4x4_callback, &job, &CodecState);
-            //// check that OutputSize==job.OutSize
+            // The compressor stored the exact original block size, so anything else means corrupted data.
+            // Never let Write() output more bytes than were actually decompressed (the rest of OutBuf is stale/uninitialized)
+            if (job.result >= 0  &&  OutputSize != job.OutSize)  job.result = FREEARC_ERRCODE_BAD_COMPRESSED_DATA;
+            if (OutputSize >= 0  &&  OutputSize < job.OutSize)   job.OutSize = OutputSize;
         }
     }
 }
@@ -264,7 +285,7 @@ MemSize _4x4_METHOD::GetSetDeCompressionMem (COMPRESSION direction, MemSize mem,
 #endif
 
   // Сколько памяти требуется для одного набора доп. буферов I/O
-  LongMemSize imem = 2*LongMemSize(_4x4_BUFFER_SIZE(direction, cmethod, BlockSize? BlockSize : ::GetDictionary(Method)));
+  LongMemSize imem = 2*LongMemSize(_4x4_BUFFER_SIZE(direction, cmethod, _4x4_compression_block_size (BlockSize, ::GetDictionary(Method))));
 
   tmem += imem;  // Для каждого треда упаковки выделяется набор I/O буферов
 

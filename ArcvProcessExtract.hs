@@ -54,10 +54,18 @@ decompress_PROCESS command count_cbytes pipe = do
       state <- ref (error "Decompression state is not initialized!")
       repeat_until $ do
         decompress_block command cfile state count_cbytes pipe
+        (x,_,_) <- val state
+        -- x>=0 means that the solid block ended before the current file was completely decompressed, i.e. the block
+        -- decompressed to less data than the archive directory promises (corrupted archive or buggy compressor).
+        -- Report it instead of decompressing the same block again and again forever
+        unlessM (val operationTerminated) $ do
+          when (x>=0) $ do
+            cfile' <- val cfile
+            registerThreadError$ DATA_ERROR (cfile'.$cfFileInfo.$storedName)
+            operationTerminated =: True
         operationTerminated' <- val operationTerminated
         when operationTerminated' $ do
           sendP pipe (error "Decompression terminated", aFREEARC_ERRCODE_OPERATION_TERMINATED)
-        (x,_,_) <- val state
         return (x == aSTOP_DECOMPRESS_THREAD || operationTerminated')
 
 
@@ -347,8 +355,8 @@ resend_data pipe x@NoMoreData  =  sendP pipe x  >>  return 0
 wrapCompressionThreadPriority  =  bracket beginCompressionThreadPriority endCompressionThreadPriority . const
 
 foreign import ccall unsafe "BeginCompressionThreadPriority"
-  beginCompressionThreadPriority :: IO Int
+  beginCompressionThreadPriority :: IO CInt
 
 foreign import ccall unsafe "EndCompressionThreadPriority"
-  endCompressionThreadPriority :: Int -> IO ()
+  endCompressionThreadPriority :: CInt -> IO ()
 
